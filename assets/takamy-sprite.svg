@@ -1,0 +1,372 @@
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <defs>
+    <!-- 3D Contact Shadow & Glow Filters -->
+    <filter id="shadow3d" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.28"/>
+    </filter>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- 3D Gradients: Jellyfish Mascot -->
+    <radialGradient id="jellyDomeGrad" cx="35%" cy="28%" r="70%">
+      <stop offset="0%" stop-color="#fdf4ff"/>
+      <stop offset="40%" stop-color="#e879f9"/>
+      <stop offset="85%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#7e22ce"/>
+    </radialGradient>
+    <linearGradient id="jellyTentacleGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d946ef"/>
+      <stop offset="100%" stop-color="#7e22ce" stop-opacity="0.75"/>
+    </linearGradient>
+
+    <!-- 3D Gradients: Topic Blocks & Props -->
+    <radialGradient id="blue3d" cx="32%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#bae6fd"/>
+      <stop offset="45%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </radialGradient>
+    <radialGradient id="orange3d" cx="32%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#fed7aa"/>
+      <stop offset="45%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </radialGradient>
+    <radialGradient id="yellow3d" cx="32%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#ca8a04"/>
+    </radialGradient>
+    <radialGradient id="purple3d" cx="32%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#ddd6fe"/>
+      <stop offset="45%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#5b21b6"/>
+    </radialGradient>
+    <linearGradient id="woodShelfGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="45%" stop-color="#b45309"/>
+      <stop offset="100%" stop-color="#78350f"/>
+    </linearGradient>
+    <linearGradient id="woodBlockGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="60%" stop-color="#fcd34d"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+
+    <!-- 3D Gradients: Islands & Sea -->
+    <radialGradient id="sandGrad" cx="42%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="55%" stop-color="#fcd34d"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </radialGradient>
+    <radialGradient id="grassGreenGrad" cx="38%" cy="25%" r="75%">
+      <stop offset="0%" stop-color="#bbf7d0"/>
+      <stop offset="45%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#15803d"/>
+    </radialGradient>
+    <radialGradient id="grassBrightGrad" cx="38%" cy="25%" r="75%">
+      <stop offset="0%" stop-color="#d9f99d"/>
+      <stop offset="45%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </radialGradient>
+    <radialGradient id="rockGrad" cx="35%" cy="25%" r="75%">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="50%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </radialGradient>
+    <linearGradient id="gold3d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="fireGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="50%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+    <linearGradient id="flagBlueGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 1. MASCOT: TAKAMY JELLYFISH -->
+  <symbol id="mascot-jellyfish" viewBox="0 0 100 100" overflow="visible">
+    <ellipse cx="50" cy="92" rx="22" ry="5" fill="#0c4a6e" opacity="0.22"/>
+    <g filter="url(#shadow3d)">
+      <!-- Tentacles -->
+      <path d="M32 58 C27 70, 36 80, 30 90" fill="none" stroke="url(#jellyTentacleGrad)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M44 60 C41 72, 48 82, 43 93" fill="none" stroke="url(#jellyTentacleGrad)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M56 60 C59 72, 52 82, 57 93" fill="none" stroke="url(#jellyTentacleGrad)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M68 58 C73 70, 64 80, 70 90" fill="none" stroke="url(#jellyTentacleGrad)" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- Frill skirt -->
+      <path d="M21 53 Q30 63 39 54 Q50 64 61 54 Q70 63 79 53 L76 47 L24 47 Z" fill="#f0abfc" stroke="#9333ea" stroke-width="2"/>
+      <!-- Dome -->
+      <path d="M20 50 C20 22, 80 22, 80 50 C80 56, 20 56, 20 50 Z" fill="url(#jellyDomeGrad)" stroke="#7e22ce" stroke-width="2.5"/>
+      <!-- Specular highlight -->
+      <ellipse cx="38" cy="33" rx="11" ry="6" transform="rotate(-22 38 33)" fill="#ffffff" opacity="0.65"/>
+      <circle cx="62" cy="30" r="3" fill="#ffffff" opacity="0.55"/>
+      <!-- Cute eyes & blush -->
+      <circle cx="40" cy="44" r="4.5" fill="#1e1b4b"/>
+      <circle cx="38.5" cy="42.5" r="1.6" fill="#ffffff"/>
+      <circle cx="60" cy="44" r="4.5" fill="#1e1b4b"/>
+      <circle cx="58.5" cy="42.5" r="1.6" fill="#ffffff"/>
+      <ellipse cx="32" cy="49" rx="4" ry="2.2" fill="#f43f5e" opacity="0.45"/>
+      <ellipse cx="68" cy="49" rx="4" ry="2.2" fill="#f43f5e" opacity="0.45"/>
+      <path d="M46 49 Q50 53 54 49" fill="none" stroke="#1e1b4b" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+  </symbol>
+
+  <!-- 2. TOPIC Q1: PATTERN -->
+  <symbol id="topic-pattern" viewBox="0 0 200 120" overflow="visible">
+    <rect x="14" y="10" width="172" height="100" rx="18" fill="#4c1d95" opacity="0.45"/>
+    <g filter="url(#shadow3d)">
+      <!-- Row 1: Blue Triangle, Orange Circle, Yellow Square -->
+      <polygon points="46,20 66,52 26,52" fill="url(#blue3d)" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="46,24 52,36 40,36" fill="#ffffff" opacity="0.35"/>
+      <circle cx="100" cy="36" r="16" fill="url(#orange3d)" stroke="#ffedd5" stroke-width="2"/>
+      <ellipse cx="94" cy="29" rx="5" ry="3" transform="rotate(-20 94 29)" fill="#ffffff" opacity="0.55"/>
+      <rect x="136" y="20" width="32" height="32" rx="7" fill="url(#yellow3d)" stroke="#fef9c3" stroke-width="2"/>
+      <rect x="140" y="24" width="10" height="5" rx="2.5" fill="#ffffff" opacity="0.55"/>
+      <!-- Row 2: Blue Triangle, Orange Circle, Glowing ? Tile -->
+      <polygon points="46,66 66,98 26,98" fill="url(#blue3d)" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="100" cy="82" r="16" fill="url(#orange3d)" stroke="#ffedd5" stroke-width="2"/>
+      <ellipse cx="94" cy="75" rx="5" ry="3" transform="rotate(-20 94 75)" fill="#ffffff" opacity="0.55"/>
+      <g filter="url(#softGlow)">
+        <rect x="134" y="64" width="36" height="36" rx="9" fill="url(#purple3d)" stroke="#fde047" stroke-width="3"/>
+        <text x="152" y="91" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="26" fill="#fef08a">?</text>
+      </g>
+    </g>
+  </symbol>
+
+  <!-- 3. TOPIC Q2: SORT & LOGIC -->
+  <symbol id="topic-sort" viewBox="0 0 200 120" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <!-- Top Shelf: Number blocks 3, 7, 12, 19 -->
+      <rect x="18" y="48" width="164" height="8" rx="4" fill="url(#woodShelfGrad)"/>
+      <rect x="28" y="24" width="28" height="24" rx="5" fill="url(#woodBlockGrad)" stroke="#92400e" stroke-width="1.8"/>
+      <text x="42" y="42" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="15" fill="#78350f">3</text>
+      <rect x="64" y="21" width="30" height="27" rx="5" fill="url(#woodBlockGrad)" stroke="#92400e" stroke-width="1.8"/>
+      <text x="79" y="40" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="15" fill="#78350f">7</text>
+      <rect x="102" y="18" width="32" height="30" rx="5" fill="url(#woodBlockGrad)" stroke="#92400e" stroke-width="1.8"/>
+      <text x="118" y="39" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="14" fill="#78350f">12</text>
+      <rect x="142" y="14" width="34" height="34" rx="5" fill="url(#woodBlockGrad)" stroke="#92400e" stroke-width="1.8"/>
+      <text x="159" y="37" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="14" fill="#78350f">19</text>
+      <!-- Swap arrow arc -->
+      <path d="M58 14 Q100 2 142 12" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 3"/>
+      <polygon points="145,13 137,8 139,16" fill="#fef08a"/>
+      <!-- Bottom Shelf: Graded Size Cards -->
+      <rect x="18" y="102" width="164" height="8" rx="4" fill="url(#woodShelfGrad)"/>
+      <rect x="30" y="78" width="24" height="24" rx="5" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/>
+      <circle cx="42" cy="90" r="6" fill="url(#blue3d)"/>
+      <rect x="64" y="72" width="28" height="30" rx="5" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/>
+      <circle cx="78" cy="87" r="8.5" fill="url(#orange3d)"/>
+      <rect x="102" y="66" width="32" height="36" rx="5" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/>
+      <circle cx="118" cy="84" r="11" fill="url(#yellow3d)"/>
+      <rect x="144" y="60" width="34" height="42" rx="5" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/>
+      <circle cx="161" cy="81" r="13" fill="url(#purple3d)"/>
+    </g>
+  </symbol>
+
+  <!-- 4. TOPIC Q3: GEOMETRY -->
+  <symbol id="topic-geometry" viewBox="0 0 200 120" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <!-- Grid paper -->
+      <rect x="26" y="12" width="148" height="96" rx="10" fill="#fffbeb" stroke="#78350f" stroke-width="2.5"/>
+      <path d="M56 12 V108 M86 12 V108 M116 12 V108 M146 12 V108 M26 36 H174 M26 60 H174 M26 84 H174" stroke="#fde68a" stroke-width="1.2"/>
+      <!-- Triangle + Square -->
+      <polygon points="74,24 106,62 46,62" fill="url(#blue3d)" stroke="#0369a1" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="50" y="68" width="30" height="30" rx="4" fill="url(#orange3d)" stroke="#9a3412" stroke-width="2"/>
+      <!-- 3D Cube -->
+      <polygon points="126,34 152,24 166,38 140,48" fill="#fef08a" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+      <polygon points="126,34 140,48 140,78 126,64" fill="#f59e0b" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+      <polygon points="140,48 166,38 166,68 140,78" fill="#d97706" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+      <!-- Set-square ruler -->
+      <polygon points="94,98 158,98 94,68" fill="#34d399" opacity="0.88" stroke="#065f46" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="103,92 126,92 103,80" fill="#fffbeb"/>
+    </g>
+  </symbol>
+
+  <!-- 5. TOPIC Q4: REAL WORLD -->
+  <symbol id="topic-realworld" viewBox="0 0 200 120" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <!-- Banknote -->
+      <g transform="rotate(-10 132 34)">
+        <rect x="98" y="18" width="66" height="34" rx="5" fill="#4ade80" stroke="#166534" stroke-width="2"/>
+        <circle cx="131" cy="35" r="9" fill="#bbf7d0"/>
+        <text x="131" y="39" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="11" fill="#166534">$</text>
+      </g>
+      <!-- Clock -->
+      <circle cx="96" cy="54" r="32" fill="#ffffff" stroke="#1e293b" stroke-width="4"/>
+      <circle cx="96" cy="54" r="27" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+      <line x1="96" y1="54" x2="96" y2="34" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="96" y1="54" x2="112" y2="54" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="96" cy="54" r="3.5" fill="#e11d48"/>
+      <!-- Apple -->
+      <circle cx="46" cy="72" r="18" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+      <ellipse cx="40" cy="65" rx="5" ry="3" transform="rotate(-25 40 65)" fill="#ffffff" opacity="0.45"/>
+      <path d="M46 54 Q50 44 58 46 Q54 54 46 54 Z" fill="#22c55e" stroke="#166534" stroke-width="1.5"/>
+      <!-- Tape Ruler -->
+      <rect x="44" y="88" width="96" height="20" rx="5" fill="#facc15" stroke="#854d0e" stroke-width="2"/>
+      <path d="M56 88 V96 M68 88 V94 M80 88 V96 M92 88 V94 M104 88 V96 M116 88 V94 M128 88 V96" stroke="#854d0e" stroke-width="2"/>
+      <!-- Banana -->
+      <path d="M126 98 Q158 96 172 68 Q166 86 142 98 Z" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+    </g>
+  </symbol>
+
+  <!-- 6. ISLAND: COMPLETE -->
+  <symbol id="island-complete" viewBox="0 0 100 88" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <ellipse cx="50" cy="72" rx="44" ry="12" fill="#7dd3fc" opacity="0.5"/>
+      <ellipse cx="50" cy="66" rx="40" ry="15" fill="url(#sandGrad)" stroke="#b45309" stroke-width="2"/>
+      <ellipse cx="50" cy="58" rx="34" ry="13" fill="url(#grassGreenGrad)" stroke="#14532d" stroke-width="2"/>
+      <!-- Palm tree -->
+      <path d="M28 56 Q24 40 31 28" fill="none" stroke="#92400e" stroke-width="4" stroke-linecap="round"/>
+      <path d="M31 28 Q18 24 14 33 Q24 31 31 28 Z" fill="#22c55e"/>
+      <path d="M31 28 Q42 20 46 29 Q37 29 31 28 Z" fill="#4ade80"/>
+      <!-- Blue Check Flag -->
+      <line x1="56" y1="54" x2="56" y2="16" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+      <path d="M56 16 L84 23 L56 34 Z" fill="url(#flagBlueGrad)" stroke="#1e3a8a" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M62 24 L66 28 L74 21" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </symbol>
+
+  <!-- 7. ISLAND: CURRENT -->
+  <symbol id="island-current" viewBox="0 0 100 88" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <ellipse cx="50" cy="72" rx="46" ry="13" fill="#fef08a" opacity="0.55"/>
+      <ellipse cx="50" cy="66" rx="42" ry="15" fill="url(#sandGrad)" stroke="#b45309" stroke-width="2"/>
+      <ellipse cx="50" cy="58" rx="36" ry="14" fill="url(#grassBrightGrad)" stroke="#15803d" stroke-width="2"/>
+      <!-- Flowers -->
+      <circle cx="28" cy="59" r="3" fill="#f43f5e"/>
+      <circle cx="72" cy="60" r="3" fill="#facc15"/>
+      <circle cx="64" cy="54" r="2.5" fill="#ec4899"/>
+      <!-- Stepping stones -->
+      <ellipse cx="49" cy="64" rx="7" ry="3.5" fill="#e2e8f0"/>
+    </g>
+  </symbol>
+
+  <!-- 8. ISLAND: START FLAG (Overlay for current island) -->
+  <symbol id="island-start-flag" viewBox="0 0 48 48" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <line x1="14" y1="44" x2="14" y2="8" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M14 8 L44 16 L14 27 Z" fill="#f97316" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="14" cy="7" r="3" fill="#fde047"/>
+    </g>
+  </symbol>
+
+  <!-- 9. ISLAND: LOCKED -->
+  <symbol id="island-locked" viewBox="0 0 100 88" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <ellipse cx="50" cy="72" rx="42" ry="11" fill="#0c4a6e" opacity="0.3"/>
+      <path d="M14 66 Q22 44 38 48 Q52 34 68 46 Q82 44 86 66 Q50 78 14 66 Z" fill="url(#rockGrad)" stroke="#1e293b" stroke-width="2.2"/>
+      <!-- Golden Lock -->
+      <path d="M41 44 V35 A9 9 0 0 1 59 35 V44" fill="none" stroke="#facc15" stroke-width="4.5" stroke-linecap="round"/>
+      <rect x="37" y="42" width="26" height="20" rx="5" fill="url(#gold3d)" stroke="#78350f" stroke-width="2"/>
+      <circle cx="50" cy="51" r="2.8" fill="#451a03"/>
+      <path d="M50 53 V57" stroke="#451a03" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+  </symbol>
+
+  <!-- 10. TREASURE ISLAND: LOCKED -->
+  <symbol id="treasure-locked" viewBox="0 0 120 104" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <ellipse cx="60" cy="86" rx="52" ry="14" fill="#0c4a6e" opacity="0.32"/>
+      <path d="M14 78 Q24 52 44 56 Q60 40 78 56 Q98 52 106 78 Q60 94 14 78 Z" fill="url(#rockGrad)" stroke="#1e293b" stroke-width="2.4"/>
+      <!-- Locked Chest silhouette + Gold Lock -->
+      <rect x="38" y="46" width="44" height="28" rx="6" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+      <path d="M51 44 V35 A9 9 0 0 1 69 35 V44" fill="none" stroke="#facc15" stroke-width="4.5" stroke-linecap="round"/>
+      <rect x="47" y="43" width="26" height="20" rx="5" fill="url(#gold3d)" stroke="#78350f" stroke-width="2"/>
+      <circle cx="60" cy="52" r="2.8" fill="#451a03"/>
+    </g>
+  </symbol>
+
+  <!-- 11. TREASURE ISLAND: OPEN -->
+  <symbol id="treasure-open" viewBox="0 0 120 104" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <ellipse cx="60" cy="86" rx="54" ry="15" fill="#fef08a" opacity="0.55"/>
+      <ellipse cx="60" cy="78" rx="50" ry="17" fill="url(#sandGrad)" stroke="#b45309" stroke-width="2.2"/>
+      <ellipse cx="60" cy="69" rx="42" ry="14" fill="url(#grassBrightGrad)" stroke="#15803d" stroke-width="2"/>
+      <!-- Open Treasure Chest -->
+      <path d="M38 42 Q60 28 82 42 L80 50 H40 Z" fill="#92400e" stroke="#451a03" stroke-width="2"/>
+      <ellipse cx="60" cy="50" rx="18" ry="6" fill="#fde047"/>
+      <circle cx="52" cy="48" r="4" fill="#f59e0b"/>
+      <circle cx="60" cy="46" r="4.5" fill="#fef08a"/>
+      <circle cx="68" cy="48" r="4" fill="#f59e0b"/>
+      <rect x="38" y="50" width="44" height="22" rx="4" fill="#b45309" stroke="#451a03" stroke-width="2"/>
+      <rect x="56" y="53" width="8" height="10" rx="2" fill="#facc15" stroke="#78350f" stroke-width="1.5"/>
+    </g>
+  </symbol>
+
+  <!-- 12. TREASURE ISLAND: COMPLETE -->
+  <symbol id="treasure-complete" viewBox="0 0 120 104" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <ellipse cx="60" cy="86" rx="54" ry="15" fill="#fef08a" opacity="0.7"/>
+      <ellipse cx="60" cy="78" rx="50" ry="17" fill="url(#sandGrad)" stroke="#b45309" stroke-width="2.2"/>
+      <ellipse cx="60" cy="69" rx="42" ry="14" fill="url(#grassGreenGrad)" stroke="#14532d" stroke-width="2"/>
+      <!-- Golden Crown & Sparkle -->
+      <g filter="url(#softGlow)">
+        <path d="M36 62 L32 34 L48 48 L60 28 L72 48 L88 34 L84 62 Z" fill="url(#gold3d)" stroke="#78350f" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="60" cy="24" r="4" fill="#fef08a"/>
+        <circle cx="32" cy="30" r="3" fill="#fef08a"/>
+        <circle cx="88" cy="30" r="3" fill="#fef08a"/>
+      </g>
+      <!-- Green Check Badge -->
+      <circle cx="88" cy="68" r="11" fill="#22c55e" stroke="#ffffff" stroke-width="2.5"/>
+      <path d="M83 68 L87 72 L94 64" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </symbol>
+
+  <!-- 13-16. BOTTOM NAV ICONS -->
+  <symbol id="nav-learn" viewBox="0 0 48 48" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <path d="M8 14 Q24 10 24 18 L24 38 Q16 34 8 36 Z" fill="#ffffff" stroke="#0369a1" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M40 14 Q24 10 24 18 L24 38 Q32 34 40 36 Z" fill="#e0f2fe" stroke="#0369a1" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M13 21 H20 M13 27 H20 M28 21 H35 M28 27 H35" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="nav-map" viewBox="0 0 48 48" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <polygon points="8,14 19,10 29,14 40,10 40,34 29,38 19,34 8,38" fill="#a7f3d0" stroke="#047857" stroke-width="2.5" stroke-linejoin="round"/>
+      <line x1="19" y1="10" x2="19" y2="34" stroke="#059669" stroke-width="1.8"/>
+      <line x1="29" y1="14" x2="29" y2="38" stroke="#059669" stroke-width="1.8"/>
+      <path d="M24 14 A6 6 0 0 1 30 20 C30 25 24 30 24 30 C24 30 18 25 18 20 A6 6 0 0 1 24 14 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.8"/>
+      <circle cx="24" cy="20" r="2.2" fill="#ffffff"/>
+    </g>
+  </symbol>
+  <symbol id="nav-challenge" viewBox="0 0 48 48" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <path d="M15 10 H33 V21 A9 9 0 0 1 15 21 Z" fill="url(#gold3d)" stroke="#92400e" stroke-width="2.2"/>
+      <path d="M15 13 H10 A4 4 0 0 0 10 21 H15 M33 13 H38 A4 4 0 0 1 38 21 H33" fill="none" stroke="#d97706" stroke-width="2.5"/>
+      <rect x="21" y="29" width="6" height="6" fill="#d97706"/>
+      <rect x="16" y="35" width="16" height="5" rx="2" fill="#92400e"/>
+    </g>
+  </symbol>
+  <symbol id="nav-achievements" viewBox="0 0 48 48" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <polygon points="18,26 14,41 21,37 24,42 24,26" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>
+      <polygon points="30,26 34,41 27,37 24,42 24,26" fill="#dc2626" stroke="#991b1b" stroke-width="1.5"/>
+      <circle cx="24" cy="19" r="11" fill="url(#gold3d)" stroke="#92400e" stroke-width="2.2"/>
+      <polygon points="24,12 26,17 31,17 27,20 28.5,25 24,22 19.5,25 21,20 17,17 22,17" fill="#fef08a"/>
+    </g>
+  </symbol>
+
+  <!-- 17-20. UI CHROME ICONS -->
+  <symbol id="ui-back" viewBox="0 0 32 32" overflow="visible">
+    <path d="M20 7 L10 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="ui-star" viewBox="0 0 32 32" overflow="visible">
+    <polygon points="16,3 20,11 29,12 22.5,18 24,27 16,23 8,27 9.5,18 3,12 12,11" fill="url(#gold3d)" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="ui-fire" viewBox="0 0 32 32" overflow="visible">
+    <path d="M16 3 C22 10 26 15 24 22 A8 8 0 0 1 8 22 C7 17 10 13 12 11 C12 14 14 15 15 14 C15 10 14 6 16 3 Z" fill="url(#fireGrad)" stroke="#9a3412" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M16 15 C19 18 19 24 16 26 C13 24 13 19 16 15 Z" fill="#fef08a"/>
+  </symbol>
+  <symbol id="ui-tier-medal" viewBox="0 0 32 32" overflow="visible">
+    <circle cx="16" cy="16" r="12" fill="url(#gold3d)" stroke="#92400e" stroke-width="2"/>
+    <polygon points="16,9 18,14 23,14 19,17 20.5,22 16,19 11.5,22 13,17 9,14 14,14" fill="#fef9c3"/>
+  </symbol>
+</svg>

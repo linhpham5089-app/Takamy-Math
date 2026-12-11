@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#6C63FF">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tykamy Math">
+  <meta name="description" content="Trò chơi toán tư duy: tìm quy luật, sắp xếp số, hình học – dành cho học sinh lớp 2–6">
+  <title>Takamy Math</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/jellyfish.svg">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- Embedded 3D Shaded SVG Sprite (mirrors assets/takamy-sprite.svg for synchronous zero-CORS <use href="#...">) -->
+<svg id="takamy-sprite-sheet" xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <defs>
+    <filter id="shadow3d" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.28"/>
+    </filter>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <radialGradient id="jellyDomeGrad" cx="35%" cy="28%" r="70%">
+      <stop offset="0%" stop-color="#fdf4ff"/><stop offset="40%" stop-color="#e879f9"/>
+      <stop offset="85%" stop-color="#a855f7"/><stop offset="100%" stop-color="#7e22ce"/>
+    </radialGradient>
+    <linearGradient id="jellyTentacleGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d946ef"/><stop offset="100%" stop-color="#7e22ce" stop-opacity="0.75"/>
+    </linearGradient>
+    <radialGradient id="blue3d" cx="32%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#bae6fd"/><stop offset="45%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/>
+    </radialGradient>
+    <radialGradient id="orange3d" cx="32%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#fed7aa"/><stop offset="45%" stop-color="#fb923c"/><stop offset="100%" stop-color="#ea580c"/>
+    </radialGradient>
+    <radialGradient id="yellow3d" cx="32%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#facc15"/><stop offset="100%" stop-color="#ca8a04"/>
+    </radialGradient>
+    <radialGradient id="purple3d" cx="32%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#ddd6fe"/><stop offset="45%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#5b21b6"/>
+    </radialGradient>
+    <linearGradient id="woodShelfGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d97706"/><stop offset="45%" stop-color="#b45309"/><stop offset="100%" stop-color="#78350f"/>
+    </linearGradient>
+    <linearGradient id="woodBlockGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef3c7"/><stop offset="60%" stop-color="#fcd34d"/><stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <radialGradient id="sandGrad" cx="42%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#fef3c7"/><stop offset="55%" stop-color="#fcd34d"/><stop offset="100%" stop-color="#d97706"/>
+    </radialGradient>
+    <radialGradient id="grassGreenGrad" cx="38%" cy="25%" r="75%">
+      <stop offset="0%" stop-color="#bbf7d0"/><stop offset="45%" stop-color="#22c55e"/><stop offset="100%" stop-color="#15803d"/>
+    </radialGradient>
+    <radialGradient id="grassBrightGrad" cx="38%" cy="25%" r="75%">
+      <stop offset="0%" stop-color="#d9f99d"/><stop offset="45%" stop-color="#4ade80"/><stop offset="100%" stop-color="#16a34a"/>
+    </radialGradient>
+    <radialGradient id="rockGrad" cx="35%" cy="25%" r="75%">
+      <stop offset="0%" stop-color="#cbd5e1"/><stop offset="50%" stop-color="#64748b"/><stop offset="100%" stop-color="#334155"/>
+    </radialGradient>
+    <linearGradient id="gold3d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="fireGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#f97316"/><stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+    <linearGradient id="flagBlueGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <symbol id="mascot-jellyfish" viewBox="0 0 100 100" overflow="visible">
+    <ellipse cx="50" cy="92" rx="22" ry="5" fill="#0c4a6e" opacity="0.22"/>
+    <g filter="url(#shadow3d)">
+      <path d="M32 58 C27 70, 36 80, 30 90" fill="none" stroke="url(#jellyTentacleGrad)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M44 60 C41 72, 48 82, 43 93" fill="none" stroke="url(#jellyTentacleGrad)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M56 60 C59 72, 52 82, 57 93" fill="none" stroke="url(#jellyTentacleGrad)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M68 58 C73 70, 64 80, 70 90" fill="none" stroke="url(#jellyTentacleGrad)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M21 53 Q30 63 39 54 Q50 64 61 54 Q70 63 79 53 L76 47 L24 47 Z" fill="#f0abfc" stroke="#9333ea" stroke-width="2"/>
+      <path d="M20 50 C20 22, 80 22, 80 50 C80 56, 20 56, 20 50 Z" fill="url(#jellyDomeGrad)" stroke="#7e22ce" stroke-width="2.5"/>
+      <ellipse cx="38" cy="33" rx="11" ry="6" transform="rotate(-22 38 33)" fill="#ffffff" opacity="0.65"/>
+      <circle cx="62" cy="30" r="3" fill="#ffffff" opacity="0.55"/>
+      <circle cx="40" cy="44" r="4.5" fill="#1e1b4b"/><circle cx="38.5" cy="42.5" r="1.6" fill="#ffffff"/>
+      <circle cx="60" cy="44" r="4.5" fill="#1e1b4b"/><circle cx="58.5" cy="42.5" r="1.6" fill="#ffffff"/>
+      <ellipse cx="32" cy="49" rx="4" ry="2.2" fill="#f43f5e" opacity="0.45"/>
+      <ellipse cx="68" cy="49" rx="4" ry="2.2" fill="#f43f5e" opacity="0.45"/>
+      <path d="M46 49 Q50 53 54 49" fill="none" stroke="#1e1b4b" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="topic-pattern" viewBox="0 0 200 120" overflow="visible">
+    <rect x="14" y="10" width="172" height="100" rx="18" fill="#4c1d95" opacity="0.45"/>
+    <g filter="url(#shadow3d)">
+      <polygon points="46,20 66,52 26,52" fill="url(#blue3d)" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="46,24 52,36 40,36" fill="#ffffff" opacity="0.35"/>
+      <circle cx="100" cy="36" r="16" fill="url(#orange3d)" stroke="#ffedd5" stroke-width="2"/>
+      <ellipse cx="94" cy="29" rx="5" ry="3" transform="rotate(-20 94 29)" fill="#ffffff" opacity="0.55"/>
+      <rect x="136" y="20" width="32" height="32" rx="7" fill="url(#yellow3d)" stroke="#fef9c3" stroke-width="2"/>
+      <rect x="140" y="24" width="10" height="5" rx="2.5" fill="#ffffff" opacity="0.55"/>
+      <polygon points="46,66 66,98 26,98" fill="url(#blue3d)" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="100" cy="82" r="16" fill="url(#orange3d)" stroke="#ffedd5" stroke-width="2"/>
+      <ellipse cx="94" cy="75" rx="5" ry="3" transform="rotate(-20 94 75)" fill="#ffffff" opacity="0.55"/>
+      <g filter="url(#softGlow)">
+        <rect x="134" y="64" width="36" height="36" rx="9" fill="url(#purple3d)" stroke="#fde047" stroke-width="3"/>
+        <text x="152" y="91" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="26" fill="#fef08a">?</text>
+      </g>
+    </g>
+  </symbol>
+  <symbol id="topic-sort" viewBox="0 0 200 120" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <rect x="18" y="48" width="164" height="8" rx="4" fill="url(#woodShelfGrad)"/>
+      <rect x="28" y="24" width="28" height="24" rx="5" fill="url(#woodBlockGrad)" stroke="#92400e" stroke-width="1.8"/>
+      <text x="42" y="42" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="15" fill="#78350f">3</text>
+      <rect x="64" y="21" width="30" height="27" rx="5" fill="url(#woodBlockGrad)" stroke="#92400e" stroke-width="1.8"/>
+      <text x="79" y="40" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="15" fill="#78350f">7</text>
+      <rect x="102" y="18" width="32" height="30" rx="5" fill="url(#woodBlockGrad)" stroke="#92400e" stroke-width="1.8"/>
+      <text x="118" y="39" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="14" fill="#78350f">12</text>
+      <rect x="142" y="14" width="34" height="34" rx="5" fill="url(#woodBlockGrad)" stroke="#92400e" stroke-width="1.8"/>
+      <text x="159" y="37" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="14" fill="#78350f">19</text>
+      <path d="M58 14 Q100 2 142 12" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 3"/>
+      <polygon points="145,13 137,8 139,16" fill="#fef08a"/>
+      <rect x="18" y="102" width="164" height="8" rx="4" fill="url(#woodShelfGrad)"/>
+      <rect x="30" y="78" width="24" height="24" rx="5" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/><circle cx="42" cy="90" r="6" fill="url(#blue3d)"/>
+      <rect x="64" y="72" width="28" height="30" rx="5" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/><circle cx="78" cy="87" r="8.5" fill="url(#orange3d)"/>
+      <rect x="102" y="66" width="32" height="36" rx="5" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/><circle cx="118" cy="84" r="11" fill="url(#yellow3d)"/>
+      <rect x="144" y="60" width="34" height="42" rx="5" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/><circle cx="161" cy="81" r="13" fill="url(#purple3d)"/>
+    </g>
+  </symbol>
+  <symbol id="topic-geometry" viewBox="0 0 200 120" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <rect x="26" y="12" width="148" height="96" rx="10" fill="#fffbeb" stroke="#78350f" stroke-width="2.5"/>
+      <path d="M56 12 V108 M86 12 V108 M116 12 V108 M146 12 V108 M26 36 H174 M26 60 H174 M26 84 H174" stroke="#fde68a" stroke-width="1.2"/>
+      <polygon points="74,24 106,62 46,62" fill="url(#blue3d)" stroke="#0369a1" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="50" y="68" width="30" height="30" rx="4" fill="url(#orange3d)" stroke="#9a3412" stroke-width="2"/>
+      <polygon points="126,34 152,24 166,38 140,48" fill="#fef08a" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+      <polygon points="126,34 140,48 140,78 126,64" fill="#f59e0b" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+      <polygon points="140,48 166,38 166,68 140,78" fill="#d97706" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+      <polygon points="94,98 158,98 94,68" fill="#34d399" opacity="0.88" stroke="#065f46" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="103,92 126,92 103,80" fill="#fffbeb"/>
+    </g>
+  </symbol>
+  <symbol id="topic-realworld" viewBox="0 0 200 120" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <g transform="rotate(-10 132 34)">
+        <rect x="98" y="18" width="66" height="34" rx="5" fill="#4ade80" stroke="#166534" stroke-width="2"/>
+        <circle cx="131" cy="35" r="9" fill="#bbf7d0"/>
+        <text x="131" y="39" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="11" fill="#166534">$</text>
+      </g>
+      <circle cx="96" cy="54" r="32" fill="#ffffff" stroke="#1e293b" stroke-width="4"/>
+      <circle cx="96" cy="54" r="27" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+      <line x1="96" y1="54" x2="96" y2="34" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="96" y1="54" x2="112" y2="54" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="96" cy="54" r="3.5" fill="#e11d48"/>
+      <circle cx="46" cy="72" r="18" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+      <ellipse cx="40" cy="65" rx="5" ry="3" transform="rotate(-25 40 65)" fill="#ffffff" opacity="0.45"/>
+      <path d="M46 54 Q50 44 58 46 Q54 54 46 54 Z" fill="#22c55e" stroke="#166534" stroke-width="1.5"/>
+      <rect x="44" y="88" width="96" height="20" rx="5" fill="#facc15" stroke="#854d0e" stroke-width="2"/>
+      <path d="M56 88 V96 M68 88 V94 M80 88 V96 M92 88 V94 M104 88 V96 M116 88 V94 M128 88 V96" stroke="#854d0e" stroke-width="2"/>
+      <path d="M126 98 Q158 96 172 68 Q166 86 142 98 Z" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+    </g>
+  </symbol>
+  <symbol id="island-complete" viewBox="0 0 100 88" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <ellipse cx="50" cy="72" rx="44" ry="12" fill="#7dd3fc" opacity="0.5"/>
+      <ellipse cx="50" cy="66" rx="40" ry="15" fill="url(#sandGrad)" stroke="#b45309" stroke-width="2"/>
+      <ellipse cx="50" cy="58" rx="34" ry="13" fill="url(#grassGreenGrad)" stroke="#14532d" stroke-width="2"/>
+      <path d="M28 56 Q24 40 31 28" fill="none" stroke="#92400e" stroke-width="4" stroke-linecap="round"/>
+      <path d="M31 28 Q18 24 14 33 Q24 31 31 28 Z" fill="#22c55e"/>
+      <path d="M31 28 Q42 20 46 29 Q37 29 31 28 Z" fill="#4ade80"/>
+      <line x1="56" y1="54" x2="56" y2="16" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+      <path d="M56 16 L84 23 L56 34 Z" fill="url(#flagBlueGrad)" stroke="#1e3a8a" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M62 24 L66 28 L74 21" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </symbol>
+  <symbol id="island-current" viewBox="0 0 100 88" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <ellipse cx="50" cy="72" rx="46" ry="13" fill="#fef08a" opacity="0.55"/>
+      <ellipse cx="50" cy="66" rx="42" ry="15" fill="url(#sandGrad)" stroke="#b45309" stroke-width="2"/>
+      <ellipse cx="50" cy="58" rx="36" ry="14" fill="url(#grassBrightGrad)" stroke="#15803d" stroke-width="2"/>
+      <circle cx="28" cy="59" r="3" fill="#f43f5e"/><circle cx="72" cy="60" r="3" fill="#facc15"/><circle cx="64" cy="54" r="2.5" fill="#ec4899"/>
+      <ellipse cx="49" cy="64" rx="7" ry="3.5" fill="#e2e8f0"/>
+    </g>
+  </symbol>
+  <symbol id="island-start-flag" viewBox="0 0 48 48" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <line x1="14" y1="44" x2="14" y2="8" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M14 8 L44 16 L14 27 Z" fill="#f97316" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="14" cy="7" r="3" fill="#fde047"/>
+    </g>
+  </symbol>
+  <symbol id="island-locked" viewBox="0 0 100 88" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <ellipse cx="50" cy="72" rx="42" ry="11" fill="#0c4a6e" opacity="0.3"/>
+      <path d="M14 66 Q22 44 38 48 Q52 34 68 46 Q82 44 86 66 Q50 78 14 66 Z" fill="url(#rockGrad)" stroke="#1e293b" stroke-width="2.2"/>
+      <path d="M41 44 V35 A9 9 0 0 1 59 35 V44" fill="none" stroke="#facc15" stroke-width="4.5" stroke-linecap="round"/>
+      <rect x="37" y="42" width="26" height="20" rx="5" fill="url(#gold3d)" stroke="#78350f" stroke-width="2"/>
+      <circle cx="50" cy="51" r="2.8" fill="#451a03"/><path d="M50 53 V57" stroke="#451a03" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="treasure-locked" viewBox="0 0 120 104" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <ellipse cx="60" cy="86" rx="52" ry="14" fill="#0c4a6e" opacity="0.32"/>
+      <path d="M14 78 Q24 52 44 56 Q60 40 78 56 Q98 52 106 78 Q60 94 14 78 Z" fill="url(#rockGrad)" stroke="#1e293b" stroke-width="2.4"/>
+      <rect x="38" y="46" width="44" height="28" rx="6" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+      <path d="M51 44 V35 A9 9 0 0 1 69 35 V44" fill="none" stroke="#facc15" stroke-width="4.5" stroke-linecap="round"/>
+      <rect x="47" y="43" width="26" height="20" rx="5" fill="url(#gold3d)" stroke="#78350f" stroke-width="2"/>
+      <circle cx="60" cy="52" r="2.8" fill="#451a03"/>
+    </g>
+  </symbol>
+  <symbol id="treasure-open" viewBox="0 0 120 104" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <ellipse cx="60" cy="86" rx="54" ry="15" fill="#fef08a" opacity="0.55"/>
+      <ellipse cx="60" cy="78" rx="50" ry="17" fill="url(#sandGrad)" stroke="#b45309" stroke-width="2.2"/>
+      <ellipse cx="60" cy="69" rx="42" ry="14" fill="url(#grassBrightGrad)" stroke="#15803d" stroke-width="2"/>
+      <path d="M38 42 Q60 28 82 42 L80 50 H40 Z" fill="#92400e" stroke="#451a03" stroke-width="2"/>
+      <ellipse cx="60" cy="50" rx="18" ry="6" fill="#fde047"/>
+      <circle cx="52" cy="48" r="4" fill="#f59e0b"/><circle cx="60" cy="46" r="4.5" fill="#fef08a"/><circle cx="68" cy="48" r="4" fill="#f59e0b"/>
+      <rect x="38" y="50" width="44" height="22" rx="4" fill="#b45309" stroke="#451a03" stroke-width="2"/>
+      <rect x="56" y="53" width="8" height="10" rx="2" fill="#facc15" stroke="#78350f" stroke-width="1.5"/>
+    </g>
+  </symbol>
+  <symbol id="treasure-complete" viewBox="0 0 120 104" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <ellipse cx="60" cy="86" rx="54" ry="15" fill="#fef08a" opacity="0.7"/>
+      <ellipse cx="60" cy="78" rx="50" ry="17" fill="url(#sandGrad)" stroke="#b45309" stroke-width="2.2"/>
+      <ellipse cx="60" cy="69" rx="42" ry="14" fill="url(#grassGreenGrad)" stroke="#14532d" stroke-width="2"/>
+      <g filter="url(#softGlow)">
+        <path d="M36 62 L32 34 L48 48 L60 28 L72 48 L88 34 L84 62 Z" fill="url(#gold3d)" stroke="#78350f" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="60" cy="24" r="4" fill="#fef08a"/><circle cx="32" cy="30" r="3" fill="#fef08a"/><circle cx="88" cy="30" r="3" fill="#fef08a"/>
+      </g>
+      <circle cx="88" cy="68" r="11" fill="#22c55e" stroke="#ffffff" stroke-width="2.5"/>
+      <path d="M83 68 L87 72 L94 64" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </symbol>
+  <symbol id="nav-learn" viewBox="0 0 48 48" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <path d="M8 14 Q24 10 24 18 L24 38 Q16 34 8 36 Z" fill="#ffffff" stroke="#0369a1" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M40 14 Q24 10 24 18 L24 38 Q32 34 40 36 Z" fill="#e0f2fe" stroke="#0369a1" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M13 21 H20 M13 27 H20 M28 21 H35 M28 27 H35" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="nav-map" viewBox="0 0 48 48" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <polygon points="8,14 19,10 29,14 40,10 40,34 29,38 19,34 8,38" fill="#a7f3d0" stroke="#047857" stroke-width="2.5" stroke-linejoin="round"/>
+      <line x1="19" y1="10" x2="19" y2="34" stroke="#059669" stroke-width="1.8"/>
+      <line x1="29" y1="14" x2="29" y2="38" stroke="#059669" stroke-width="1.8"/>
+      <path d="M24 14 A6 6 0 0 1 30 20 C30 25 24 30 24 30 C24 30 18 25 18 20 A6 6 0 0 1 24 14 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.8"/>
+      <circle cx="24" cy="20" r="2.2" fill="#ffffff"/>
+    </g>
+  </symbol>
+  <symbol id="nav-challenge" viewBox="0 0 48 48" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <path d="M15 10 H33 V21 A9 9 0 0 1 15 21 Z" fill="url(#gold3d)" stroke="#92400e" stroke-width="2.2"/>
+      <path d="M15 13 H10 A4 4 0 0 0 10 21 H15 M33 13 H38 A4 4 0 0 1 38 21 H33" fill="none" stroke="#d97706" stroke-width="2.5"/>
+      <rect x="21" y="29" width="6" height="6" fill="#d97706"/><rect x="16" y="35" width="16" height="5" rx="2" fill="#92400e"/>
+    </g>
+  </symbol>
+  <symbol id="nav-achievements" viewBox="0 0 48 48" overflow="visible">
+    <g filter="url(#shadow3d)">
+      <polygon points="18,26 14,41 21,37 24,42 24,26" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>
+      <polygon points="30,26 34,41 27,37 24,42 24,26" fill="#dc2626" stroke="#991b1b" stroke-width="1.5"/>
+      <circle cx="24" cy="19" r="11" fill="url(#gold3d)" stroke="#92400e" stroke-width="2.2"/>
+      <polygon points="24,12 26,17 31,17 27,20 28.5,25 24,22 19.5,25 21,20 17,17 22,17" fill="#fef08a"/>
+    </g>
+  </symbol>
+  <symbol id="ui-back" viewBox="0 0 32 32" overflow="visible">
+    <path d="M20 7 L10 16 L20 25" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="ui-star" viewBox="0 0 32 32" overflow="visible">
+    <polygon points="16,3 20,11 29,12 22.5,18 24,27 16,23 8,27 9.5,18 3,12 12,11" fill="url(#gold3d)" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="ui-fire" viewBox="0 0 32 32" overflow="visible">
+    <path d="M16 3 C22 10 26 15 24 22 A8 8 0 0 1 8 22 C7 17 10 13 12 11 C12 14 14 15 15 14 C15 10 14 6 16 3 Z" fill="url(#fireGrad)" stroke="#9a3412" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M16 15 C19 18 19 24 16 26 C13 24 13 19 16 15 Z" fill="#fef08a"/>
+  </symbol>
+  <symbol id="ui-tier-medal" viewBox="0 0 32 32" overflow="visible">
+    <circle cx="16" cy="16" r="12" fill="url(#gold3d)" stroke="#92400e" stroke-width="2"/>
+    <polygon points="16,9 18,14 23,14 19,17 20.5,22 16,19 11.5,22 13,17 9,14 14,14" fill="#fef9c3"/>
+  </symbol>
+</svg>
+
+<div class="bg-pattern"></div>
+
+<div id="app">
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 0A: WELCOME / LANGUAGE SELECTION
+  ══════════════════════════════════════════ -->
+  <div id="screen-welcome" class="screen">
+    <div class="welcome-screen-content">
+      <div class="welcome-brand">
+        <img class="welcome-logo-img" src="assets/icons-3d/mascot-jellyfish.png" alt="" aria-hidden="true">
+        <h1 class="welcome-title">Tykamy Math</h1>
+      </div>
+      <div class="welcome-lang-actions">
+        <button type="button" class="welcome-lang-btn active" data-lang="vi" aria-pressed="true">
+          <span class="welcome-lang-illus" data-icon="lang_vi" data-size="lang" aria-hidden="true"></span>
+          <span class="welcome-lang-label">Tiếng Việt</span>
+          <span class="welcome-lang-status" data-lang-status="vi">✓ Đang chọn</span>
+        </button>
+        <button type="button" class="welcome-lang-btn" data-lang="en" aria-pressed="false">
+          <span class="welcome-lang-illus" data-icon="lang_en" data-size="lang" aria-hidden="true"></span>
+          <span class="welcome-lang-label">English</span>
+          <span class="welcome-lang-status" data-lang-status="en"></span>
+        </button>
+      </div>
+      <button type="button" id="welcome-continue-btn" class="welcome-continue-btn">
+        <span id="welcome-continue-label">Tiếp tục / Continue</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 0B: PROFILES
+  ══════════════════════════════════════════ -->
+  <div id="screen-profiles" class="screen">
+    <header class="app-header">
+      <button type="button" class="header-back"><img class="hud-back-img" src="assets/icons-3d/hud-back.png" alt="" aria-hidden="true"><span class="back-label" data-i18n="backToTopics">Về chủ đề</span></button>
+      <span class="header-title" id="profiles-title" data-i18n="whoIsLearning">Ai đang chơi Toán?</span>
+      
+    </header>
+    <div class="home-hero">
+      <span class="home-emoji" data-icon="wave" data-size="xl"></span>
+    </div>
+    <div id="profiles-list" class="profiles-grid"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 1: HOME
+  ══════════════════════════════════════════ -->
+  <div id="screen-home" class="screen">
+    <!-- Header: Utility row + Centered Large Takamy Mascot & Logo -->
+    <header class="app-header home-top-bar home-top-centered">
+      <div class="home-utility-row">
+        <button type="button" class="active-profile-display home-profile-chip" onclick="openProfiles()">
+          <span id="home-profile-avatar" data-icon="avatar_cat" data-size="sm"></span>
+          <span id="home-profile-name" class="home-pill-name">Người chơi 1</span>
+        </button>
+        <div class="home-utility-actions">
+          <button type="button" class="hud-settings-bell" aria-expanded="false" aria-controls="daily-reminder-card" title="Nhắc học" onclick="const c=document.getElementById('daily-reminder-card');const open=c.classList.toggle('is-open');this.setAttribute('aria-expanded',open);">
+            <img class="hud-bell-icon" src="assets/icons-3d/hud-reminder.png" alt="" aria-hidden="true">
+          </button>
+          
+        </div>
+      </div>
+      <div class="home-brand-hero">
+        <div class="brand-logo-lockup">
+          <img class="brand-logo-img" src="assets/icons-3d/logo-tykamy-hero.png" alt="Tykamy Math">
+        </div>
+        <span class="home-brand-title sr-only" id="home-title"><span class="brand-takamy">Tykamy</span> <span class="brand-math">Math</span></span>
+      </div>
+    </header>
+
+    <!-- 3-Pill 3D Tactile HUD: Thinking Power, Best Speed, XP Stars -->
+    <section class="home-hud-panel" aria-label="Learning stats and XP progress">
+      <div class="hud-pills-row">
+        <button type="button" class="hud-pill hud-pill-iq">
+          <img class="hud-chip-icon" src="assets/icons-3d/hud-iq.png" alt="" aria-hidden="true">
+          <span class="hud-chip-meta">
+            <span class="val" id="home-thinking-power">100</span>
+            <span class="lbl" data-i18n="thinkingPower">Tư duy</span>
+          </span>
+        </button>
+        <button type="button" class="hud-pill hud-pill-speed">
+          <img class="hud-chip-icon" src="assets/icons-3d/hud-speed.png" alt="" aria-hidden="true">
+          <span class="hud-chip-meta">
+            <span class="val" id="home-best-time">--:--</span>
+            <span class="lbl" data-i18n="bestTime">Tốc độ</span>
+          </span>
+        </button>
+        <button type="button" class="hud-pill hud-pill-xp">
+          <img class="hud-chip-icon" src="assets/icons-3d/hud-score.png" alt="" aria-hidden="true">
+          <span class="hud-chip-meta hud-xp-meta">
+            <span class="val" id="home-stars-points">0 XP ⭐</span>
+            <span class="lbl" data-i18n="starsAndPoints">Sao kinh nghiệm</span>
+            <span class="hud-xp-track" aria-hidden="true"><span class="hud-xp-fill" id="home-xp-progress-fill" style="width:0%"></span></span>
+            <span class="hud-xp-sub" id="home-xp-progress-text">0/20 XP mở L.2</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Non-blocking Jellyfish Study Reminder (Corner HUD, pouting when due & happy when goal done) -->
+      <div id="hud-jelly-reminder" class="hud-jelly-reminder" role="status" aria-live="polite" hidden>
+        <svg class="hud-jelly-mood-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M18 40 C16 48,22 54,18 59 M28 42 C27 50,32 56,28 61 M38 42 C40 50,35 56,39 61 M46 40 C48 48,42 54,46 59" fill="none" stroke="#c084fc" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M12 36 C12 15, 52 15, 52 36 C52 42, 12 42, 12 36 Z" fill="#e879f9" stroke="#9333ea" stroke-width="2"/>
+          <ellipse cx="23" cy="24" rx="6" ry="3.5" transform="rotate(-18 23 24)" fill="#ffffff" opacity="0.6"/>
+          <g id="jelly-face-pout">
+            <line x1="20" y1="26" x2="27" y2="29" stroke="#3b0764" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="44" y1="26" x2="37" y2="29" stroke="#3b0764" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="24" cy="31" r="2.6" fill="#1e1b4b"/>
+            <circle cx="40" cy="31" r="2.6" fill="#1e1b4b"/>
+            <path d="M27 37 Q32 33 37 37" fill="none" stroke="#3b0764" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+          <g id="jelly-face-happy" style="display:none">
+            <circle cx="24" cy="30" r="2.8" fill="#1e1b4b"/>
+            <circle cx="40" cy="30" r="2.8" fill="#1e1b4b"/>
+            <path d="M27 35 Q32 39 37 35" fill="none" stroke="#3b0764" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+        </svg>
+        <span class="hud-jelly-reminder-text" id="hud-jelly-reminder-text">Đến giờ ôn tập rồi, cố lên nào...</span>
+      </div>
+
+      <!-- Reminder Settings Drawer (20:00 - 23:00 default) -->
+      <div id="daily-reminder-card" class="daily-reminder-card home-hud-reminder">
+        <div class="daily-reminder-info">
+          <span class="daily-reminder-status" id="daily-goal-status-text" data-i18n="dailyGoalTodo">Hoàn thành 1 Level hôm nay để giữ chuỗi ngày học!</span>
+        </div>
+        <div class="daily-reminder-controls">
+          <input type="time" id="reminder-time-input" value="20:00" aria-label="Reminder time">
+          <button type="button" id="reminder-toggle-btn" class="reminder-toggle-btn" data-i18n="reminderEnableBtn">Bật nhắc nhở</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2x2 Image-First 3D Topic Cards -->
+    <div class="modules-grid home-cards-grid">
+
+      <button type="button" class="module-card m1 active" data-mod="m1" aria-pressed="true">
+        <span class="card-bg-svg" aria-hidden="true"><img class="topic-icon-img" src="assets/icons-3d/topic-q1.png" alt=""></span>
+        <span class="card-label-band module-info">
+          <span class="module-name" data-i18n="module1Title">Q1: Tìm quy luật</span>
+          <span class="module-progress-text" id="prog-m1">0/10 Level</span>
+        </span>
+      </button>
+
+      <button type="button" class="module-card m2" data-mod="m2" aria-pressed="false">
+        <span class="card-bg-svg" aria-hidden="true"><img class="topic-icon-img" src="assets/icons-3d/topic-q2.png" alt=""></span>
+        <span class="card-label-band module-info">
+          <span class="module-name" data-i18n="module2Title">Q2: Sắp xếp &amp; Logic</span>
+          <span class="module-progress-text" id="prog-m2">0/10 Level</span>
+        </span>
+      </button>
+
+      <button type="button" class="module-card m3" data-mod="m3" aria-pressed="false">
+        <span class="card-bg-svg" aria-hidden="true"><img class="topic-icon-img" src="assets/icons-3d/topic-q3.png" alt=""></span>
+        <span class="card-label-band module-info">
+          <span class="module-name" data-i18n="module3Title">Q3: Hình học</span>
+          <span class="module-progress-text" id="prog-m3">0/10 Level</span>
+        </span>
+      </button>
+
+      <button type="button" class="module-card m4" data-mod="m4" aria-pressed="false">
+        <span class="card-bg-svg" aria-hidden="true"><img class="topic-icon-img" src="assets/icons-3d/topic-q4.png" alt=""></span>
+        <span class="card-label-band module-info">
+          <span class="module-name" data-i18n="module4Title">Q4: Toán thực tế</span>
+          <span class="module-progress-text" id="prog-m4">0/10 Level</span>
+        </span>
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 1B: Q4 SUB-TOPIC STATIONS (OCEAN)
+  ══════════════════════════════════════════ -->
+  <div id="screen-q4-topics" class="screen">
+    <header class="app-header map-header-row1">
+      <button type="button" class="header-back" onclick="goHome()"><img class="hud-back-img" src="assets/icons-3d/hud-back.png" alt="" aria-hidden="true"><span class="back-label" data-i18n="backToTopics">Về chủ đề</span></button>
+      <span class="header-title" data-i18n="q4StationsTitle">Q4 · Chọn Trạm Toán Thực Tế</span>
+      
+    </header>
+    <div id="q4-stations-grid" class="q4-stations-grid"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 2: TOPIC & 10-LEVEL S-CURVE MAP
+  ══════════════════════════════════════════ -->
+  <div id="screen-map" class="screen">
+    <div class="map-sticky-header">
+      <header class="app-header map-header-row1">
+        <button type="button" id="map-back-home" class="header-back"><img class="hud-back-img" src="assets/icons-3d/hud-back.png" alt="" aria-hidden="true"><span class="back-label" data-i18n="backToTopics">Về chủ đề</span></button>
+        <span class="header-title" id="map-header-title">Q1 · Tìm Quy Luật</span>
+        <div class="map-header-actions">
+          <button type="button" class="map-home-btn" onclick="goHome()" data-i18n="homeBtn">Trang chủ</button>
+          
+        </div>
+      </header>
+
+      <!-- Hàng 2: Thanh chọn 4 Cấp độ -->
+      <div class="diff-row diff-row-compact map-header-row2">
+        <button type="button" class="diff-btn-compact active" data-diff="easy" id="diff-easy" aria-pressed="true">
+          <img class="tier-btn-icon" src="assets/icons-3d/tier-1.png" alt="" aria-hidden="true">
+          <span class="tier-btn-text">
+            <span class="diff-compact-name" data-i18n="diffEasy">Bậc 1 · Nền tảng</span>
+            <span class="diff-compact-sub" data-i18n="diffEasyDesc">Lớp 2-3</span>
+          </span>
+          <span class="diff-mastery-star" data-diff-star="easy" hidden></span>
+        </button>
+        <button type="button" class="diff-btn-compact" data-diff="medium" id="diff-medium" aria-pressed="false">
+          <img class="tier-btn-icon" src="assets/icons-3d/tier-2.png" alt="" aria-hidden="true">
+          <span class="tier-btn-text">
+            <span class="diff-compact-name" data-i18n="diffMedium">Bậc 2 · Củng cố</span>
+            <span class="diff-compact-sub" data-i18n="diffMediumDesc">Lớp 4-5</span>
+          </span>
+          <span class="diff-mastery-star" data-diff-star="medium" hidden></span>
+        </button>
+        <button type="button" class="diff-btn-compact" data-diff="hard" id="diff-hard" aria-pressed="false">
+          <img class="tier-btn-icon" src="assets/icons-3d/tier-3.png" alt="" aria-hidden="true">
+          <span class="tier-btn-text">
+            <span class="diff-compact-name" data-i18n="diffHard">Bậc 3 · Nâng cao</span>
+            <span class="diff-compact-sub" data-i18n="diffHardDesc">Lớp 6</span>
+          </span>
+          <span class="diff-mastery-star" data-diff-star="hard" hidden></span>
+        </button>
+        <button type="button" class="diff-btn-compact olympic" data-diff="olympic" id="diff-olympic" aria-pressed="false">
+          <img class="tier-btn-icon" src="assets/icons-3d/tier-4.png" alt="" aria-hidden="true">
+          <span class="tier-btn-text">
+            <span class="diff-compact-name" data-i18n="diffOlympic">Bậc 4 · Thử thách</span>
+            <span class="diff-compact-sub" data-i18n="diffOlympicDesc">Thử thách</span>
+          </span>
+          <span class="diff-mastery-star" data-diff-star="olympic" hidden></span>
+        </button>
+      </div>
+      <p class="tier-level-hint" data-i18n="tierLevelHint">Bậc là nhóm trình độ độc lập (kèm gợi ý lớp), Level là các chặng nhỏ trong từng Bậc.</p>
+    </div>
+
+    <!-- Phần thân cuộn dọc: Hành trình Đại dương (Level 1 trên -> Level 10 dưới) -->
+    <section id="level-map-section" class="level-map-section" aria-labelledby="level-map-title">
+      <div class="level-map-header">
+        <h2 id="level-map-title" class="level-map-title">Bậc 1 · Level 1/10 (10 câu / Level)</h2>
+        <div id="level-mastery-badge" class="level-mastery-badge" hidden></div>
+      </div>
+      <div id="level-lock-toast" class="level-lock-toast" role="status" aria-live="polite" hidden></div>
+      <div class="level-path-wrap" id="level-path-wrap">
+        <svg class="level-path-svg" id="level-path-svg" viewBox="0 0 320 1100" preserveAspectRatio="none" aria-hidden="true">
+          <path id="level-path-line" d="M160 48 C 250 110, 250 170, 160 230 C 70 290, 70 350, 160 410 C 250 470, 250 530, 160 590 C 70 650, 70 710, 160 770 C 250 830, 250 890, 160 950" stroke="#FEF08A" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round" fill="none"/>
+        </svg>
+        <div id="takamy-swimmer" class="takamy-swimmer" aria-hidden="true"></div>
+        <div id="level-map-grid" class="level-map-grid s-curve-map"></div>
+      </div>
+      <svg class="ocean-decor-coral" viewBox="0 0 320 48" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 32 Q40 20 80 32 T160 32 T240 32 T320 32 V48 H0 Z" fill="rgba(255,255,255,0.16)"/>
+        <path d="M22 48 V34 C16 32 15 24 20 22 C23 26 24 30 25 34 C27 28 30 22 34 24 C36 28 33 34 29 38 V48 Z" fill="#FB7185" fill-opacity="0.7"/>
+        <path d="M286 48 V32 C280 28 282 20 287 20 C290 25 290 30 292 34 C295 27 300 22 303 25 C305 30 300 35 296 38 V48 Z" fill="#FDE047" fill-opacity="0.7"/>
+      </svg>
+    </section>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 2: GAME – FIND THE PATTERN
+  ══════════════════════════════════════════ -->
+  <div id="screen-game1" class="screen">
+    <header class="app-header">
+      <button type="button" class="header-back" data-back-target="map"><img class="hud-back-img" src="assets/icons-3d/hud-back.png" alt="" aria-hidden="true"><span class="back-label" data-i18n="backToMap">Về bản đồ</span></button>
+      <div style="display:flex;flex-direction:column;align-items:center;min-width:0">
+        <span class="header-title" id="g1-header-title">Tìm Quy Luật</span>
+        <span class="game-context-sub" id="g1-context"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="diff-badge" id="g1-diff-badge"></span>
+        
+      </div>
+    </header>
+
+    <!-- Progress + Score -->
+    <div class="game-header">
+      <button type="button" class="hint-btn" id="p1-hint-btn" aria-expanded="false" aria-controls="p1-hint-drawer" title="Hint"><span data-icon="jellyfish" data-size="sm"></span><span data-icon="bulb" data-size="sm"></span><span data-i18n="hint">Gợi ý</span></button>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="p1-progress" style="width:0%"></div></div>
+        <div class="q-count" id="p1-qcount">Câu 1 / 8</div>
+      </div>
+      <div class="score-display" id="p1-score">0</div>
+      <div class="game-timer" id="p1-timer">00:00</div>
+    </div>
+
+    <div class="pattern-area">
+      <!-- Pattern type + Read aloud -->
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap">
+        <div class="pattern-type-badge" id="p1-type"></div>
+        <button class="speak-btn" id="p1-speak-btn" type="button"><span data-icon="speaker" data-size="sm"></span><span data-i18n="readAloud">Đọc đề</span></button>
+      </div>
+
+      <!-- Question -->
+      <div class="sequence-box" id="p1-sequence"></div>
+
+      
+      <!-- Input Area -->
+      <div id="p1-input-area" style="display:flex; justify-content:center; gap:12px; margin-bottom: 24px;">
+        <input type="number" id="p1-input" onkeypress="if(event.key==='Enter') window.PatternModule.checkInputAnswer()" placeholder="?" style="width:100px; height:50px; font-size:1.5rem; text-align:center; border-radius:14px; background:#FFFFFF; border:2px solid var(--primary); color:var(--text); font-family:inherit; font-weight:800; outline:none; transition:var(--spring); box-shadow: 0 2px 10px rgba(37,99,235,0.15);">
+        <button type="button" id="p1-submit" onclick="window.PatternModule.checkInputAnswer()" style="height:50px; padding:0 24px; border-radius:999px; background:linear-gradient(135deg, var(--primary), var(--primary3)); color:#fff; border:none; font-weight:800; font-size:1.05rem; cursor:pointer; box-shadow:var(--glow-p); transition:var(--spring); display:inline-flex; align-items:center; gap:8px;"><span data-icon="check_sheet" data-size="sm"></span><span data-i18n="checkAnswer">Kiểm tra bài</span></button>
+      </div>
+      <!-- Hint (inline collapsible drawer, hidden by default) -->
+      <div id="p1-hint-drawer" class="hint-drawer" hidden>
+        <div class="hint-drawer-body"><div class="hint-text" id="p1-hint"></div></div>
+        <button type="button" class="hint-drawer-close" data-close-hint="p1" aria-label="Close hint"><span data-icon="close" data-size="sm"></span></button>
+      </div>
+
+      <!-- Choices – hidden until Hint Lv1 is used -->
+      <div id="p1-choices-wrap" style="display:none;opacity:0;transition:opacity 0.4s ease;">
+        <div style="color:var(--text3);font-size:0.72rem;font-weight:800;margin-bottom:10px;text-align:center;text-transform:uppercase;letter-spacing:0.08em" data-i18n="tap">
+          Chạm vào đáp án đúng
+        </div>
+        <div class="choices-grid" id="p1-choices"></div>
+      </div>
+
+      <!-- Feedback -->
+      <div class="feedback-bar" id="p1-feedback"></div>
+
+      <!-- Next -->
+      <button class="next-btn" id="p1-next"></button>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 3: GAME – SORT NUMBERS
+  ══════════════════════════════════════════ -->
+  <div id="screen-game2" class="screen">
+    <header class="app-header">
+      <button type="button" class="header-back" data-back-target="map"><img class="hud-back-img" src="assets/icons-3d/hud-back.png" alt="" aria-hidden="true"><span class="back-label" data-i18n="backToMap">Về bản đồ</span></button>
+      <div style="display:flex;flex-direction:column;align-items:center;min-width:0">
+        <span class="header-title" id="g2-header-title">Sắp Xếp</span>
+        <span class="game-context-sub" id="g2-context"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="diff-badge" id="g2-diff-badge"></span>
+        
+      </div>
+    </header>
+
+    <div class="game-header">
+      <button type="button" class="hint-btn" id="p2-hint-btn" aria-expanded="false" aria-controls="p2-hint-drawer"><span data-icon="jellyfish" data-size="sm"></span><span data-icon="bulb" data-size="sm"></span><span data-i18n="hint">Gợi ý</span></button>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="p2-progress" style="width:0%"></div></div>
+        <div class="q-count" id="p2-qcount">Câu 1 / 5</div>
+      </div>
+      <div class="score-display" id="p2-score">0</div>
+      <div class="game-timer" id="p2-timer">00:00</div>
+    </div>
+
+    <div class="sort-area">
+      <!-- Instruction + Read aloud -->
+      <div class="sort-instruction" id="p2-instruction">Kéo các thẻ vào đúng thứ tự</div>
+      <div style="display:flex;justify-content:center">
+        <button class="speak-btn" id="p2-speak-btn" type="button"><span data-icon="speaker" data-size="sm"></span><span data-i18n="readAloud">Đọc đề</span></button>
+      </div>
+      <div id="p2-hint-drawer" class="hint-drawer" hidden>
+        <div class="hint-drawer-body" id="p2-hint-text"></div>
+        <button type="button" class="hint-drawer-close" data-close-hint="p2" aria-label="Close hint"><span data-icon="close" data-size="sm"></span></button>
+      </div>
+
+      <!-- Drop Zone (target) -->
+      <div>
+        <div class="inline-icon-label" style="color:var(--text3);font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px">
+          <span data-icon="target" data-size="sm"></span><span data-i18n="drag">Kéo để sắp xếp</span>
+        </div>
+        <div class="drop-zone" id="p2-dropzone">
+          <span class="drop-zone-label" data-i18n="dragHere">→ Kéo vào đây</span>
+        </div>
+      </div>
+
+      <!-- Source Cards -->
+      <div>
+        <div class="inline-icon-label" style="color:var(--text3);font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px">
+          <span data-icon="cards_box" data-size="sm"></span><span data-i18n="numberCards">Thẻ số</span>
+        </div>
+        <div class="sort-source" id="p2-source"></div>
+      </div>
+
+      <!-- Feedback -->
+      <div class="feedback-bar" id="p2-feedback"></div>
+
+      <!-- Actions -->
+      <div class="submit-row">
+        <button type="button" class="submit-btn inline-icon-label" id="p2-submit"><span data-icon="check_sheet" data-size="sm"></span><span data-i18n="submitOrder">Kiểm tra bài</span></button>
+        <button type="button" class="shuffle-btn inline-icon-label" id="p2-shuffle"><span data-icon="shuffle_cards" data-size="sm"></span><span data-i18n="shuffleAgain">Xáo trộn</span></button>
+      </div>
+
+      <!-- Next -->
+      <button class="next-btn" id="p2-next"></button>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 4: GAME – GEOMETRY
+  ══════════════════════════════════════════ -->
+  <div id="screen-game3" class="screen">
+    <header class="app-header">
+      <button type="button" class="header-back" data-back-target="map"><img class="hud-back-img" src="assets/icons-3d/hud-back.png" alt="" aria-hidden="true"><span class="back-label" data-i18n="backToMap">Về bản đồ</span></button>
+      <div style="display:flex;flex-direction:column;align-items:center;min-width:0">
+        <span class="header-title" id="g3-header-title">Hình Học</span>
+        <span class="game-context-sub" id="g3-context"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="diff-badge" id="g3-diff-badge"></span>
+        
+      </div>
+    </header>
+
+    <div class="game-header">
+      <button type="button" class="hint-btn" id="p3-hint-btn" aria-expanded="false" aria-controls="p3-hint-drawer"><span data-icon="jellyfish" data-size="sm"></span><span data-icon="bulb" data-size="sm"></span><span data-i18n="hint">Gợi ý</span></button>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="p3-progress" style="width:0%"></div></div>
+        <div class="q-count" id="p3-qcount">Câu 1 / 6</div>
+      </div>
+      <div class="score-display" id="p3-score">0</div>
+      <div class="game-timer" id="p3-timer">00:00</div>
+    </div>
+
+    <div class="geo-area">
+      <!-- Shape tabs -->
+      <div class="shape-selector">
+        <button class="shape-tab active" data-shape="mixed" data-i18n="shapeMixed">Hỗn hợp</button>
+        <button class="shape-tab" data-shape="rect" data-i18n="shapeRect">Tứ giác</button>
+        <button class="shape-tab" data-shape="tri" data-i18n="shapeTri">Tam giác</button>
+        <button class="shape-tab" data-shape="circle" data-i18n="shapeCircle">Hình tròn</button>
+      </div>
+
+      <!-- Instruction + Read aloud -->
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap">
+        <div id="p3-instruction" class="inline-icon-label" style="color:var(--text2);font-size:0.85rem;font-weight:700;text-align:center;background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:10px 16px">
+          <span data-icon="mod_geometry" data-size="sm"></span><span data-i18n="geometryInstruction">Tìm diện tích hình dưới đây</span>
+        </div>
+        <button class="speak-btn" id="p3-speak-btn" type="button"><span data-icon="speaker" data-size="sm"></span><span data-i18n="readAloud">Đọc đề</span></button>
+      </div>
+
+      <!-- Canvas -->
+      <div class="canvas-wrap">
+        <canvas id="shapeCanvas" width="280" height="200"></canvas>
+      </div>
+
+      <!-- Formula (hidden by default inside inline hint drawer) -->
+      <div id="p3-hint-drawer" class="hint-drawer" hidden>
+        <div class="hint-drawer-body">
+          <div class="formula-card" style="margin:0;border:none;background:transparent;padding:0">
+            <div>
+              <div class="formula-label" data-i18n="hint">Gợi ý</div>
+              <div class="formula-text" id="p3-hint-text"></div>
+            </div>
+            <span data-icon="formula_board" data-size="md"></span>
+          </div>
+        </div>
+        <button type="button" class="hint-drawer-close" data-close-hint="p3" aria-label="Close hint"><span data-icon="close" data-size="sm"></span></button>
+      </div>
+
+      <!-- Inputs -->
+      <div class="inputs-grid" id="p3-inputs"></div>
+
+      <!-- Calculate -->
+      <button type="button" class="calc-btn inline-icon-label" id="p3-calc"><span data-icon="check_sheet" data-size="sm"></span><span data-i18n="calculate">Kiểm tra bài</span></button>
+
+      <!-- Result -->
+      <div class="area-result" id="p3-result"></div>
+
+      <!-- Next -->
+      <button class="geo-next-btn" id="p3-next"></button>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 5: GAME – REAL-WORLD MATH
+  ══════════════════════════════════════════ -->
+  <div id="screen-game4" class="screen">
+    <header class="app-header">
+      <button type="button" class="header-back" data-back-target="map"><img class="hud-back-img" src="assets/icons-3d/hud-back.png" alt="" aria-hidden="true"><span class="back-label" data-i18n="backToMap">Về bản đồ</span></button>
+      <div style="display:flex;flex-direction:column;align-items:center;min-width:0">
+        <span class="header-title" id="g4-header-title">Toán Thực Tế</span>
+        <span class="game-context-sub" id="g4-context"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="diff-badge" id="g4-diff-badge"></span>
+        
+      </div>
+    </header>
+
+    <div class="game-header">
+      <button type="button" class="hint-btn" id="rw-hint-btn" aria-expanded="false" aria-controls="rw-hint-drawer"><span data-icon="jellyfish" data-size="sm"></span><span data-icon="bulb" data-size="sm"></span><span data-i18n="hint">Gợi ý</span></button>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="rw-progress" style="width:0%"></div></div>
+        <div class="q-count" id="rw-qcount">Câu 1 / 8</div>
+      </div>
+      <div class="score-display" id="rw-score">0</div>
+      <div class="game-timer" id="rw-timer">00:00</div>
+    </div>
+
+    <div class="rw-area">
+      <!-- Topic selector -->
+      <div class="rw-topic-bar" id="rw-topic-bar"></div>
+
+      <!-- Topic badge -->
+      <div class="rw-topic-badge inline-icon-label" id="rw-topic-badge"><span data-icon="topic_money" data-size="sm"></span><span>Tiền</span></div>
+
+      <!-- Question -->
+      <div class="rw-question-card">
+        <div class="rw-question-text" id="rw-question"></div>
+        <div style="margin-top:10px;display:flex;justify-content:center">
+          <button class="speak-btn" id="rw-speak-btn" type="button"><span data-icon="speaker" data-size="sm"></span><span data-i18n="readAloud">Đọc đề</span></button>
+        </div>
+      </div>
+
+      <div id="rw-hint-drawer" class="hint-drawer" hidden>
+        <div class="hint-drawer-body" id="rw-hint-text"></div>
+        <button type="button" class="hint-drawer-close" data-close-hint="rw" aria-label="Close hint"><span data-icon="close" data-size="sm"></span></button>
+      </div>
+
+      <!-- Choices -->
+      <div class="rw-choices-grid" id="rw-choices"></div>
+
+      <!-- Explanation -->
+      <div class="rw-explanation" id="rw-explanation" style="display:none"></div>
+
+      <!-- Feedback -->
+      <div class="feedback-bar" id="rw-feedback"></div>
+
+      <!-- Next -->
+      <button class="next-btn" id="rw-next"></button>
+    </div>
+
+    <!-- Confirm mid-round sub-topic switch modal -->
+    <div id="rw-switch-confirm" class="hint-modal" role="dialog" aria-modal="true" aria-labelledby="rw-switch-msg">
+      <div class="hint-modal-content" style="max-width:340px;text-align:center;">
+        <p id="rw-switch-msg" data-i18n="rwConfirmSwitch" style="margin:0 0 14px;font-weight:700;color:#0F172A;line-height:1.4;">Bé đang làm dở lượt 10 câu. Bắt đầu lượt mới với chủ đề này nhé?</p>
+        <div style="display:flex;gap:10px;justify-content:center;">
+          <button type="button" id="rw-switch-no" class="btn-secondary" data-i18n="rwConfirmNo" style="flex:1;min-height:48px;border-radius:14px;border:1.5px solid #CBD5E1;background:#F1F5F9;color:#0F172A;font-weight:800;cursor:pointer;">Làm tiếp</button>
+          <button type="button" id="rw-switch-yes" class="btn-primary" data-i18n="rwConfirmYes" style="flex:1;min-height:48px;border-radius:14px;border:none;background:#2563EB;color:#FFFFFF;font-weight:800;cursor:pointer;">Làm lượt mới</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════
+       SCREEN 6: RESULT
+  ══════════════════════════════════════════ -->
+  <div id="screen-result" class="screen">
+    <header class="app-header">
+      <button type="button" class="header-back" data-back-target="map"><img class="hud-back-img" src="assets/icons-3d/hud-back.png" alt="" aria-hidden="true"><span class="back-label" data-i18n="backToMap">Về bản đồ</span></button>
+      <span class="header-title" data-i18n="levelComplete">Hoàn thành!</span>
+      
+    </header>
+
+    <div class="result-screen-content">
+      <div class="result-trophy" id="result-trophy" data-icon="trophy" data-size="xl"></div>
+      <div class="result-title" id="result-title">Xuất sắc!</div>
+      <div class="stars-display" id="result-stars"></div>
+      <div class="result-score-big" id="result-score">0</div>
+      <div class="result-subtitle" id="result-subtitle">Điểm cuối: 0 / 100</div>
+      <div class="result-accuracy" id="result-accuracy" style="font-weight:800;color:#1D4ED8;margin:4px 0;"></div>
+      <div class="result-attempt-stats" id="result-attempt-stats" style="font-size:0.86rem;font-weight:700;color:var(--text2);margin:4px 0;"></div>
+      <div style="color:var(--text3);font-size:0.85rem;font-weight:700;" id="result-best"></div>
+
+      <div class="result-actions">
+        <button type="button" class="action-btn-primary inline-icon-label" id="result-next-level" hidden><span data-i18n="nextLevel">Level tiếp theo</span></button>
+        <button type="button" class="action-btn-primary inline-icon-label" id="result-next-diff" hidden><span data-i18n="nextDifficulty">Chuyển sang cấp độ tiếp theo</span></button>
+        <button type="button" class="action-btn-secondary" id="result-home" data-i18n="backToMap">Về cây bản đồ</button>
+        <button type="button" class="action-btn-secondary inline-icon-label" id="result-again"><span data-icon="replay" data-size="sm"></span><span data-i18n="retryLevel">Làm lại</span></button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<!-- Add Profile Popup -->
+<div id="add-profile-popup" class="hint-modal">
+  <div class="hint-modal-content" style="max-width:320px; text-align:center;">
+    <h3 data-i18n="addProfile" style="margin-bottom:16px;">Thêm người chơi mới</h3>
+    <div style="margin-bottom:16px;">
+      <input type="text" id="new-profile-name" placeholder="Tên của bé" data-i18n-placeholder="profileName" onkeypress="if(event.key === 'Enter') submitNewProfile()" style="width:100%; padding:12px; border-radius:12px; border:1.5px solid var(--card-border); background:var(--bg); color:var(--text); font-size:1rem; font-family:inherit; outline:none;">
+    </div>
+    <div style="margin-bottom:24px;">
+      <div data-i18n="chooseAvatar" style="font-size:0.9rem; color:var(--text2); margin-bottom:8px;">Chọn ảnh đại diện</div>
+      <div id="avatar-selector" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <span class="avatar-opt active" role="button" tabindex="0" data-avatar="cat" data-icon="avatar_cat" data-size="md" onclick="selectAvatarOption(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectAvatarOption(this)}"></span>
+        <span class="avatar-opt" role="button" tabindex="0" data-avatar="dog" data-icon="avatar_dog" data-size="md" onclick="selectAvatarOption(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectAvatarOption(this)}"></span>
+        <span class="avatar-opt" role="button" tabindex="0" data-avatar="rabbit" data-icon="avatar_rabbit" data-size="md" onclick="selectAvatarOption(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectAvatarOption(this)}"></span>
+        <span class="avatar-opt" role="button" tabindex="0" data-avatar="fox" data-icon="avatar_fox" data-size="md" onclick="selectAvatarOption(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectAvatarOption(this)}"></span>
+        <span class="avatar-opt" role="button" tabindex="0" data-avatar="tiger" data-icon="avatar_tiger" data-size="md" onclick="selectAvatarOption(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectAvatarOption(this)}"></span>
+        <span class="avatar-opt" role="button" tabindex="0" data-avatar="boy" data-icon="avatar_boy" data-size="md" onclick="selectAvatarOption(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectAvatarOption(this)}"></span>
+        <span class="avatar-opt" role="button" tabindex="0" data-avatar="girl" data-icon="avatar_girl" data-size="md" onclick="selectAvatarOption(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectAvatarOption(this)}"></span>
+      </div>
+      <div class="avatar-upload-row">
+        <input type="file" id="avatar-upload-input" accept="image/*" hidden>
+        <button type="button" id="avatar-upload-btn" class="avatar-upload-btn" onclick="document.getElementById('avatar-upload-input').click()">📷 <span data-i18n="uploadAvatar">Tải ảnh từ máy</span></button>
+        <img id="avatar-upload-preview" class="avatar-upload-preview" alt="" hidden>
+      </div>
+    </div>
+    <div style="display:flex; gap:12px;">
+      <button class="action-btn-secondary" onclick="document.getElementById('add-profile-popup').classList.remove('active')" data-i18n="cancel" style="flex:1">Hủy</button>
+      <button class="action-btn-primary" onclick="submitNewProfile()" data-i18n="save" style="flex:1">Lưu</button>
+    </div>
+  </div>
+</div>
+<script>
+window._uploadedAvatarDataUrl = '';
+function selectAvatarOption(el) {
+  document.querySelectorAll('.avatar-opt').forEach(opt => opt.classList.remove('active'));
+  el.classList.add('active');
+  window._uploadedAvatarDataUrl = '';
+  const prev = document.getElementById('avatar-upload-preview');
+  if (prev) { prev.hidden = true; prev.src = ''; }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const inp = document.getElementById('avatar-upload-input');
+  if (inp) {
+    inp.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 128;
+          canvas.height = 128;
+          const ctx = canvas.getContext('2d');
+          const side = Math.min(img.width, img.height);
+          const sx = Math.floor((img.width - side) / 2);
+          const sy = Math.floor((img.height - side) / 2);
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, 128, 128);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          window._uploadedAvatarDataUrl = dataUrl;
+          document.querySelectorAll('.avatar-opt').forEach(opt => opt.classList.remove('active'));
+          const prev = document.getElementById('avatar-upload-preview');
+          if (prev) { prev.src = dataUrl; prev.hidden = false; }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+});
+function submitNewProfile() {
+  const name = document.getElementById('new-profile-name').value.trim();
+  const activeOpt = document.querySelector('.avatar-opt.active');
+  const avatar = window._uploadedAvatarDataUrl || (activeOpt && activeOpt.dataset.avatar) || 'cat';
+  if(name) {
+    window.addProfile(name, avatar);
+    document.getElementById('add-profile-popup').classList.remove('active');
+    document.getElementById('new-profile-name').value = '';
+    window._uploadedAvatarDataUrl = '';
+    const prev = document.getElementById('avatar-upload-preview');
+    if (prev) { prev.hidden = true; prev.src = ''; }
+  } else {
+    alert(window.currentLang === 'en' ? 'Please enter a name!' : 'Vui lòng nhập tên của bé!');
+  }
+}
+</script>
+
+<!-- Scripts -->
+<script src="js/icons.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/questions-pattern.js"></script>
+<script src="js/questions-sort.js"></script>
+<script src="js/questions-geometry.js"></script>
+<script src="js/module-pattern.js"></script>
+<script src="js/module-sort.js"></script>
+<script src="js/module-geometry.js"></script>
+<script src="js/questions-realworld.js"></script>
+<script src="js/module-realworld.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>

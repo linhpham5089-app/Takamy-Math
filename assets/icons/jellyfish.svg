@@ -1,0 +1,41 @@
+<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="jf-dome-fav" x1="40" y1="10" x2="40" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#D0EBFF" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#A5D8FF" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="jf-tent-fav" x1="40" y1="46" x2="40" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3BC9DB" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#74C0FC" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="jf-arm-fav" x1="40" y1="46" x2="40" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5D8FF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#E7F5FF" stop-opacity="0.25"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#jf-tent-fav)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 47 C19 55, 24 62, 20 71"/>
+    <path d="M29 48 C27 57, 31 64, 29 74"/>
+    <path d="M35 48 C34 57, 38 63, 36 71"/>
+    <path d="M45 48 C46 57, 42 63, 44 71"/>
+    <path d="M51 48 C53 57, 49 64, 51 74"/>
+    <path d="M58 47 C61 55, 56 62, 60 71"/>
+  </g>
+  <g stroke="url(#jf-arm-fav)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M37 48 C35 53, 39 56, 36 62 C35 65, 37 67, 36 70"/>
+    <path d="M40 48 C41 54, 38 57, 40 63 C41 66, 39 68, 40 71"/>
+    <path d="M43 48 C45 53, 41 56, 44 62 C45 65, 43 67, 44 70"/>
+  </g>
+  <path d="M14 40 C14 21, 25 10, 40 10 C55 10, 66 21, 66 40 C66 45.5, 61.5 48.5, 56 47.5 C52.5 46.8, 49.5 49, 45.5 49 C42 49, 41.5 47.5, 40 47.5 C38.5 47.5, 38 49, 34.5 49 C30.5 49, 27.5 46.8, 24 47.5 C18.5 48.5, 14 45.5, 14 40 Z" fill="url(#jf-dome-fav)" stroke="#1C7ED6" stroke-width="1.8" stroke-opacity="0.85" stroke-linejoin="round"/>
+  <path d="M17.2 39.5 C17.2 23, 27 13.2, 40 13.2 C53 13.2, 62.8 23, 62.8 39.5" stroke="#3BC9DB" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+  <path d="M23 27 C25 20, 31 16.5, 38 16" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity="0.95"/>
+  <circle cx="44" cy="16.5" r="1.4" fill="#FFFFFF" opacity="0.95"/>
+  <circle cx="34" cy="33" r="2.2" fill="#1864AB"/>
+  <circle cx="33.4" cy="32.3" r="0.8" fill="#FFFFFF"/>
+  <circle cx="46" cy="33" r="2.2" fill="#1864AB"/>
+  <circle cx="45.4" cy="32.3" r="0.8" fill="#FFFFFF"/>
+  <ellipse cx="28" cy="36.5" rx="2.4" ry="1.4" fill="#FF8787" opacity="0.3"/>
+  <ellipse cx="52" cy="36.5" rx="2.4" ry="1.4" fill="#FF8787" opacity="0.3"/>
+  <path d="M37.5 36.5 Q40 38.8 42.5 36.5" stroke="#1864AB" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

@@ -4,7 +4,16 @@
 // ============================================================
 
 window.RealWorldQuestions = (() => {
-  function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  // Fixed seed keeps generated scenarios and duplicate checks reproducible.
+  let bankSeed = 0x54414B54;
+  function bankRandom() {
+    bankSeed = (bankSeed + 0x6D2B79F5) >>> 0;
+    let t = bankSeed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function rnd(min, max) { return Math.floor(bankRandom() * (max - min + 1)) + min; }
   function generateOptions(correct, candidates, allowZero = false) {
     const s = new Set([correct]);
     for (const c of candidates) {
@@ -132,11 +141,19 @@ window.RealWorldQuestions = (() => {
   function buildTime() {
     const q = [];
 
-    // Easy: time reading (using total minutes to guarantee positive duration)
-    for (let i = 0; i < 20; i++) {
-      const h = rnd(1, 10), m = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55][rnd(0, 11)];
+    // Easy: time reading (deterministic durations <=45 and >45 so L1-4 and L5-9 both have >=12 unique)
+    const easyTimeCases = [
+      { h: 7, m: 15, dur: 15 }, { h: 8, m: 10, dur: 20 }, { h: 9, m: 5, dur: 25 },
+      { h: 10, m: 20, dur: 30 }, { h: 11, m: 0, dur: 35 }, { h: 13, m: 15, dur: 40 },
+      { h: 14, m: 10, dur: 45 }, { h: 15, m: 25, dur: 30 }, { h: 16, m: 5, dur: 45 },
+      { h: 17, m: 30, dur: 15 }, { h: 7, m: 45, dur: 20 }, { h: 8, m: 35, dur: 25 },
+      { h: 7, m: 0, dur: 60 }, { h: 8, m: 15, dur: 75 }, { h: 9, m: 30, dur: 90 },
+      { h: 10, m: 0, dur: 105 }, { h: 11, m: 15, dur: 60 }, { h: 13, m: 0, dur: 75 },
+      { h: 14, m: 30, dur: 90 }, { h: 15, m: 10, dur: 105 }, { h: 16, m: 0, dur: 65 },
+      { h: 17, m: 15, dur: 80 }, { h: 6, m: 30, dur: 95 }, { h: 12, m: 20, dur: 70 }
+    ];
+    easyTimeCases.forEach(({ h, m, dur }) => {
       const startTotalMins = h * 60 + m;
-      const dur = rnd(1, 6) * 15;
       const endTotalMins = startTotalMins + dur;
       const end_h = Math.floor(endTotalMins / 60);
       const end_m = endTotalMins % 60;
@@ -151,7 +168,7 @@ window.RealWorldQuestions = (() => {
         explanationEn: `Step 1: Compare start and end hours/minutes. Step 2: ${end_h}:${end_m.toString().padStart(2,'0')} − ${h}:${m.toString().padStart(2,'0')} = ${dur} minutes`,
         answerType: 'multiple_choice'
       });
-    }
+    });
 
     // Medium: hours and minutes conversion
     for (let i = 0; i < 15; i++) {
@@ -192,6 +209,48 @@ window.RealWorldQuestions = (() => {
       });
     }
 
+    // Olympic: overnight duration (crossing midnight) & multi-segment school schedule
+    const overnightStarts = [20, 21, 22, 23];
+    const overnightEnds = [5, 6, 7, 8];
+    let otCount = 0;
+    for (const sh of overnightStarts) {
+      for (const eh of overnightEnds) {
+        for (const sm of [0, 15, 30]) {
+          if (otCount >= 16) break;
+          const em = (sm + 15 * ((otCount % 3) + 1)) % 60;
+          const totalMin = ((24 - sh) * 60 - sm) + (eh * 60 + em);
+          q.push({
+            topic: 'time', difficulty: 'olympic',
+            skill: 'time_overnight', levelBand: [1, 9],
+            questionVi: `Tàu khởi hành lúc ${sh} giờ ${sm ? sm + ' phút ' : ''}tối nay và đến ga lúc ${eh} giờ ${em ? em + ' phút ' : ''}sáng hôm sau. Chuyến tàu đi hết bao nhiêu phút?`,
+            questionEn: `A train departs at ${sh}:${String(sm).padStart(2, '0')} tonight and arrives at ${eh}:${String(em).padStart(2, '0')} the next morning. How many minutes does the trip take?`,
+            answer: totalMin, unitVi: 'phút', unitEn: 'min',
+            explanationVi: `Từ ${sh}:${String(sm).padStart(2, '0')} đến 24:00 hết ${(24 - sh) * 60 - sm} phút; cộng ${eh * 60 + em} phút sáng hôm sau = ${totalMin} phút.`,
+            explanationEn: `From ${sh}:${String(sm).padStart(2, '0')} to 24:00 is ${(24 - sh) * 60 - sm} min; plus ${eh * 60 + em} min next morning = ${totalMin} min.`,
+            answerType: 'multiple_choice'
+          });
+          otCount++;
+        }
+      }
+    }
+    for (let periods = 2; periods <= 5; periods++) {
+      for (const pLen of [35, 40, 45]) {
+        for (const brk of [5, 10]) {
+          const totalMin = periods * pLen + (periods - 1) * brk;
+          q.push({
+            topic: 'time', difficulty: 'olympic',
+            skill: 'time_schedule_fencepost', levelBand: [4, 9],
+            questionVi: `Một buổi học có ${periods} tiết, mỗi tiết dài ${pLen} phút. Giữa hai tiết liền nhau nghỉ ${brk} phút. Tổng thời gian buổi học (từ đầu tiết 1 đến hết tiết cuối) là bao nhiêu phút?`,
+            questionEn: `A class session has ${periods} lessons of ${pLen} minutes each, with a ${brk}-minute break between consecutive lessons. How many minutes is the whole session?`,
+            answer: totalMin, unitVi: 'phút', unitEn: 'min',
+            explanationVi: `${periods} tiết = ${periods * pLen} phút; có ${periods - 1} lần nghỉ = ${(periods - 1) * brk} phút. Tổng = ${totalMin} phút.`,
+            explanationEn: `${periods} lessons = ${periods * pLen} min; ${periods - 1} breaks = ${(periods - 1) * brk} min. Total = ${totalMin} min.`,
+            answerType: 'multiple_choice'
+          });
+        }
+      }
+    }
+
     return q;
   }
 
@@ -228,8 +287,8 @@ window.RealWorldQuestions = (() => {
       const diff = d2 - d1;
       q.push({
         topic: 'calendar', difficulty: 'medium',
-        questionVi: `Từ ngày ${d1}/${m+1} đến ngày ${d2}/${m+1} là bao nhiêu ngày?`,
-        questionEn: `From ${monthNamesEn[m]} ${d1} to ${monthNamesEn[m]} ${d2} is how many days?`,
+        questionVi: `Từ ngày ${d1}/${m+1} đến ngày ${d2}/${m+1} là bao nhiêu ngày (số ngày đã trôi qua, không tính ngày bắt đầu)?`,
+        questionEn: `How many days pass from ${monthNamesEn[m]} ${d1} to ${monthNamesEn[m]} ${d2} (excluding the start date)?`,
         answer: diff, unitVi: 'ngày', unitEn: 'days',
         choices: [diff, diff + 1, diff - 1, diff + 2].filter(x => x > 0).sort(() => Math.random() - 0.5).slice(0, 4),
         explanationVi: `${d2} - ${d1} = ${diff} ngày`,
@@ -238,25 +297,77 @@ window.RealWorldQuestions = (() => {
       });
     }
 
-    // Day of week calculations (Bậc 3 · Nâng cao)
-    for (let i = 0; i < 18; i++) {
-      const startDay = rnd(0, 6);
-      const addDays = i < 9 ? rnd(10, 25) : rnd(26, 60);
-      const endDay = (startDay + addDays) % 7;
-      q.push({
-        topic: 'calendar', difficulty: 'hard',
-        skill: 'calendar_weekday', levelBand: addDays <= 25 ? [1, 5] : [6, 9],
-        questionVi: `Hôm nay là ${days[startDay]}. Sau ${addDays} ngày nữa là thứ mấy?`,
-        questionEn: `Today is ${daysEn[startDay]}. What day of the week is it after ${addDays} days?`,
-        answer: endDay, unitVi: '', unitEn: '',
-        displayAnswerVi: days[endDay],
-        displayAnswerEn: daysEn[endDay],
-        choices: [endDay, (endDay + 1) % 7, (endDay + 2) % 7, (endDay - 1 + 7) % 7].sort(() => Math.random() - 0.5),
-        explanationVi: `${addDays} chia 7 dư ${addDays % 7}, đếm thêm ${addDays % 7} ngày từ ${days[startDay]} → ${days[endDay]}`,
-        explanationEn: `${addDays} mod 7 = ${addDays % 7}, count ${addDays % 7} days from ${daysEn[startDay]} → ${daysEn[endDay]}`,
-        answerType: 'multiple_choice_dayofweek'
-      });
+    // Day of week calculations (Bậc 3 · Nâng cao) - 56 distinct pairs
+    const seenHardCal = new Set();
+    for (let sDay = 0; sDay < 7; sDay++) {
+      for (const addDays of [10, 13, 17, 24, 30, 38, 45, 52]) {
+        const key = `${sDay}_${addDays}`;
+        if (seenHardCal.has(key)) continue;
+        seenHardCal.add(key);
+        const endDay = (sDay + addDays) % 7;
+        q.push({
+          topic: 'calendar', difficulty: 'hard',
+          skill: 'calendar_weekday', levelBand: addDays <= 24 ? [1, 5] : [6, 9],
+          questionVi: `Hôm nay là ${days[sDay]}. Sau ${addDays} ngày nữa là thứ mấy?`,
+          questionEn: `Today is ${daysEn[sDay]}. What day of the week is it after ${addDays} days?`,
+          answer: endDay, unitVi: '', unitEn: '',
+          displayAnswerVi: days[endDay],
+          displayAnswerEn: daysEn[endDay],
+          choices: [endDay, (endDay + 1) % 7, (endDay + 2) % 7, (endDay - 1 + 7) % 7].sort(() => Math.random() - 0.5),
+          explanationVi: `${addDays} chia 7 dư ${addDays % 7}, đếm thêm ${addDays % 7} ngày từ ${days[sDay]} → ${days[endDay]}`,
+          explanationEn: `${addDays} mod 7 = ${addDays % 7}, count ${addDays % 7} days from ${daysEn[sDay]} → ${daysEn[endDay]}`,
+          answerType: 'multiple_choice_dayofweek'
+        });
+      }
     }
+
+    // Olympic Calendar: explicit leap-year rule & cross-month day counts
+    const leapYears = [2020, 2024, 2028];
+    const quarterSets = [
+      { idxs: [0, 1, 2], labelVi: '3 tháng đầu năm (Tháng 1, 2, 3)', labelEn: 'the first 3 months (Jan, Feb, Mar)' },
+      { idxs: [0, 1], labelVi: '2 tháng đầu năm (Tháng 1, 2)', labelEn: 'the first 2 months (Jan, Feb)' },
+      { idxs: [1, 2], labelVi: 'Tháng 2 và Tháng 3', labelEn: 'February and March' },
+      { idxs: [1, 2, 3], labelVi: '3 tháng (Tháng 2, 3, 4)', labelEn: '3 months (Feb, Mar, Apr)' }
+    ];
+    for (const yr of leapYears) {
+      for (const qs of quarterSets) {
+        const totalDays = qs.idxs.reduce((sum, idx) => sum + (idx === 1 ? 29 : months[idx]), 0);
+        q.push({
+          topic: 'calendar', difficulty: 'olympic',
+          skill: 'calendar_leap_year', levelBand: [1, 9],
+          questionVi: `Biết năm ${yr} là năm nhuận (Tháng 2 có 29 ngày). Tổng số ngày của ${qs.labelVi} năm ${yr} là bao nhiêu ngày?`,
+          questionEn: `Given that ${yr} is a leap year (February has 29 days), how many days are in ${qs.labelEn} of ${yr}?`,
+          answer: totalDays, unitVi: 'ngày', unitEn: 'days',
+          explanationVi: `Năm nhuận Tháng 2 có 29 ngày. Cộng số ngày các tháng được ${totalDays} ngày.`,
+          explanationEn: `In a leap year February has 29 days. Summing the month lengths gives ${totalDays} days.`,
+          answerType: 'multiple_choice'
+        });
+      }
+    }
+    const crossMonths = [
+      { m1: 3, m1Days: 30, d1: 24, d2: 6 },
+      { m1: 4, m1Days: 31, d1: 26, d2: 5 },
+      { m1: 5, m1Days: 30, d1: 22, d2: 8 },
+      { m1: 6, m1Days: 31, d1: 27, d2: 9 },
+      { m1: 8, m1Days: 30, d1: 25, d2: 7 },
+      { m1: 9, m1Days: 31, d1: 23, d2: 4 },
+      { m1: 10, m1Days: 30, d1: 21, d2: 10 },
+      { m1: 0, m1Days: 31, d1: 28, d2: 11 }
+    ];
+    crossMonths.forEach(({ m1, m1Days, d1, d2 }) => {
+      const m2 = m1 + 1;
+      const diff = (m1Days - d1) + d2;
+      q.push({
+        topic: 'calendar', difficulty: 'olympic',
+        skill: 'calendar_cross_month', levelBand: [1, 9],
+        questionVi: `Biết ${monthNamesVi[m1]} có ${m1Days} ngày. Từ ngày ${d1}/${m1 + 1} đến ngày ${d2}/${m2 + 1} cùng năm là bao nhiêu ngày (số ngày đã trôi qua, không tính ngày bắt đầu)?`,
+        questionEn: `Given ${monthNamesEn[m1]} has ${m1Days} days, how many days pass from ${monthNamesEn[m1]} ${d1} to ${monthNamesEn[m2]} ${d2} of the same year (excluding the start date)?`,
+        answer: diff, unitVi: 'ngày', unitEn: 'days',
+        explanationVi: `Còn ${m1Days} − ${d1} = ${m1Days - d1} ngày trong ${monthNamesVi[m1]}, cộng ${d2} ngày của ${monthNamesVi[m2]} = ${diff} ngày.`,
+        explanationEn: `${m1Days} − ${d1} = ${m1Days - d1} days left in ${monthNamesEn[m1]}, plus ${d2} days in ${monthNamesEn[m2]} = ${diff} days.`,
+        answerType: 'multiple_choice'
+      });
+    });
 
     return q;
   }
@@ -320,20 +431,21 @@ window.RealWorldQuestions = (() => {
       });
     }
 
-    // Mixed & 2-step conversions (hard)
-    for (let i = 0; i < 10; i++) {
-      const m = rnd(1, 5) * 1000 + rnd(1, 9) * 100;
+    // Mixed & 2-step conversions (hard - 16 distinct deterministic values)
+    const hardMeters = [1200, 1500, 1800, 2300, 2500, 2700, 3100, 3400, 3600, 4200, 4500, 4800, 5200, 5500, 6400, 7500];
+    hardMeters.forEach(m => {
+      const ansKm = parseFloat((m / 1000).toFixed(2));
       q.push({
         topic: 'measurement', difficulty: 'hard',
         skill: 'measure_decimal', levelBand: [1, 4],
         questionVi: `${m} m bằng bao nhiêu km?`,
         questionEn: `${m} m equals how many km?`,
-        answer: parseFloat((m / 1000).toFixed(2)), unit: 'km',
-        choices: [m / 1000, m / 100, m * 1000, m / 10000].map(x => parseFloat(x.toFixed(2))).sort(() => Math.random() - 0.5),
-        explanation: `${m} ÷ 1000 = ${(m/1000).toFixed(2)} km`,
+        answer: ansKm, unit: 'km',
+        choices: [ansKm, m / 100, m * 1000, m / 10000].map(x => parseFloat(x.toFixed(2))).sort(() => Math.random() - 0.5),
+        explanation: `${m} ÷ 1000 = ${ansKm} km`,
         answerType: 'multiple_choice'
       });
-    }
+    });
     for (let i = 0; i < 18; i++) {
       if (i % 3 === 0) {
         const mPart = rnd(2, 8), cmPart = rnd(1, 9) * 10;
@@ -388,22 +500,38 @@ window.RealWorldQuestions = (() => {
     const q = [];
     const currentYear = new Date().getFullYear();
 
-    // Basic age (bé 7-11 tuổi, chuẩn hóa mốc cuối năm đã qua sinh nhật)
-    for (let i = 0; i < 20; i++) {
-      const age = rnd(7, 11);
-      const birthYear = currentYear - age;
+    // Basic age (bé 6-12 tuổi, đa dạng nhân vật, chuẩn hóa mốc cuối năm đã qua sinh nhật)
+    const easyKids = [
+      { vi: 'Bé An', en: 'An', age: 6 },
+      { vi: 'Bé Bình', en: 'Binh', age: 7 },
+      { vi: 'Bé Chi', en: 'Chi', age: 8 },
+      { vi: 'Bé Dũng', en: 'Dung', age: 9 },
+      { vi: 'Bé Hà', en: 'Ha', age: 10 },
+      { vi: 'Bé Khoa', en: 'Khoa', age: 11 },
+      { vi: 'Bé Lan', en: 'Lan', age: 12 },
+      { vi: 'Em Minh', en: 'Minh', age: 7 },
+      { vi: 'Bạn Nam', en: 'Nam', age: 8 },
+      { vi: 'Bạn Thảo', en: 'Thao', age: 9 },
+      { vi: 'Bạn Tú', en: 'Tu', age: 10 },
+      { vi: 'Bạn Vy', en: 'Vy', age: 11 },
+      { vi: 'Em Khánh', en: 'Khanh', age: 6 },
+      { vi: 'Bạn Quân', en: 'Quan', age: 12 },
+      { vi: 'Bé My', en: 'My', age: 8 }
+    ];
+    easyKids.forEach(item => {
+      const birthYear = currentYear - item.age;
       q.push({
         topic: 'age', difficulty: 'easy',
         skill: 'age_basic', levelBand: [1, 5],
-        questionVi: `Bé sinh năm ${birthYear}. Tính đến cuối năm ${currentYear} (đã qua sinh nhật), bé bao nhiêu tuổi?`,
-        questionEn: `A child was born in ${birthYear}. By the end of ${currentYear} (after their birthday), how old is the child?`,
-        answer: age, unitVi: 'tuổi', unitEn: 'yrs',
-        choices: generateOptions(age, [age + 1, age - 1, age + 2, age + 3]),
-        explanationVi: `Bước 1: Lấy năm hiện tại trừ năm sinh. Bước 2: ${currentYear} − ${birthYear} = ${age} tuổi.`,
-        explanationEn: `Step 1: Subtract birth year from current year. Step 2: ${currentYear} − ${birthYear} = ${age} years old.`,
+        questionVi: `${item.vi} sinh năm ${birthYear}. Tính đến cuối năm ${currentYear} (đã qua sinh nhật), ${item.vi.toLowerCase()} bao nhiêu tuổi?`,
+        questionEn: `${item.en} was born in ${birthYear}. By the end of ${currentYear} (after their birthday), how old is ${item.en}?`,
+        answer: item.age, unitVi: 'tuổi', unitEn: 'yrs',
+        choices: generateOptions(item.age, [item.age + 1, item.age - 1, item.age + 2, item.age + 3]),
+        explanationVi: `Bước 1: Lấy năm hiện tại trừ năm sinh. Bước 2: ${currentYear} − ${birthYear} = ${item.age} tuổi.`,
+        explanationEn: `Step 1: Subtract birth year from current year. Step 2: ${currentYear} − ${birthYear} = ${item.age} years old.`,
         answerType: 'multiple_choice'
       });
-    }
+    });
 
     // Age difference (bố mẹ hơn con 22-36 tuổi, bé 7-11 tuổi)
     for (let i = 0; i < 20; i++) {
@@ -442,24 +570,30 @@ window.RealWorldQuestions = (() => {
       });
     }
 
-    // Find birth year (bố mẹ 30-45 hoặc ông bà 60-75, chuẩn hóa mốc cuối năm đã qua sinh nhật)
-    for (let i = 0; i < 12; i++) {
-      const isGrand = i % 2 === 1;
-      const age = isGrand ? rnd(60, 75) : rnd(30, 45);
-      const whoVi = isGrand ? 'ông' : 'mẹ';
-      const whoEn = isGrand ? 'grandpa' : 'mom';
+    // Find birth year (bố mẹ 30-45 hoặc ông bà 60-75, 16 cặp phân biệt)
+    const hardBirthCases = [
+      { vi: 'mẹ', en: 'mom', age: 30 }, { vi: 'bố', en: 'dad', age: 32 },
+      { vi: 'mẹ', en: 'mom', age: 34 }, { vi: 'bố', en: 'dad', age: 35 },
+      { vi: 'mẹ', en: 'mom', age: 36 }, { vi: 'bố', en: 'dad', age: 38 },
+      { vi: 'mẹ', en: 'mom', age: 40 }, { vi: 'bố', en: 'dad', age: 42 },
+      { vi: 'ông', en: 'grandpa', age: 62 }, { vi: 'bà', en: 'grandma', age: 60 },
+      { vi: 'ông', en: 'grandpa', age: 65 }, { vi: 'bà', en: 'grandma', age: 64 },
+      { vi: 'ông', en: 'grandpa', age: 68 }, { vi: 'bà', en: 'grandma', age: 67 },
+      { vi: 'ông', en: 'grandpa', age: 72 }, { vi: 'bà', en: 'grandma', age: 70 }
+    ];
+    hardBirthCases.forEach(({ vi, en, age }) => {
       const birth = currentYear - age;
       q.push({
         topic: 'age', difficulty: 'hard',
         skill: 'age_birth_year', levelBand: [1, 4],
-        questionVi: `Tính đến cuối năm ${currentYear} (đã qua sinh nhật), ${whoVi} ${age} tuổi. Hỏi ${whoVi} sinh năm nào?`,
-        questionEn: `By the end of ${currentYear} (after their birthday), ${whoEn} is ${age} years old. What year were they born?`,
+        questionVi: `Tính đến cuối năm ${currentYear} (đã qua sinh nhật), ${vi} ${age} tuổi. Hỏi ${vi} sinh năm nào?`,
+        questionEn: `By the end of ${currentYear} (after their birthday), ${en} is ${age} years old. What year were they born?`,
         answer: birth, unit: '',
         choices: [birth, birth - 1, birth + 1, birth + 2].sort(() => Math.random() - 0.5),
         explanation: `${currentYear} - ${age} = ${birth}`,
         answerType: 'multiple_choice'
       });
-    }
+    });
 
     // Constant age difference over years (Bậc 3 · Nâng cao, chênh lệch tuổi hợp lý)
     for (let i = 0; i < 15; i++) {
@@ -597,25 +731,54 @@ window.RealWorldQuestions = (() => {
         answerType: 'multiple_choice'
       });
     }
-    // 3. Age sum & difference / ratio (bé 7-11 tuổi, chênh lệch mẹ-con 22..40)
-    for (let i = 0; i < 30; i++) {
-      const child = rnd(7, 11);
-      const mult = child >= 8 ? 4 : 5;
+    // 3. Age ratio + sum/difference (16 distinct realistic problems)
+    const ageRatioCases = [
+      { child: 7, mult: 5, whoVi: 'mẹ', whoEn: 'mother' },
+      { child: 8, mult: 4, whoVi: 'mẹ', whoEn: 'mother' },
+      { child: 9, mult: 4, whoVi: 'mẹ', whoEn: 'mother' },
+      { child: 10, mult: 4, whoVi: 'bố', whoEn: 'father' },
+      { child: 11, mult: 3, whoVi: 'mẹ', whoEn: 'mother' },
+      { child: 12, mult: 3, whoVi: 'bố', whoEn: 'father' },
+      { child: 6, mult: 5, whoVi: 'mẹ', whoEn: 'mother' },
+      { child: 9, mult: 5, whoVi: 'bố', whoEn: 'father' },
+      { child: 10, mult: 3, whoVi: 'mẹ', whoEn: 'mother' },
+      { child: 8, mult: 5, whoVi: 'bố', whoEn: 'father' }
+    ];
+    ageRatioCases.forEach(({ child, mult, whoVi, whoEn }) => {
       const parent = child * mult;
       const sum = parent + child;
       q.push({
         topic: 'age', difficulty: 'olympic',
         skill: 'age_ratio', levelBand: [1, 9],
         parentAge: parent, childAge: child,
-        questionVi: `Tổng số tuổi của mẹ và con là ${sum} tuổi. Tuổi mẹ gấp ${mult} lần tuổi con. Hỏi con bao nhiêu tuổi?`,
-        questionEn: `The sum of mother's and child's ages is ${sum}. Mother is ${mult} times as old as the child. How old is the child?`,
+        questionVi: `Tổng số tuổi của ${whoVi} và con là ${sum} tuổi. Tuổi ${whoVi} gấp ${mult} lần tuổi con. Hỏi con bao nhiêu tuổi?`,
+        questionEn: `The sum of ${whoEn}'s and child's ages is ${sum}. The ${whoEn} is ${mult} times as old as the child. How old is the child?`,
         answer: child, unitVi: 'tuổi', unitEn: 'yrs',
         choices: [child, child + 2, Math.max(1, child - 2), child + 4].sort(() => Math.random() - 0.5).slice(0, 4),
         explanationVi: `${sum} ÷ (${mult} + 1) = ${child} tuổi`,
         explanationEn: `${sum} ÷ (${mult} + 1) = ${child} years old`,
         answerType: 'multiple_choice'
       });
-    }
+    });
+    const sumDiffCases = [
+      { young: 6, diff: 3 }, { young: 7, diff: 4 }, { young: 8, diff: 5 },
+      { young: 9, diff: 4 }, { young: 10, diff: 3 }, { young: 11, diff: 5 }
+    ];
+    sumDiffCases.forEach(({ young, diff }) => {
+      const old = young + diff;
+      const sum = old + young;
+      q.push({
+        topic: 'age', difficulty: 'olympic',
+        skill: 'age_sum_diff', levelBand: [1, 9],
+        questionVi: `Tổng số tuổi của hai anh em là ${sum} tuổi. Anh hơn em ${diff} tuổi. Hỏi em bao nhiêu tuổi?`,
+        questionEn: `The sum of two siblings' ages is ${sum}. The older sibling is ${diff} years older. How old is the younger sibling?`,
+        answer: young, unitVi: 'tuổi', unitEn: 'yrs',
+        choices: [young, young + 1, young - 1, young + 2].sort(() => Math.random() - 0.5),
+        explanationVi: `(${sum} − ${diff}) ÷ 2 = ${young} tuổi`,
+        explanationEn: `(${sum} − ${diff}) ÷ 2 = ${young} years old`,
+        answerType: 'multiple_choice'
+      });
+    });
     // 4. Measurement multi-step
     for (let i = 0; i < 30; i++) {
       const km = rnd(2, 6);
@@ -635,8 +798,507 @@ window.RealWorldQuestions = (() => {
     return q;
   }
 
+  function inferRealWorldSkill(q) {
+    if (q.skill) return q.skill;
+    const text = (q.questionVi || '').toLowerCase();
+    if (q.topic === 'money') {
+      if (text.includes('giảm') || text.includes('%')) return 'money_discount';
+      if (text.includes('trả lại') || text.includes('thừa') || text.includes('còn lại')) return 'money_change';
+      if (text.includes('mỗi') || text.includes('1 quyển') || text.includes('1 chiếc') || text.includes('giá 1')) return 'money_unit_price';
+      return 'money_sum';
+    }
+    if (q.topic === 'time') {
+      if (text.includes('qua đêm') || text.includes('hôm sau') || text.includes('đêm')) return 'time_overnight';
+      if (text.includes('bao nhiêu phút') || text.includes('đổi') || text.includes('giờ')) return 'time_duration';
+      if (text.includes('sau') || text.includes('thêm')) return 'time_add_min';
+      return 'time_clock_read';
+    }
+    if (q.topic === 'calendar') {
+      if (text.includes('nhuận')) return 'calendar_leap_year';
+      if (text.includes('thứ')) return 'calendar_day_of_week';
+      if (text.includes('bao nhiêu ngày') && (text.includes('tháng') || text.includes('từ ngày'))) return 'calendar_days_in_month';
+      return 'calendar_date_diff';
+    }
+    if (q.topic === 'measurement') {
+      if (text.includes('lít') || text.includes('ml')) return 'measure_volume_conv';
+      if (text.includes('kg') || text.includes('gam') || text.includes('tấn') || text.includes('yến') || text.includes('tạ')) return 'measure_mass_conv';
+      if (text.includes('km') || text.includes('cm') || text.includes('mm') || text.includes('dm') || text.includes('mét')) return 'measure_length_conv';
+      return 'measure_word_problem';
+    }
+    if (q.topic === 'age') {
+      if (text.includes('gấp')) return 'age_ratio';
+      if (text.includes('tổng') && text.includes('hơn')) return 'age_sum_diff';
+      if (text.includes('năm nữa') || text.includes('trước')) return 'age_future_past';
+      return 'age_diff';
+    }
+    if (q.topic === 'motion') {
+      if (text.includes('gặp nhau') || text.includes('đuổi kịp') || text.includes('ngược chiều')) return 'motion_meet_chase';
+      if (text.includes('vận tốc') || text.includes('km/giờ') || text.includes('km/h')) return 'motion_speed';
+      if (text.includes('bao lâu') || text.includes('mấy giờ') || text.includes('thời gian')) return 'motion_time';
+      return 'motion_distance';
+    }
+    return `${q.topic}_general`;
+  }
+
+  function expandRealWorld(baseList) {
+    // Deduplicate the original pools before topping each topic/tier up to its
+    // target count; previously the seen set prevented new duplicates but left
+    // duplicate records already present in baseList untouched.
+    const out = [];
+    const seen = new Set();
+    baseList.forEach(q => {
+      const key = `${q.topic}|${q.difficulty}|${q.questionVi}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(q);
+    });
+    const countCell = (topic, diff) => out.filter(q => q.topic === topic && q.difficulty === diff).length;
+    const pushQ = (q) => {
+      const k = `${q.topic}|${q.difficulty}|${q.questionVi}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      out.push(q);
+      return true;
+    };
+    const bands = [[1, 3], [4, 6], [7, 9]];
+    let idxCounter = 0;
+    const nextBand = () => bands[(idxCounter++) % 3];
+
+    // 1. MONEY -> >= 50 per tier (>= 200 total)
+    const itemPairs = [
+      ['bút chì', 'pencil', 3], ['quyển vở', 'notebook', 7], ['cục tẩy', 'eraser', 2],
+      ['thước kẻ', 'ruler', 5], ['hộp màu', 'crayon box', 18], ['ba lô', 'backpack', 45],
+      ['quyển truyện', 'storybook', 15], ['bình nước', 'water bottle', 25]
+    ];
+    for (let i = 0; i < itemPairs.length && countCell('money', 'easy') < 50; i++) {
+      for (let j = i + 1; j < itemPairs.length && countCell('money', 'easy') < 50; j++) {
+        const [n1v, n1e, p1] = itemPairs[i];
+        const [n2v, n2e, p2] = itemPairs[j];
+        const ans = (p1 + p2) * 1000;
+        pushQ({
+          topic: 'money', difficulty: 'easy', skill: 'money_sum', levelBand: nextBand(),
+          questionVi: `Bé mua 1 ${n1v} giá ${p1}.000đ và 1 ${n2v} giá ${p2}.000đ. Hỏi bé phải trả tất cả bao nhiêu đồng?`,
+          questionEn: `A ${n1e} costs ${p1},000 VND and a ${n2e} costs ${p2},000 VND. How much in total?`,
+          answer: ans, unitVi: 'đồng', unitEn: 'VND',
+          explanationVi: `${p1}.000 + ${p2}.000 = ${ans.toLocaleString('en-US').replace(/,/g, '.')} đồng`,
+          explanationEn: `${p1},000 + ${p2},000 = ${ans.toLocaleString('en-US')} VND`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let qty = 2; qty <= 8 && countCell('money', 'medium') < 50; qty++) {
+      for (let price = 4; price <= 14 && countCell('money', 'medium') < 50; price += 2) {
+        const total = qty * price * 1000;
+        const paid = Math.ceil((total + 10000) / 50000) * 50000;
+        const change = paid - total;
+        pushQ({
+          topic: 'money', difficulty: 'medium', skill: 'money_change', levelBand: nextBand(),
+          questionVi: `Mẹ mua ${qty} quyển vở, mỗi quyển giá ${price}.000đ. Mẹ đưa cô bán hàng ${paid / 1000}.000đ. Hỏi mẹ được trả lại bao nhiêu đồng?`,
+          questionEn: `Mom buys ${qty} notebooks at ${price},000 VND each and pays ${paid / 1000},000 VND. How much change does she get?`,
+          answer: change, unitVi: 'đồng', unitEn: 'VND',
+          explanationVi: `Tiền hàng: ${qty} × ${price}.000 = ${total / 1000}.000đ. Tiền thừa: ${paid / 1000}.000 − ${total / 1000}.000 = ${change}đ`,
+          explanationEn: `Cost: ${qty} × ${price},000 = ${total}. Change: ${paid} − ${total} = ${change} VND`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let base = 40; base <= 120 && countCell('money', 'hard') < 50; base += 10) {
+      for (const pct of [10, 20, 25, 50]) {
+        if (countCell('money', 'hard') >= 50) break;
+        const orig = base * 1000;
+        const finalP = orig * (100 - pct) / 100;
+        pushQ({
+          topic: 'money', difficulty: 'hard', skill: 'money_discount', levelBand: nextBand(),
+          questionVi: `Một chiếc áo giá ${base}.000đ đang được giảm giá ${pct}%. Hỏi giá sau khi giảm là bao nhiêu đồng?`,
+          questionEn: `A shirt priced at ${base},000 VND is ${pct}% off. What is the sale price?`,
+          answer: finalP, unitVi: 'đồng', unitEn: 'VND',
+          explanationVi: `Giảm ${pct}% còn ${100 - pct}%: ${base}.000 × ${100 - pct} ÷ 100 = ${finalP}đ`,
+          explanationEn: `${100 - pct}% of ${orig} = ${finalP} VND`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let n = 3; n <= 7 && countCell('money', 'olympic') < 50; n++) {
+      for (let p = 12; p <= 28 && countCell('money', 'olympic') < 50; p += 4) {
+        const promo = Math.floor(n / 3);
+        const payQty = n - promo;
+        const total = payQty * p * 1000;
+        pushQ({
+          topic: 'money', difficulty: 'olympic', skill: 'money_promo', levelBand: nextBand(),
+          questionVi: `Cửa hàng có chương trình "Mua 2 tặng 1". Mỗi hộp sữa giá ${p}.000đ. Để có ${n} hộp sữa, cần trả ít nhất bao nhiêu đồng?`,
+          questionEn: `A store offers "Buy 2 Get 1 Free". Each milk pack costs ${p},000 VND. What is the minimum cost to get ${n} packs?`,
+          answer: total, unitVi: 'đồng', unitEn: 'VND',
+          explanationVi: `Trong ${n} hộp có ${promo} hộp tặng, chỉ trả tiền ${payQty} hộp: ${payQty} × ${p}.000 = ${total}đ`,
+          explanationEn: `With ${promo} free pack(s), pay for ${payQty}: ${payQty} × ${p},000 = ${total} VND`,
+          answerType: 'numeric'
+        });
+      }
+    }
+
+    // 2. TIME -> >= 50 per tier (>= 200 total)
+    for (let h = 1; h <= 6 && countCell('time', 'easy') < 50; h++) {
+      for (const m of [10, 15, 20, 25, 30, 40, 45, 50]) {
+        if (countCell('time', 'easy') >= 50) break;
+        const ans = h * 60 + m;
+        pushQ({
+          topic: 'time', difficulty: 'easy', skill: 'time_duration', levelBand: nextBand(),
+          questionVi: `Đổi ${h} giờ ${m} phút ra phút: kết quả là bao nhiêu phút?`,
+          questionEn: `Convert ${h} hour(s) ${m} minutes into minutes.`,
+          answer: ans, unitVi: 'phút', unitEn: 'min',
+          explanationVi: `${h} × 60 + ${m} = ${ans} phút`,
+          explanationEn: `${h} × 60 + ${m} = ${ans} min`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let sH = 7; sH <= 15 && countCell('time', 'medium') < 50; sH++) {
+      for (const dur of [35, 45, 50, 75, 90, 105]) {
+        if (countCell('time', 'medium') >= 50) break;
+        pushQ({
+          topic: 'time', difficulty: 'medium', skill: 'time_duration', levelBand: nextBand(),
+          questionVi: `Tiết học bắt đầu lúc ${sH} giờ 10 phút và kết thúc sau ${dur} phút. Hỏi tiết học kéo dài bao nhiêu phút?`,
+          questionEn: `A class starts at ${sH}:10 and ends ${dur} minutes later. How many minutes long is it?`,
+          answer: dur, unitVi: 'phút', unitEn: 'min',
+          explanationVi: `Thời lượng tiết học là ${dur} phút.`,
+          explanationEn: `The duration is ${dur} minutes.`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let h1 = 6; h1 <= 12 && countCell('time', 'hard') < 50; h1++) {
+      for (let dh = 1; dh <= 5 && countCell('time', 'hard') < 50; dh++) {
+        for (const m2 of [15, 30, 45]) {
+          if (countCell('time', 'hard') >= 50) break;
+          const totalMin = dh * 60 + m2;
+          pushQ({
+            topic: 'time', difficulty: 'hard', skill: 'time_duration', levelBand: nextBand(),
+            questionVi: `Một chuyến tàu khởi hành lúc ${h1} giờ 00 phút và đến nơi lúc ${h1 + dh} giờ ${m2} phút cùng ngày. Hỏi chuyến tàu đi hết bao nhiêu phút?`,
+            questionEn: `A train departs at ${h1}:00 and arrives at ${h1 + dh}:${m2} the same day. How many minutes does the trip take?`,
+            answer: totalMin, unitVi: 'phút', unitEn: 'min',
+            explanationVi: `Từ ${h1}:00 đến ${h1 + dh}:${m2} là ${dh} giờ ${m2} phút = ${totalMin} phút.`,
+            explanationEn: `From ${h1}:00 to ${h1 + dh}:${m2} is ${dh}h ${m2}m = ${totalMin} min.`,
+            answerType: 'numeric'
+          });
+        }
+      }
+    }
+    for (let nightH = 20; nightH <= 23 && countCell('time', 'olympic') < 50; nightH++) {
+      for (let mornH = 5; mornH <= 8 && countCell('time', 'olympic') < 50; mornH++) {
+        const totalMin = ((24 - nightH) + mornH) * 60;
+        pushQ({
+          topic: 'time', difficulty: 'olympic', skill: 'time_overnight', levelBand: nextBand(),
+          questionVi: `Chuyến xe đêm xuất phát lúc ${nightH} giờ 00 phút hôm nay và đến nơi lúc ${mornH} giờ 00 phút sáng hôm sau. Hỏi chuyến xe đi hết bao nhiêu phút?`,
+          questionEn: `An overnight bus departs at ${nightH}:00 today and arrives at ${mornH}:00 next morning. How many minutes is the trip?`,
+          answer: totalMin, unitVi: 'phút', unitEn: 'min',
+          explanationVi: `Qua đêm: (24 − ${nightH}) + ${mornH} = ${(24 - nightH) + mornH} giờ = ${totalMin} phút.`,
+          explanationEn: `Overnight: (24 − ${nightH}) + ${mornH} = ${(24 - nightH) + mornH} hours = ${totalMin} min.`,
+          answerType: 'numeric'
+        });
+      }
+    }
+
+    // 3. CALENDAR -> >= 50 per tier (>= 200 total)
+    for (let w = 2; w <= 22 && countCell('calendar', 'easy') < 56; w++) {
+      pushQ({
+        topic: 'calendar', difficulty: 'easy', skill: 'calendar_days_in_month', levelBand: w % 2 === 0 ? [4, 6] : [7, 9],
+        questionVi: `Kỳ nghỉ kéo dài đúng ${w} tuần. Hỏi kỳ nghỉ đó có tất cả bao nhiêu ngày?`,
+        questionEn: `A break lasts exactly ${w} weeks. How many days is that in total?`,
+        answer: w * 7, unitVi: 'ngày', unitEn: 'days',
+        explanationVi: `${w} × 7 = ${w * 7} ngày`,
+        explanationEn: `${w} × 7 = ${w * 7} days`,
+        answerType: 'numeric'
+      });
+    }
+    for (let weeks = 1; weeks <= 5 && countCell('calendar', 'easy') < 56; weeks++) {
+      for (let days = 1; days <= 5 && countCell('calendar', 'easy') < 56; days++) {
+        const totalDays = weeks * 7 + days;
+        pushQ({
+          topic: 'calendar', difficulty: 'easy', skill: 'calendar_duration', levelBand: [1, 6],
+          questionVi: `Một chuyến đi kéo dài ${weeks} tuần và ${days} ngày. Hỏi chuyến đi kéo dài tất cả bao nhiêu ngày?`,
+          questionEn: `A trip lasts ${weeks} weeks and ${days} days. How many days does it last in total?`,
+          answer: totalDays, unitVi: 'ngày', unitEn: 'days',
+          explanationVi: `${weeks} tuần = ${weeks * 7} ngày; ${weeks * 7} + ${days} = ${totalDays} ngày.`,
+          explanationEn: `${weeks} weeks = ${weeks * 7} days; ${weeks * 7} + ${days} = ${totalDays} days.`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    const months31 = [1, 3, 5, 7, 8, 10, 12];
+    const months30 = [4, 6, 9, 11];
+    for (const m of months31) {
+      if (countCell('calendar', 'medium') >= 50) break;
+      for (let d1 = 2; d1 <= 10 && countCell('calendar', 'medium') < 50; d1 += 2) {
+        const d2 = d1 + 14;
+        pushQ({
+          topic: 'calendar', difficulty: 'medium', skill: 'calendar_date_diff', levelBand: nextBand(),
+          questionVi: `Từ ngày ${d1} tháng ${m} đến ngày ${d2} tháng ${m} là bao nhiêu ngày (số ngày đã trôi qua, không tính ngày bắt đầu)?`,
+          questionEn: `How many days pass from day ${d1} to day ${d2} of month ${m} (excluding the start date)?`,
+          answer: d2 - d1, unitVi: 'ngày', unitEn: 'days',
+          explanationVi: `${d2} − ${d1} = ${d2 - d1} ngày`,
+          explanationEn: `${d2} − ${d1} = ${d2 - d1} days`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (const m of months30) {
+      if (countCell('calendar', 'medium') >= 50) break;
+      pushQ({
+        topic: 'calendar', difficulty: 'medium', skill: 'calendar_days_in_month', levelBand: nextBand(),
+        questionVi: `Tháng ${m} có bao nhiêu ngày?`,
+        questionEn: `How many days are in month ${m}?`,
+        answer: 30, unitVi: 'ngày', unitEn: 'days',
+        explanationVi: `Tháng ${m} luôn có 30 ngày.`,
+        explanationEn: `Month ${m} has 30 days.`,
+        answerType: 'numeric'
+      });
+    }
+    for (let yr = 2004; yr <= 2040 && countCell('calendar', 'olympic') < 50; yr += 4) {
+      const nextLeap = yr + 4;
+      pushQ({
+        topic: 'calendar', difficulty: 'olympic', skill: 'calendar_leap_year', levelBand: nextBand(),
+        questionVi: `Năm ${yr} là năm nhuận. Hỏi từ ngày 1/1/${yr} đến hết ngày 31/12/${yr + 1} có tất cả bao nhiêu ngày?`,
+        questionEn: `${yr} is a leap year. How many days are there in total across ${yr} and ${yr + 1}?`,
+        answer: 366 + 365, unitVi: 'ngày', unitEn: 'days',
+        explanationVi: `Năm nhuận ${yr} có 366 ngày, năm ${yr + 1} có 365 ngày → 366 + 365 = 731 ngày.`,
+        explanationEn: `Leap year ${yr} (366) + ${yr + 1} (365) = 731 days.`,
+        answerType: 'numeric'
+      });
+      if (countCell('calendar', 'olympic') < 50) {
+        pushQ({
+          topic: 'calendar', difficulty: 'olympic', skill: 'calendar_leap_year', levelBand: nextBand(),
+          questionVi: `Năm nhuận ${yr} có bao nhiêu ngày ở tháng 2? (Gợi ý: năm nhuận kế tiếp là ${nextLeap})`,
+          questionEn: `How many days does February have in the leap year ${yr}?`,
+          answer: 29, unitVi: 'ngày', unitEn: 'days',
+          explanationVi: `Tháng 2 của năm nhuận luôn có 29 ngày.`,
+          explanationEn: `February in a leap year always has 29 days.`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let d = 1; d <= 15 && countCell('calendar', 'olympic') < 50; d++) {
+      pushQ({
+        topic: 'calendar', difficulty: 'olympic', skill: 'calendar_date_diff', levelBand: nextBand(),
+        questionVi: `Một dự án kéo dài từ ngày ${d}/3 đến hết ngày ${d}/4 cùng năm. Tổng số ngày làm việc (tính cả 2 ngày đầu cuối) là bao nhiêu ngày?`,
+        questionEn: `A project runs from March ${d} through April ${d} (inclusive). How many days is that?`,
+        answer: 32, unitVi: 'ngày', unitEn: 'days',
+        explanationVi: `Tháng 3 có 31 ngày nên từ ${d}/3 đến ${d}/4 tính cả hai đầu là 31 + 1 = 32 ngày.`,
+        explanationEn: `March has 31 days; inclusive count from Mar ${d} to Apr ${d} is 32 days.`,
+        answerType: 'numeric'
+      });
+    }
+
+    // 4. MEASUREMENT -> >= 50 per tier (>= 200 total)
+    for (let m = 2; m <= 25 && countCell('measurement', 'easy') < 50; m++) {
+      pushQ({
+        topic: 'measurement', difficulty: 'easy', skill: 'measure_length_conv', levelBand: nextBand(),
+        questionVi: `Đổi ${m} mét ra xăng-ti-mét: ${m} m = ? cm`,
+        questionEn: `Convert ${m} meters to centimeters: ${m} m = ? cm`,
+        answer: m * 100, unitVi: 'cm', unitEn: 'cm',
+        explanationVi: `${m} × 100 = ${m * 100} cm`,
+        explanationEn: `${m} × 100 = ${m * 100} cm`,
+        answerType: 'numeric'
+      });
+    }
+    if (countCell('measurement', 'easy') < 50) {
+      pushQ({
+        topic: 'measurement', difficulty: 'easy', skill: 'measure_length_conv', levelBand: [1, 3],
+        questionVi: 'Một sợi dây dài 1 m 75 cm. Hỏi sợi dây dài bao nhiêu xăng-ti-mét?',
+        questionEn: 'A rope is 1 m 75 cm long. How many centimeters long is it?',
+        answer: 175, unitVi: 'cm', unitEn: 'cm',
+        explanationVi: '1 m = 100 cm; 100 + 75 = 175 cm.',
+        explanationEn: '1 m = 100 cm; 100 + 75 = 175 cm.',
+        answerType: 'numeric'
+      });
+    }
+    for (let kg = 1; kg <= 12 && countCell('measurement', 'medium') < 50; kg++) {
+      for (const g of [200, 350, 500, 750]) {
+        if (countCell('measurement', 'medium') >= 50) break;
+        const ans = kg * 1000 + g;
+        pushQ({
+          topic: 'measurement', difficulty: 'medium', skill: 'measure_mass_conv', levelBand: nextBand(),
+          questionVi: `Một túi gạo nặng ${kg} kg ${g} g. Đổi ra gam là bao nhiêu gam?`,
+          questionEn: `A bag of rice weighs ${kg} kg ${g} g. How many grams is that?`,
+          answer: ans, unitVi: 'g', unitEn: 'g',
+          explanationVi: `${kg} × 1000 + ${g} = ${ans} g`,
+          explanationEn: `${kg} × 1000 + ${g} = ${ans} g`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let l = 2; l <= 10 && countCell('measurement', 'hard') < 50; l++) {
+      for (const ml of [250, 400, 600, 750]) {
+        if (countCell('measurement', 'hard') >= 50) break;
+        const ans = l * 1000 - ml;
+        pushQ({
+          topic: 'measurement', difficulty: 'hard', skill: 'measure_volume_conv', levelBand: nextBand(),
+          questionVi: `Bình có ${l} lít nước, đã rót ra ${ml} ml. Hỏi trong bình còn lại bao nhiêu ml nước?`,
+          questionEn: `A jug holds ${l} liters of water and ${ml} ml is poured out. How many ml remain?`,
+          answer: ans, unitVi: 'ml', unitEn: 'ml',
+          explanationVi: `${l} lít = ${l * 1000} ml. Còn lại: ${l * 1000} − ${ml} = ${ans} ml`,
+          explanationEn: `${l} L = ${l * 1000} ml. Remaining: ${l * 1000} − ${ml} = ${ans} ml`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let tan = 1; tan <= 8 && countCell('measurement', 'olympic') < 50; tan++) {
+      for (const ta of [2, 4, 5, 7, 9]) {
+        if (countCell('measurement', 'olympic') >= 50) break;
+        const ans = tan * 1000 + ta * 100;
+        pushQ({
+          topic: 'measurement', difficulty: 'olympic', skill: 'measure_mass_conv', levelBand: nextBand(),
+          questionVi: `Một xe tải chở ${tan} tấn ${ta} tạ hàng. Hỏi xe chở tất cả bao nhiêu ki-lô-gam hàng?`,
+          questionEn: `A truck carries ${tan} metric tons and ${ta}00 kg of cargo. How many kg in total?`,
+          answer: ans, unitVi: 'kg', unitEn: 'kg',
+          explanationVi: `${tan} tấn = ${tan * 1000} kg, ${ta} tạ = ${ta * 100} kg → Tổng = ${ans} kg`,
+          explanationEn: `${tan} t = ${tan * 1000} kg + ${ta * 100} kg = ${ans} kg`,
+          answerType: 'numeric'
+        });
+      }
+    }
+
+    // 5. AGE -> >= 50 per tier (>= 200 total)
+    for (let a = 6; a <= 12 && countCell('age', 'easy') < 50; a++) {
+      for (let d = 2; d <= 9 && countCell('age', 'easy') < 50; d++) {
+        pushQ({
+          topic: 'age', difficulty: 'easy', skill: 'age_diff', levelBand: nextBand(),
+          questionVi: `Em ${a} tuổi, anh hơn em ${d} tuổi. Hỏi anh bao nhiêu tuổi?`,
+          questionEn: `The younger sibling is ${a} years old and the older is ${d} years older. How old is the older sibling?`,
+          answer: a + d, unitVi: 'tuổi', unitEn: 'yrs',
+          explanationVi: `${a} + ${d} = ${a + d} tuổi`,
+          explanationEn: `${a} + ${d} = ${a + d} years old`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let a = 7; a <= 14 && countCell('age', 'medium') < 50; a++) {
+      for (const k of [3, 5, 7]) {
+        if (countCell('age', 'medium') >= 50) break;
+        const p = a + 24;
+        pushQ({
+          topic: 'age', difficulty: 'medium', skill: 'age_future_past', levelBand: nextBand(),
+          questionVi: `Hiện nay con ${a} tuổi, mẹ ${p} tuổi. Hỏi ${k} năm nữa tổng số tuổi của hai mẹ con là bao nhiêu?`,
+          questionEn: `Now the child is ${a} and mom is ${p}. What will the sum of their ages be in ${k} years?`,
+          answer: a + p + 2 * k, unitVi: 'tuổi', unitEn: 'yrs',
+          explanationVi: `Mỗi người tăng ${k} tuổi: (${a} + ${k}) + (${p} + ${k}) = ${a + p + 2 * k} tuổi`,
+          explanationEn: `Each gains ${k} years: ${a + k} + ${p + k} = ${a + p + 2 * k}`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let y = 5; y <= 12 && countCell('age', 'hard') < 50; y++) {
+      for (let d = 3; d <= 9 && countCell('age', 'hard') < 50; d++) {
+        const sum = y + (y + d);
+        pushQ({
+          topic: 'age', difficulty: 'hard', skill: 'age_sum_diff', levelBand: nextBand(),
+          questionVi: `Tổng số tuổi của hai chị em là ${sum} tuổi. Chị hơn em ${d} tuổi. Hỏi tuổi của em là bao nhiêu?`,
+          questionEn: `The sum of two sisters' ages is ${sum}. The older is ${d} years older. How old is the younger sister?`,
+          answer: y, unitVi: 'tuổi', unitEn: 'yrs',
+          explanationVi: `(${sum} − ${d}) ÷ 2 = ${y} tuổi`,
+          explanationEn: `(${sum} − ${d}) ÷ 2 = ${y}`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let c = 4; c <= 14 && countCell('age', 'olympic') < 50; c++) {
+      for (const m of [3, 4, 5, 6]) {
+        if (countCell('age', 'olympic') >= 50) break;
+        const diff = c * (m - 1);
+        pushQ({
+          topic: 'age', difficulty: 'olympic', skill: 'age_ratio', levelBand: nextBand(),
+          questionVi: `Hiện nay tuổi bố gấp ${m} lần tuổi con. Biết bố hơn con ${diff} tuổi. Hỏi hiện nay con bao nhiêu tuổi?`,
+          questionEn: `Dad is ${m} times as old as his child, and Dad is ${diff} years older. How old is the child?`,
+          answer: c, unitVi: 'tuổi', unitEn: 'yrs',
+          explanationVi: `Hiệu số phần: ${m} − 1 = ${m - 1} phần. Tuổi con: ${diff} ÷ ${m - 1} = ${c} tuổi.`,
+          explanationEn: `${diff} ÷ (${m} − 1) = ${c} years old`,
+          answerType: 'numeric'
+        });
+      }
+    }
+
+    // 6. MOTION -> >= 50 per tier (>= 200 total)
+    for (let v = 4; v <= 15 && countCell('motion', 'easy') < 50; v++) {
+      for (let t = 2; t <= 6 && countCell('motion', 'easy') < 50; t++) {
+        pushQ({
+          topic: 'motion', difficulty: 'easy', skill: 'motion_distance', levelBand: nextBand(),
+          questionVi: `Một bạn đi xe đạp mỗi giờ đi được ${v} km. Hỏi trong ${t} giờ bạn đi được bao nhiêu km?`,
+          questionEn: `A cyclist rides ${v} km each hour. How far do they travel in ${t} hours?`,
+          answer: v * t, unitVi: 'km', unitEn: 'km',
+          explanationVi: `${v} × ${t} = ${v * t} km`,
+          explanationEn: `${v} × ${t} = ${v * t} km`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let v = 30; v <= 70 && countCell('motion', 'medium') < 50; v += 5) {
+      for (const t of [2, 3, 4]) {
+        if (countCell('motion', 'medium') >= 50) break;
+        const s = v * t;
+        pushQ({
+          topic: 'motion', difficulty: 'medium', skill: 'motion_speed', levelBand: nextBand(),
+          questionVi: `Ô tô đi quãng đường ${s} km hết ${t} giờ. Tính vận tốc của ô tô (km/giờ)?`,
+          questionEn: `A car travels ${s} km in ${t} hours. What is its speed in km/h?`,
+          answer: v, unitVi: 'km/h', unitEn: 'km/h',
+          explanationVi: `${s} ÷ ${t} = ${v} km/giờ`,
+          explanationEn: `${s} ÷ ${t} = ${v} km/h`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let v = 40; v <= 80 && countCell('motion', 'hard') < 50; v += 5) {
+      for (let t = 2; t <= 6 && countCell('motion', 'hard') < 50; t++) {
+        const s = v * t;
+        pushQ({
+          topic: 'motion', difficulty: 'hard', skill: 'motion_time', levelBand: nextBand(),
+          questionVi: `Quãng đường dài ${s} km. Một xe chạy với vận tốc ${v} km/giờ thì đi hết quãng đường đó trong bao nhiêu giờ?`,
+          questionEn: `A road is ${s} km long. At ${v} km/h, how many hours does the trip take?`,
+          answer: t, unitVi: 'giờ', unitEn: 'hrs',
+          explanationVi: `${s} ÷ ${v} = ${t} giờ`,
+          explanationEn: `${s} ÷ ${v} = ${t} hours`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let v1 = 35; v1 <= 55 && countCell('motion', 'olympic') < 50; v1 += 5) {
+      for (let v2 = 45; v2 <= 65 && countCell('motion', 'olympic') < 50; v2 += 5) {
+        const t = 3;
+        const dist = (v1 + v2) * t;
+        pushQ({
+          topic: 'motion', difficulty: 'olympic', skill: 'motion_meet_chase', levelBand: nextBand(),
+          questionVi: `Hai xe khởi hành cùng lúc đi ngược chiều nhau từ hai bến cách nhau ${dist} km, với vận tốc lần lượt là ${v1} km/h và ${v2} km/h. Hỏi sau mấy giờ hai xe gặp nhau?`,
+          questionEn: `Two vehicles start at the same time from ${dist} km apart toward each other at ${v1} km/h and ${v2} km/h. After how many hours do they meet?`,
+          answer: t, unitVi: 'giờ', unitEn: 'hrs',
+          explanationVi: `Tổng vận tốc: ${v1} + ${v2} = ${v1 + v2} km/h. Thời gian gặp: ${dist} ÷ ${v1 + v2} = ${t} giờ.`,
+          explanationEn: `Combined speed: ${v1 + v2} km/h. Time = ${dist} ÷ ${v1 + v2} = ${t} hours.`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    const extraMeetCases = [
+      { distance: 100, v1: 30, v2: 20, time: 2 },
+      { distance: 180, v1: 40, v2: 50, time: 2 },
+      { distance: 90, v1: 20, v2: 25, time: 2 },
+      { distance: 150, v1: 40, v2: 35, time: 2 },
+      { distance: 240, v1: 50, v2: 30, time: 3 },
+      { distance: 240, v1: 45, v2: 35, time: 3 }
+    ];
+    for (const c of extraMeetCases) {
+      if (countCell('motion', 'olympic') >= 50) break;
+      pushQ({
+        topic: 'motion', difficulty: 'olympic', skill: 'motion_meet_chase', levelBand: [7, 9],
+        questionVi: `Hai xe cách nhau ${c.distance} km và đi ngược chiều để gặp nhau. Vận tốc lần lượt là ${c.v1} km/giờ và ${c.v2} km/giờ. Sau bao lâu hai xe gặp nhau?`,
+        questionEn: `Two vehicles are ${c.distance} km apart and travel toward each other at ${c.v1} km/h and ${c.v2} km/h. How long until they meet?`,
+        answer: c.time, unitVi: 'giờ', unitEn: 'hours',
+        explanationVi: `Tổng vận tốc: ${c.v1} + ${c.v2} = ${c.v1 + c.v2} km/giờ. Thời gian: ${c.distance} ÷ ${c.v1 + c.v2} = ${c.time} giờ.`,
+        explanationEn: `Combined speed: ${c.v1} + ${c.v2} = ${c.v1 + c.v2} km/h. Time: ${c.distance} ÷ ${c.v1 + c.v2} = ${c.time} hours.`,
+        answerType: 'numeric'
+      });
+    }
+
+    return out;
+  }
+
   // ── BUILD POOLS BY DIFFICULTY ─────────────────────────────────
-  const allQ = [
+  const baseQ = [
     ...buildMoney(),
     ...buildTime(),
     ...buildCalendar(),
@@ -644,9 +1306,30 @@ window.RealWorldQuestions = (() => {
     ...buildAge(),
     ...buildMotion(),
     ...buildOlympic()
-  ].map(q => {
+  ];
+
+  const allQ = expandRealWorld(baseQ).map((q, idx) => {
     const allowZero = q.answerType === 'multiple_choice_dayofweek';
-    return { ...q, choices: generateOptions(q.answer, q.choices || [], allowZero) };
+    const usesDayChoices = q.answerType === 'multiple_choice_dayofweek';
+    const usesHourMinuteInputs = q.answerType === 'multiple_choice_hour_min';
+    const skillVal = inferRealWorldSkill(q);
+    const expVi = q.explanationVi || `Đáp án đúng là ${q.answer}${q.unitVi ? ' ' + q.unitVi : ''}.`;
+    const expEn = q.explanationEn || `The correct answer is ${q.answer}${q.unitEn ? ' ' + q.unitEn : ''}.`;
+    const { choices: sourceChoices, ...questionData } = q;
+    const normalized = {
+      ...questionData,
+      id: q.id || `q4_${q.topic}_${q.difficulty}_${idx + 1}`,
+      // Arithmetic uses learner-entered answers. Weekday questions remain MCQ;
+      // time questions with separate hour/minute fields keep their input type.
+      answerType: usesDayChoices ? 'multiple_choice_dayofweek' : (usesHourMinuteInputs ? 'multiple_choice_hour_min' : 'numeric'),
+      skill: skillVal,
+      skillId: skillVal,
+      levelBand: q.levelBand || [1, 9],
+      explanationVi: expVi,
+      explanationEn: expEn
+    };
+    if (usesDayChoices) normalized.choices = generateOptions(q.answer, sourceChoices || [], allowZero);
+    return normalized;
   });
 
   function getByDifficulty(diff) {
@@ -666,7 +1349,18 @@ window.RealWorldQuestions = (() => {
 
   const topics = ['money', 'time', 'calendar', 'measurement', 'age', 'motion'];
 
-  return { getRandom, getByDifficulty, topics, allQ };
+  function getStats() {
+    const byTopic = {}, byTier = {};
+    const skills = new Set();
+    allQ.forEach(q => {
+      byTopic[q.topic] = (byTopic[q.topic] || 0) + 1;
+      byTier[q.difficulty] = (byTier[q.difficulty] || 0) + 1;
+      if (q.skillId) skills.add(q.skillId);
+    });
+    return { total: allQ.length, byTopic, byTier, distinctSkills: skills.size };
+  }
+
+  return { getRandom, getByDifficulty, topics, allQ, getStats };
 })();
 
 console.log('[RealWorldQuestions] Loaded:', window.RealWorldQuestions.allQ.length, 'questions');

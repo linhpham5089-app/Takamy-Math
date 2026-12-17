@@ -28,25 +28,56 @@ const _store = (() => {
   }
 })();
 
-// ─── Phát hiện Zalo / In-App Browser ───────────────────────────
-(function detectInAppBrowser() {
-  const ua = navigator.userAgent || '';
-  const isZalo = /ZaloApp|Zalo/i.test(ua);
-  const isFBWebView = /FBAN|FBAV|Instagram/i.test(ua);
-  const isLineWebView = /Line\//i.test(ua);
-  const isInApp = isZalo || isFBWebView || isLineWebView ||
-    // Dấu hiệu chung của WebView: không có chrome/safari thật
-    (/Android/.test(ua) && !/Chrome\/\d/.test(ua) && /Version\//.test(ua));
+// ─── Phát hiện Zalo / In-App Browser & quản lý trạng thái banner tập trung ───
+const TakamyInAppBanner = (() => {
+  let resizeObserver = null;
+  let resizeBound = false;
 
-  if (isInApp) {
-    // Tạo banner hướng dẫn mở Chrome
+  function clearAppInlinePadding() {
+    const app = document.getElementById('app');
+    if (app && app.style.paddingTop) {
+      app.style.paddingTop = '';
+    }
+  }
+
+  function syncHeight() {
+    const banner = document.getElementById('inapp-banner');
+    clearAppInlinePadding();
+    if (!banner || !banner.isConnected) {
+      document.documentElement.style.removeProperty('--inapp-banner-h');
+      if (document.body) document.body.classList.remove('has-inapp-banner');
+      return 0;
+    }
+    const h = Math.ceil(banner.getBoundingClientRect().height || 0);
+    document.documentElement.style.setProperty('--inapp-banner-h', `${h}px`);
+    if (document.body) document.body.classList.add('has-inapp-banner');
+    return h;
+  }
+
+  function close() {
+    const banner = document.getElementById('inapp-banner');
+    if (banner) banner.remove();
+    if (resizeObserver) {
+      resizeObserver.disconnect();
+      resizeObserver = null;
+    }
+    if (resizeBound) {
+      window.removeEventListener('resize', syncHeight);
+      resizeBound = false;
+    }
+    document.documentElement.style.removeProperty('--inapp-banner-h');
+    if (document.body) document.body.classList.remove('has-inapp-banner');
+    clearAppInlinePadding();
+  }
+
+  function createBannerElement() {
     const banner = document.createElement('div');
     banner.id = 'inapp-banner';
     banner.style.cssText = [
       'position:fixed', 'top:0', 'left:0', 'right:0', 'z-index:99999',
-      'background:#1a73e8', 'color:#fff', 'padding:12px 16px',
-      'font:600 14px/1.4 sans-serif', 'text-align:center',
-      'display:flex', 'align-items:center', 'justify-content:center', 'gap:10px',
+      'background:#1a73e8', 'color:#fff', 'padding:8px 12px',
+      'font:600 13px/1.3 sans-serif', 'text-align:center',
+      'display:flex', 'align-items:center', 'justify-content:center', 'flex-wrap:wrap', 'gap:6px 8px',
       'box-shadow:0 2px 12px rgba(0,0,0,0.3)'
     ].join(';');
     const isEn = (_store.get('math_lang') || 'vi') === 'en';
@@ -54,48 +85,84 @@ const _store = (() => {
     const closeSvg = window.AppIcons ? window.AppIcons.render('close', 'sm') : 'x';
     banner.innerHTML = isEn ? `
       <span class="inline-icon-label">${globeSvg}<span>For the best experience, open in Chrome!</span></span>
-      <button onclick="
-        var url = window.location.href;
-        var intentUrl = 'intent://' + url.replace(/^https?:\\/\\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
-        try { window.location.href = intentUrl; } catch(e) {
-          navigator.clipboard && navigator.clipboard.writeText(url);
-          alert('Link copied! Open Chrome and paste it into the address bar.');
-        }
-      " style="background:#fff;color:#1a73e8;border:none;border-radius:20px;padding:6px 14px;font:700 13px sans-serif;cursor:pointer;white-space:nowrap;">
+      <button type="button" data-inapp-open style="background:#fff;color:#1a73e8;border:none;border-radius:20px;padding:6px 14px;font:700 13px sans-serif;cursor:pointer;white-space:nowrap;">
         Open Chrome
       </button>
-      <button onclick="document.getElementById('inapp-banner').remove()"
+      <button type="button" data-inapp-close aria-label="Close"
         style="background:transparent;color:#fff;border:none;cursor:pointer;padding:4px;line-height:1;display:inline-flex;align-items:center;">${closeSvg}</button>
     ` : `
       <span class="inline-icon-label">${globeSvg}<span>Để chơi tốt hơn, hãy mở bằng trình duyệt Chrome!</span></span>
-      <button onclick="
-        var url = window.location.href;
-        var intentUrl = 'intent://' + url.replace(/^https?:\\/\\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
-        try { window.location.href = intentUrl; } catch(e) {
-          navigator.clipboard && navigator.clipboard.writeText(url);
-          alert('Đã sao chép link! Mở Chrome và dán vào thanh địa chỉ.');
-        }
-      " style="background:#fff;color:#1a73e8;border:none;border-radius:20px;padding:6px 14px;font:700 13px sans-serif;cursor:pointer;white-space:nowrap;">
+      <button type="button" data-inapp-open style="background:#fff;color:#1a73e8;border:none;border-radius:20px;padding:6px 14px;font:700 13px sans-serif;cursor:pointer;white-space:nowrap;">
         Mở Chrome
       </button>
-      <button onclick="document.getElementById('inapp-banner').remove()"
+      <button type="button" data-inapp-close aria-label="Đóng"
         style="background:transparent;color:#fff;border:none;cursor:pointer;padding:4px;line-height:1;display:inline-flex;align-items:center;">${closeSvg}</button>
     `;
-    // Chèn banner sau khi DOM sẵn sàng
-    if (document.body) {
-      document.body.prepend(banner);
-      // Đẩy app xuống để không bị che
-      const app = document.getElementById('app');
-      if (app) app.style.paddingTop = banner.offsetHeight + 'px';
-    } else {
-      document.addEventListener('DOMContentLoaded', () => {
-        document.body.prepend(banner);
-        const app = document.getElementById('app');
-        if (app) app.style.paddingTop = (banner.offsetHeight || 60) + 'px';
+
+    const openBtn = banner.querySelector('[data-inapp-open]');
+    if (openBtn) {
+      openBtn.addEventListener('click', () => {
+        const url = window.location.href;
+        const intentUrl = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+        try { window.location.href = intentUrl; } catch (e) {
+          if (navigator.clipboard) navigator.clipboard.writeText(url);
+          alert(isEn
+            ? 'Link copied! Open Chrome and paste it into the address bar.'
+            : 'Đã sao chép link! Mở Chrome và dán vào thanh địa chỉ.');
+        }
       });
     }
+
+    const closeBtn = banner.querySelector('[data-inapp-close]');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', close);
+    }
+    return banner;
   }
+
+  function mount() {
+    if (document.getElementById('inapp-banner')) {
+      syncHeight();
+      return;
+    }
+    const banner = createBannerElement();
+    document.body.prepend(banner);
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(syncHeight);
+      resizeObserver.observe(banner);
+    }
+    if (!resizeBound) {
+      window.addEventListener('resize', syncHeight);
+      resizeBound = true;
+    }
+    syncHeight();
+  }
+
+  function init() {
+    clearAppInlinePadding();
+    const ua = navigator.userAgent || '';
+    const forceInApp = /[?&]inapp=1(?:&|$)/.test(window.location.search);
+    const isZalo = /ZaloApp|Zalo/i.test(ua);
+    const isFBWebView = /FBAN|FBAV|Instagram/i.test(ua);
+    const isLineWebView = /Line\//i.test(ua);
+    const isInApp = forceInApp || isZalo || isFBWebView || isLineWebView ||
+      (/Android/.test(ua) && !/Chrome\/\d/.test(ua) && /Version\//.test(ua));
+
+    if (!isInApp) {
+      close();
+      return;
+    }
+    if (document.body) {
+      mount();
+    } else {
+      document.addEventListener('DOMContentLoaded', mount, { once: true });
+    }
+  }
+
+  init();
+  return { mount, sync: syncHeight, close, isOpen: () => Boolean(document.getElementById('inapp-banner')) };
 })();
+window.TakamyInAppBanner = TakamyInAppBanner;
 
 // --- Globals ---
 window.currentLang = _store.get('math_lang') || 'vi';
@@ -163,6 +230,39 @@ function formatDuration(sec) {
   const ss = String(s % 60).padStart(2, '0');
   return `${mm}:${ss}`;
 }
+
+window.parseTakamyNumber = function(raw, expectedAnswer) {
+  const trimmed = String(raw ?? '').trim().replace(/\s+/g, '');
+  if (!trimmed) return { ok: false, reason: 'empty' };
+  // Support simple fractions a/b without eval
+  if (/^-?\d+\/-?\d+$/.test(trimmed)) {
+    const [numStr, denStr] = trimmed.split('/');
+    const num = parseInt(numStr, 10);
+    const den = parseInt(denStr, 10);
+    if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) {
+      return { ok: false, reason: 'invalid' };
+    }
+    return { ok: true, value: num / den };
+  }
+  let normalized = trimmed;
+  const isExpIntThousands = expectedAnswer !== undefined && Number.isInteger(Number(expectedAnswer)) && Math.abs(Number(expectedAnswer)) >= 1000;
+  if (/^-?\d{1,3}(\.\d{3})+$/.test(normalized) && isExpIntThousands) {
+    normalized = normalized.replace(/\./g, '');
+  } else if (/^-?\d{1,3}(,\d{3})+$/.test(normalized) && isExpIntThousands) {
+    normalized = normalized.replace(/,/g, '');
+  } else {
+    if (normalized.includes(',') && normalized.includes('.')) {
+      return { ok: false, reason: 'invalid' };
+    }
+    normalized = normalized.replace(',', '.');
+  }
+  if (!/^-?\d+(\.\d+)?$/.test(normalized)) {
+    return { ok: false, reason: 'invalid' };
+  }
+  const value = parseFloat(normalized);
+  if (!Number.isFinite(value)) return { ok: false, reason: 'invalid' };
+  return { ok: true, value };
+};
 
 function startLevelTimer() {
   stopLevelTimer();
@@ -296,15 +396,63 @@ function getTopicTierXp(mod, diff) {
   return sum;
 }
 
-function getNextUnlockInfo(mod, diff) {
-  const topicXp = getTopicTierXp(mod, diff);
-  for (let lv = 2; lv <= 10; lv++) {
-    const req = LEVEL_UNLOCK_XP[lv] || 0;
-    if (topicXp < req) {
-      return { nextLevel: lv, currentXp: topicXp, requiredXp: req, missingXp: req - topicXp };
+function getLevelLockStatus(mod, diff, level, xpDataOpt, topicXpOpt) {
+  const lv = parseInt(level, 10) || 1;
+  if (lv <= 1) {
+    return { locked: false, reason: '', needPrevClear: false, missingXp: 0, reqXp: 0 };
+  }
+  const xpData = xpDataOpt || getXpProgress();
+  const tierMap = (xpData[mod] && xpData[mod][diff]) || {};
+  let topicXp = typeof topicXpOpt === 'number' ? topicXpOpt : 0;
+  if (typeof topicXpOpt !== 'number') {
+    for (let i = 1; i <= 10; i++) {
+      topicXp += (tierMap[i] && tierMap[i].bestXp) ? tierMap[i].bestXp : 0;
     }
   }
-  return { nextLevel: 10, currentXp: topicXp, requiredXp: 300, missingXp: 0 };
+  const prevEntry = tierMap[lv - 1];
+  const prevCleared = Boolean(prevEntry && (prevEntry.completed || (prevEntry.bestXp || 0) >= 12));
+  const needPrevClear = !prevCleared;
+  const reqXp = LEVEL_UNLOCK_XP[lv] || 0;
+  const missingXp = Math.max(0, reqXp - topicXp);
+  const locked = needPrevClear || missingXp > 0;
+  let reason = '';
+  if (needPrevClear && missingXp > 0) reason = 'both';
+  else if (needPrevClear) reason = 'prev_level';
+  else if (missingXp > 0) reason = 'xp';
+  return { locked, reason, needPrevClear, missingXp, reqXp };
+}
+
+function formatLevelLockShort(status, level) {
+  if (!status || !status.locked) return '';
+  if (status.reason === 'both') return t('missingPrevAndXpShort', level - 1, status.missingXp);
+  if (status.reason === 'prev_level') return t('missingPrevShort', level - 1);
+  return t('missingXpShort', status.missingXp);
+}
+
+function formatLevelLockToast(status, level) {
+  if (!status || !status.locked) return '';
+  if (status.reason === 'both') return t('levelLockedBothMsg', level - 1, status.missingXp, level);
+  if (status.reason === 'prev_level') return t('levelLockedPrevMsg', level - 1, level);
+  return t('levelLockedXpMsg', status.missingXp, level);
+}
+
+function getNextUnlockInfo(mod, diff) {
+  const xpData = getXpProgress();
+  const topicXp = getTopicTierXp(mod, diff);
+  for (let lv = 2; lv <= 10; lv++) {
+    const st = getLevelLockStatus(mod, diff, lv, xpData, topicXp);
+    if (st.locked) {
+      return {
+        nextLevel: lv,
+        currentXp: topicXp,
+        requiredXp: st.reqXp,
+        missingXp: st.missingXp,
+        needPrevClear: st.needPrevClear,
+        reason: st.reason
+      };
+    }
+  }
+  return { nextLevel: 10, currentXp: topicXp, requiredXp: 300, missingXp: 0, needPrevClear: false, reason: '' };
 }
 
 function getTotalStarsAndPoints() {
@@ -564,57 +712,107 @@ function getProfileSummary(profileId) {
   return { totalXp, totalStars };
 }
 
+let _p2Mode = 'select'; // 'select' | 'edit' | 'create'
+let _p2SelectedAvatar = 'bg2_jelly';
+const BG2_AVATAR_SRC = {
+  bg2_jelly: 'assets/bg2/avatar-jelly.png',
+  bg2_octopus: 'assets/bg2/avatar-octopus.png',
+  bg2_starfish: 'assets/bg2/avatar-starfish.png',
+  bg2_turtle: 'assets/bg2/avatar-turtle.png'
+};
+
+function setProfileMode(mode) {
+  _p2Mode = mode;
+  const editor = document.getElementById('p2-editor-panel');
+  const modeActions = document.getElementById('p2-mode-actions');
+  const cancelBtn = document.getElementById('p2-cancel-btn');
+  const confirmLbl = document.getElementById('p2-confirm-label');
+  const caption = document.getElementById('p2-mode-caption');
+  const en = window.currentLang === 'en';
+
+  if (editor) editor.hidden = (mode === 'select');
+  if (modeActions) modeActions.hidden = (mode !== 'select');
+  if (cancelBtn) cancelBtn.hidden = (mode === 'select');
+
+  if (confirmLbl) {
+    if (mode === 'create') confirmLbl.textContent = en ? 'CREATE PROFILE' : 'TẠO HỒ SƠ';
+    else if (mode === 'edit') confirmLbl.textContent = en ? 'SAVE CHANGES' : 'LƯU THAY ĐỔI';
+    else confirmLbl.textContent = t('confirmUpper');
+  }
+  if (caption) {
+    if (mode === 'create') caption.textContent = en ? 'New Player' : 'Hồ sơ mới';
+    else if (mode === 'edit') caption.textContent = en ? 'Editing Profile' : 'Đang chỉnh sửa';
+    else caption.textContent = t('currentAvatarLabel');
+  }
+}
+
+function syncProfileBoardUI(profile) {
+  const nameInp = document.getElementById('p2-name-input');
+  const nameDisplay = document.getElementById('p2-selected-name');
+  const heroImg = document.getElementById('p2-current-avatar-img');
+  const profName = profile ? (profile.name || '') : '';
+  if (nameDisplay) nameDisplay.textContent = profName || t('defaultPlayer');
+  if (nameInp) {
+    nameInp.placeholder = t('playerNamePlaceholder');
+    nameInp.value = profName;
+  }
+  const av = (profile && profile.avatar) || 'bg2_jelly';
+  _p2SelectedAvatar = av;
+  if (heroImg) {
+    if (av.startsWith('data:image/')) {
+      heroImg.src = av;
+    } else if (BG2_AVATAR_SRC[av]) {
+      heroImg.src = BG2_AVATAR_SRC[av];
+    } else {
+      heroImg.src = BG2_AVATAR_SRC.bg2_jelly;
+    }
+  }
+  document.querySelectorAll('.p2-companion-btn').forEach(btn => {
+    const isSel = btn.dataset.avatar === av;
+    btn.classList.toggle('active', isSel);
+    btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+  });
+}
+
 window.renderProfiles = function() {
   const list = document.getElementById('profiles-list');
   if (!list) return;
   list.innerHTML = '';
+  setProfileMode('select');
+
   window.mathProfiles.forEach(p => {
     const el = document.createElement('div');
-    el.className = 'profile-card';
-    el.style.position = 'relative';
-    el.setAttribute('role', 'button');
+    el.className = 'p2-saved-chip' + (p.id === window.activeProfile ? ' active' : '');
+    el.setAttribute('role', 'listitem');
     el.setAttribute('tabindex', '0');
     const summary = getProfileSummary(p.id);
-    el.setAttribute('aria-label', `${p.name} · ${summary.totalXp} XP · ${summary.totalStars} ★`);
+    el.setAttribute('aria-label', `${p.name} · ${summary.totalXp} XP`);
     const delBtn = window.mathProfiles.length > 1
-      ? `<button type="button" class="profile-delete-btn" title="${t('deleteProfile')}" onclick="event.stopPropagation(); window.deleteProfile('${p.id}')">×</button>`
+      ? `<button type="button" class="p2-chip-del" title="${t('deleteProfile')}" onclick="event.stopPropagation(); window.deleteProfile('${p.id}')">×</button>`
       : '';
     el.innerHTML = `
+      <span class="p2-chip-av">${AppIcons.avatar(p.avatar, 'sm')}</span>
+      <span class="p2-chip-name">${p.name}</span>
+      <span class="p2-chip-xp">${summary.totalXp} XP ⭐</span>
       ${delBtn}
-      <div class="profile-avatar">${AppIcons.avatar(p.avatar, 'lg')}</div>
-      <div class="profile-name">${p.name}</div>
-      <div class="profile-stats-pill">${summary.totalXp} XP ⭐ · ${summary.totalStars} ★</div>
-      <button type="button" class="profile-edit-btn" title="${t('rename')}" onclick="event.stopPropagation(); window.renameProfile('${p.id}')">${AppIcons.render('edit', 'sm')}</button>
     `;
-    el.onclick = () => window.selectProfile(p.id);
+    const onChoose = () => {
+      window.activeProfile = p.id;
+      saveProfiles();
+      window.renderProfiles();
+    };
+    el.onclick = onChoose;
     el.onkeydown = (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        window.selectProfile(p.id);
+        onChoose();
       }
     };
     list.appendChild(el);
   });
 
-  // Nút thêm người chơi mới – luôn hiện ở cuối
-  const addBtn = document.createElement('div');
-  addBtn.className = 'profile-card add-profile-btn';
-  addBtn.setAttribute('role', 'button');
-  addBtn.setAttribute('tabindex', '0');
-  addBtn.setAttribute('aria-label', t('addPlayer'));
-  addBtn.innerHTML = `
-    <div class="profile-avatar">${AppIcons.render('profile_add', 'lg')}</div>
-    <div class="profile-name">${t('addPlayer')}</div>
-  `;
-  const openAddModal = () => document.getElementById('add-profile-popup').classList.add('active');
-  addBtn.onclick = openAddModal;
-  addBtn.onkeydown = (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      openAddModal();
-    }
-  };
-  list.appendChild(addBtn);
+  const activeProf = window.mathProfiles.find(p => p.id === window.activeProfile) || window.mathProfiles[0];
+  syncProfileBoardUI(activeProf);
 };
 
 
@@ -668,6 +866,10 @@ window.renameProfile = function(id) {
 // --- Screens ---
 function showScreen(id) {
   if (window.takamyAudio) window.takamyAudio.stop();
+  document.body.classList.toggle('is-welcome-active', id === 'screen-welcome');
+  document.body.classList.toggle('is-q4-topics-active', id === 'screen-q4-topics');
+  document.body.classList.toggle('is-gameplay-active', ['screen-game1', 'screen-game2', 'screen-game3', 'screen-game4'].includes(id));
+  document.body.classList.toggle('is-map-active', id === 'screen-map');
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const el = document.getElementById(id);
   if (el) { el.classList.add('active'); el.scrollTop = 0; }
@@ -741,9 +943,27 @@ function selectTopic(mod) {
 
 let _shouldScrollMap = false;
 
-function selectDifficulty(diff) {
-  window.currentDifficulty = diff;
-  _store.set('math_difficulty', diff);
+function getTierLockInfo(mod, diff) {
+  // Bậc 1-4 hiện mở tự do; giữ hook rõ ràng nếu có điều kiện khóa Bậc
+  return { locked: false, reason: '' };
+}
+
+function selectDifficulty(diff, opts = {}) {
+  const lockInfo = getTierLockInfo(window.selectedTopic || 'm1', diff);
+  if (lockInfo.locked) {
+    const toast = document.getElementById('level-lock-toast');
+    if (toast) {
+      toast.textContent = lockInfo.reason;
+      toast.hidden = false;
+    }
+    return;
+  }
+  // Tách bạch Bậc đang xem (viewingDifficulty) với Bậc đang học đã lưu (currentDifficulty)
+  window.viewingDifficulty = diff;
+  if (opts && opts.commitProgress) {
+    window.currentDifficulty = diff;
+    _store.set('math_difficulty', diff);
+  }
   const toast = document.getElementById('level-lock-toast');
   if (toast) toast.hidden = true;
   const mapScreen = document.getElementById('screen-map');
@@ -754,30 +974,44 @@ function selectDifficulty(diff) {
 }
 
 function updateHomeUI() {
-  const diff = window.currentDifficulty || 'easy';
+  const savedDiff = window.currentDifficulty || 'easy';
+  const diff = window.viewingDifficulty || savedDiff;
   const mod = window.selectedTopic || 'm1';
 
-  // Tier 1: Topic cards active state + overall progress (X/10 Level)
+  // Tier 1: Topic cards active state + overall progress (X/10 Level) based on savedDiff
   ['m1','m2','m3','m4'].forEach(m => {
     const card = document.querySelector(`.module-card[data-mod="${m}"]`);
     const isSel = m === mod;
     if (card) {
       card.classList.toggle('active', isSel);
-      card.classList.toggle('olympic-mode', diff === 'olympic');
+      card.classList.toggle('olympic-mode', savedDiff === 'olympic');
       card.setAttribute('aria-pressed', isSel ? 'true' : 'false');
     }
-    const mapData = getMapData(m, diff);
+    const mapData = getMapData(m, savedDiff);
     const doneCount = Object.values(mapData.levels || {}).filter(x => x && x.completed).length;
     const progEl = document.getElementById(`prog-${m}`);
     if (progEl) progEl.textContent = `${doneCount}/10 Level`;
   });
 
-  // Tier 2: Compact Level buttons active state + mastery star if Level 10 completed
+  // Tier 2: Compact Level buttons — show viewing active state + distinct Tier lock + learning dot
+  const tierShieldLockSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l7 3v6c0 5-3.5 9-7 11-3.5-2-7-6-7-11V5l7-3z"/><rect x="9.5" y="11" width="5" height="4" rx="1"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11"/></svg>';
   document.querySelectorAll('.diff-btn-compact').forEach(b => {
     const d = b.dataset.diff;
     const isSel = d === diff;
+    const isSavedActive = d === savedDiff && diff !== savedDiff;
+    const lockInfo = getTierLockInfo(mod, d);
     b.classList.toggle('active', isSel);
+    b.classList.toggle('is-saved-learning', isSavedActive);
+    b.classList.toggle('tier-locked', lockInfo.locked);
     b.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+    b.setAttribute('aria-disabled', lockInfo.locked ? 'true' : 'false');
+
+    const lockEl = b.querySelector(`[data-tier-lock="${d}"]`);
+    if (lockEl) {
+      lockEl.hidden = !lockInfo.locked;
+      lockEl.innerHTML = lockInfo.locked ? `${tierShieldLockSvg}<span>${lockInfo.reason}</span>` : '';
+    }
+
     const starEl = b.querySelector(`[data-diff-star="${d}"]`);
     if (starEl) {
       const mData = getMapData(mod, d);
@@ -797,27 +1031,36 @@ function updateHomeUI() {
   }
 
   // Achievement Cards: Thinking Power / Best Time / Stars & Points
+  const tpVal = getThinkingPower();
   const tpEl = document.getElementById('home-thinking-power');
-  if (tpEl) tpEl.textContent = getThinkingPower();
+  if (tpEl) tpEl.textContent = tpVal;
+  const mapTpEl = document.getElementById('map-thinking-power');
+  if (mapTpEl) mapTpEl.textContent = tpVal;
 
+  const overallBest = getOverallBestTime();
+  const bestFormatted = overallBest ? formatDuration(overallBest) : '--:--';
   const btEl = document.getElementById('home-best-time');
-  if (btEl) {
-    const overallBest = getOverallBestTime();
-    btEl.textContent = overallBest ? formatDuration(overallBest) : '--:--';
-  }
+  if (btEl) btEl.textContent = bestFormatted;
+  const mapBtEl = document.getElementById('map-best-time');
+  if (mapBtEl) mapBtEl.textContent = bestFormatted;
 
   const spEl = document.getElementById('home-stars-points');
   const { totalXp } = getTotalStarsAndPoints();
   if (spEl) {
     spEl.textContent = `${totalXp} XP ⭐`;
   }
+  const mapSpEl = document.getElementById('map-stars-points');
+  if (mapSpEl) mapSpEl.textContent = `${totalXp} XP ⭐`;
+
   const xpInfo = getNextUnlockInfo(mod, diff);
+  const pct = xpInfo.missingXp === 0 ? 100 : Math.min(100, Math.round((xpInfo.currentXp / Math.max(1, xpInfo.requiredXp)) * 100));
   const xpFillEl = document.getElementById('home-xp-progress-fill');
   const xpTxtEl = document.getElementById('home-xp-progress-text');
   if (xpFillEl) {
-    const pct = xpInfo.missingXp === 0 ? 100 : Math.min(100, Math.round((xpInfo.currentXp / Math.max(1, xpInfo.requiredXp)) * 100));
     xpFillEl.style.width = `${pct}%`;
   }
+  const mapXpFillEl = document.getElementById('map-xp-progress-fill');
+  if (mapXpFillEl) mapXpFillEl.style.width = `${pct}%`;
   if (xpTxtEl) {
     xpTxtEl.textContent = xpInfo.missingXp === 0
       ? t('allUnlockedXp')
@@ -848,6 +1091,10 @@ function updateHomeUI() {
     remBtn.textContent = remEnabled ? t('reminderEnabled') : t('reminderEnableBtn');
   }
   updateReminderMood(streak, remEnabled);
+  const mapGuideTxt = document.getElementById('map-guide-text');
+  if (mapGuideTxt) {
+    mapGuideTxt.textContent = streak.todayDone ? `✓ ${t('dailyGoalDone')}` : t('dailyGoalTodo');
+  }
 
   const sub = document.getElementById('home-subtitle');
   if (sub) sub.textContent = t('appSubtitle');
@@ -893,7 +1140,7 @@ function renderLevelMap(mod, diff) {
 
   let highestUnlocked = 1;
   for (let lv = 2; lv <= 10; lv++) {
-    if (topicXp >= (LEVEL_UNLOCK_XP[lv] || 0)) highestUnlocked = lv;
+    if (!getLevelLockStatus(mod, diff, lv, xpData, topicXp).locked) highestUnlocked = lv;
   }
 
   const modCodes = { m1: 'Q1', m2: 'Q2', m3: 'Q3', m4: 'Q4' };
@@ -906,7 +1153,11 @@ function renderLevelMap(mod, diff) {
 
   const titleEl = document.getElementById('level-map-title');
   if (titleEl) {
-    titleEl.textContent = `${seaNames[diff]} · ${diffNames[diff]} · ${topicXp} XP ⭐`;
+    const savedDiff = window.currentDifficulty || 'easy';
+    const viewTag = diff !== savedDiff
+      ? (window.currentLang === 'en' ? ' (Viewing)' : ' (Đang xem)')
+      : '';
+    titleEl.textContent = `${diffNames[diff]}${viewTag} · ${topicXp} XP ⭐`;
   }
   const mapHeaderEl = document.getElementById('map-header-title');
   if (mapHeaderEl) mapHeaderEl.textContent = `${modCodes[mod]} · ${modNames[mod]}`;
@@ -938,9 +1189,8 @@ function renderLevelMap(mod, diff) {
   for (let lv = 1; lv <= 10; lv++) {
     const lvEntry = tierXpMap[lv] || { bestXp: 0, completed: false };
     const bestXp = lvEntry.bestXp || 0;
-    const reqXp = LEVEL_UNLOCK_XP[lv] || 0;
-    const isLocked = lv > 1 && topicXp < reqXp;
-    const missingXp = Math.max(0, reqXp - topicXp);
+    const lockStatus = getLevelLockStatus(mod, diff, lv, xpData, topicXp);
+    const isLocked = lockStatus.locked;
     const isCompleted = !isLocked && bestXp >= 30;
     const isReview = !isLocked && bestXp >= 12 && bestXp < 30;
     const isCurrent = !isLocked && !isCompleted && !isReview;
@@ -971,7 +1221,7 @@ function renderLevelMap(mod, diff) {
         statusHtml = `<span class="level-node-status state-current">${t('levelCurrentReview')}</span>`;
       } else {
         islandSvg = '<img class="island-sprite-img treasure-img is-locked-img" src="assets/icons-3d/island-locked.png" alt="">';
-        statusHtml = `<span class="level-node-status state-locked">🔒 ${t('missingXpShort', missingXp)}</span>`;
+        statusHtml = `<span class="level-node-status state-locked">🔒 ${formatLevelLockShort(lockStatus, lv)}</span>`;
       }
     } else {
       if (isCompleted) {
@@ -986,7 +1236,7 @@ function renderLevelMap(mod, diff) {
         statusHtml = `<span class="level-node-status state-current">${t('levelCurrent')}</span>`;
       } else {
         islandSvg = '<img class="island-sprite-img" src="assets/icons-3d/island-locked.png" alt="">';
-        statusHtml = `<span class="level-node-status state-locked">🔒 ${t('missingXpShort', missingXp)}</span>`;
+        statusHtml = `<span class="level-node-status state-locked">🔒 ${formatLevelLockShort(lockStatus, lv)}</span>`;
       }
     }
 
@@ -1001,7 +1251,7 @@ function renderLevelMap(mod, diff) {
         btn.classList.add('is-shaking');
         const toast = document.getElementById('level-lock-toast');
         if (toast) {
-          toast.textContent = t('levelLockedXpMsg', missingXp, lv);
+          toast.textContent = formatLevelLockToast(lockStatus, lv);
           toast.hidden = false;
         }
         return;
@@ -1021,8 +1271,12 @@ function renderLevelMap(mod, diff) {
       updateMapPathAndSwimmer(grid, currentBtnEl, activeFrontierLv, shouldSwim);
       if (_shouldScrollMap && currentBtnEl) {
         _shouldScrollMap = false;
-        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        currentBtnEl.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+        if (activeFrontierLv > 2) {
+          const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          currentBtnEl.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
       }
     });
   }
@@ -1116,21 +1370,29 @@ function renderQ4Stations() {
   grid.innerHTML = '';
   const lang = window.currentLang || 'vi';
   const stations = [
-    { id: 'money', icon: 'topic_money', vi: 'Tiền', en: 'Money' },
-    { id: 'time', icon: 'topic_time', vi: 'Thời gian', en: 'Time' },
-    { id: 'calendar', icon: 'topic_calendar', vi: 'Lịch', en: 'Calendar' },
-    { id: 'measurement', icon: 'topic_measure', vi: 'Đo lường', en: 'Measurement' },
-    { id: 'age', icon: 'topic_age', vi: 'Tuổi', en: 'Age' },
-    { id: 'motion', icon: 'topic_motion', vi: 'Chuyển động', en: 'Motion' },
-    { id: 'all', icon: 'globe', vi: 'Tổng hợp', en: 'Mixed' }
+    { id: 'money', img: 'assets/icons-3d/q4-bg6/icon-money.png', vi: 'Tiền', en: 'Money' },
+    { id: 'time', img: 'assets/icons-3d/q4-bg6/icon-time.png', vi: 'Thời gian', en: 'Time' },
+    { id: 'calendar', img: 'assets/icons-3d/q4-bg6/icon-calendar.png', vi: 'Lịch', en: 'Calendar' },
+    { id: 'measurement', img: 'assets/icons-3d/q4-bg6/icon-measurement.png', vi: 'Đo lường', en: 'Measurement' },
+    { id: 'age', img: 'assets/icons-3d/q4-bg6/icon-age.png', vi: 'Tuổi', en: 'Age' },
+    { id: 'motion', img: 'assets/icons-3d/q4-bg6/icon-motion.png', vi: 'Chuyển động', en: 'Motion' },
+    { id: 'all', img: 'assets/icons-3d/q4-bg6/icon-mixed.png', vi: 'Tổng hợp', en: 'Mixed' }
   ];
+  const curDiff = window.currentDifficulty || 'easy';
   stations.forEach(st => {
+    const avail = (window.RealWorldQuestions && window.RealWorldQuestions.getRandom)
+      ? (window.RealWorldQuestions.getRandom(curDiff, 10, st.id, 1) || []).length
+      : 10;
+    const isShort = avail < 10;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'q4-station-card' + (window.selectedQ4Topic === st.id ? ' active' : '');
-    btn.innerHTML = `<span class="q4-station-icon" aria-hidden="true">${AppIcons.render(st.icon, 'lg')}</span><span class="q4-station-name">${lang === 'vi' ? st.vi : st.en}</span>`;
+    btn.className = 'q4-station-card' + (st.id === 'all' ? ' q4-station-mixed' : '') + (window.selectedQ4Topic === st.id ? ' active' : '') + (isShort ? ' disabled' : '');
+    if (isShort) btn.disabled = true;
+    btn.innerHTML = `<span class="q4-station-icon" aria-hidden="true"><img class="q4-station-img" src="${st.img}" alt=""></span><span class="q4-station-name">${lang === 'vi' ? st.vi : st.en}</span>${isShort ? `<span style="font-size:0.7rem;color:#B45309;font-weight:700">${lang === 'vi' ? 'Đang bổ sung' : 'Updating'}</span>` : ''}`;
     btn.onclick = () => {
+      if (isShort) return;
       window.selectedQ4Topic = st.id;
+      window.viewingDifficulty = window.currentDifficulty || 'easy';
       _shouldScrollMap = true;
       showScreen('screen-map');
       updateHomeUI();
@@ -1144,6 +1406,7 @@ function openTopicMap(mod) {
     return;
   }
   selectTopic(mod);
+  window.viewingDifficulty = window.currentDifficulty || 'easy';
   _shouldScrollMap = true;
   showScreen('screen-map');
   updateHomeUI();
@@ -1157,6 +1420,15 @@ function openModule(mod) {
 }
 
 function startGame(mod, diff, level = 1) {
+  const lockStatus = getLevelLockStatus(mod, diff, level);
+  if (lockStatus.locked) {
+    const toast = document.getElementById('level-lock-toast');
+    if (toast) {
+      toast.textContent = formatLevelLockToast(lockStatus, level);
+      toast.hidden = false;
+    }
+    return false;
+  }
   currentModule = mod;
   currentDifficulty = diff;
   currentLevel = level;
@@ -1195,11 +1467,24 @@ function startGame(mod, diff, level = 1) {
     GeoModule.start(diff, (score, total, correctCount, stats) => showResult(mod, score, total, correctCount, level, stats), level);
   } else if (mod === 'm4') {
     showScreen('screen-game4');
+    const q4Topic = window.selectedQ4Topic || 'all';
+    const q4TopicNames = {
+      money:       { vi: 'Chủ đề Tiền',        en: 'Money' },
+      time:        { vi: 'Chủ đề Thời gian',   en: 'Time' },
+      calendar:    { vi: 'Chủ đề Lịch',        en: 'Calendar' },
+      measurement: { vi: 'Chủ đề Đo lường',    en: 'Measurement' },
+      age:         { vi: 'Chủ đề Tuổi',        en: 'Age' },
+      motion:      { vi: 'Chủ đề Chuyển động', en: 'Motion' },
+      all:         { vi: 'Tổng hợp',           en: 'Mixed' }
+    };
+    const q4Meta = q4TopicNames[q4Topic] || q4TopicNames.all;
+    const q4Label = window.currentLang === 'en' ? q4Meta.en : q4Meta.vi;
     document.getElementById('g4-header-title').textContent = t('module4');
-    const cEl = document.getElementById('g4-context'); if (cEl) cEl.textContent = ctxText;
+    const cEl = document.getElementById('g4-context');
+    if (cEl) cEl.textContent = `${q4Label} · ${diffNames[diff]} · Level ${level}/10`;
     const badge = document.getElementById('g4-diff-badge');
     if (badge) { badge.innerHTML = AppIcons.diffIcon(diff, 'sm'); badge.className = 'diff-badge' + (diff === 'olympic' ? ' olympic' : ''); }
-    RealWorldModule.start(diff, (score, total, correctCount, stats) => showResult(mod, score, total, correctCount, level, stats), level, window.selectedQ4Topic || 'all');
+    RealWorldModule.start(diff, (score, total, correctCount, stats) => showResult(mod, score, total, correctCount, level, stats), level, q4Topic);
   }
 }
 
@@ -1237,7 +1522,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
   const topicXp = getTopicTierXp(mod, diff);
   let highestUnlocked = 1;
   for (let lv = 2; lv <= 10; lv++) {
-    if (topicXp >= (LEVEL_UNLOCK_XP[lv] || 0)) highestUnlocked = lv;
+    if (!getLevelLockStatus(mod, diff, lv, xpData, topicXp).locked) highestUnlocked = lv;
   }
 
   const mapData = getMapData(mod, diff);
@@ -1262,11 +1547,36 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
 
   document.getElementById('result-trophy').innerHTML = AppIcons.render(trophyIcon, 'xl');
   document.getElementById('result-title').textContent = title;
-  document.getElementById('result-stars').innerHTML = AppIcons.stars(stars, 3, 'lg');
-  document.getElementById('result-score').textContent = `${xp} XP`;
+  const starsEl = document.getElementById('result-stars');
+  if (starsEl) {
+    starsEl.innerHTML = stars === 3
+      ? '<img class="res-stars-3-img" src="assets/icons-3d/result-bg8/stars-3.png" alt="3 stars">'
+      : AppIcons.stars(stars, 3, 'lg');
+  }
+  document.getElementById('result-score').textContent = `+${xp} XP ⭐`;
   document.getElementById('result-subtitle').textContent = passed
     ? t('xpEarnedResult', deltaXp, Math.max(oldBestXp, xp))
     : t('xpNotPassedMsg', rawXp);
+
+  const lang = window.currentLang || 'vi';
+  const modNamesRes = { m1: t('module1'), m2: t('module2'), m3: t('module3'), m4: t('module4') };
+  const diffLabelRes = { easy: t('diffEasy'), medium: t('diffMedium'), hard: t('diffHard'), olympic: t('diffOlympic') }[diff] || diff;
+  const ctxSubEl = document.getElementById('result-context-sub');
+  if (ctxSubEl) ctxSubEl.textContent = `${modNamesRes[mod] || ''} · ${diffLabelRes} · Level ${level}/10`;
+
+  const lblCorr = document.getElementById('res-lbl-correct');
+  const lblTime = document.getElementById('res-lbl-time');
+  const lblAcc = document.getElementById('res-lbl-acc');
+  if (lblCorr) lblCorr.textContent = lang === 'en' ? 'Correct:' : 'Đúng:';
+  if (lblTime) lblTime.textContent = lang === 'en' ? 'Time:' : 'Thời gian:';
+  if (lblAcc) lblAcc.textContent = lang === 'en' ? 'Accuracy:' : 'Chính xác:';
+
+  const corrValEl = document.getElementById('result-correct-val');
+  const timeValEl = document.getElementById('result-time-val');
+  const accValEl = document.getElementById('result-accuracy-val');
+  if (corrValEl) corrValEl.textContent = `${correct} / ${total} 🏆`;
+  if (timeValEl) timeValEl.textContent = formatDuration(elapsedSec);
+  if (accValEl) accValEl.textContent = `${total > 0 ? Math.round((correct / total) * 100) : 0}%`;
 
   const accEl = document.getElementById('result-accuracy');
   if (accEl) {
@@ -1289,7 +1599,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
 
   const nextBtn = document.getElementById('result-next-level');
   if (nextBtn) {
-    const canNext = level < 10 && topicXp >= (LEVEL_UNLOCK_XP[level + 1] || 0);
+    const canNext = level < 10 && !getLevelLockStatus(mod, diff, level + 1, xpData, topicXp).locked;
     nextBtn.hidden = !canNext;
     nextBtn.onclick = () => startGame(mod, diff, level + 1);
   }
@@ -1302,7 +1612,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
     nextDiffBtn.hidden = !showNextDiff;
     if (showNextDiff) {
       nextDiffBtn.onclick = () => {
-        selectDifficulty(nextDiff);
+        selectDifficulty(nextDiff, { commitProgress: true });
         goMap();
       };
     }
@@ -1344,15 +1654,22 @@ function setupSortDrop() {
   const src = document.getElementById('p2-source');
 
   [dz, src].forEach(zone => {
+    const zoneKey = zone.id === 'p2-dropzone' ? 'dropzone' : 'source';
     zone.addEventListener('dragover', e => {
       e.preventDefault();
       zone.classList.add('drag-over');
+      if (window._sortDragOver) window._sortDragOver(zoneKey, e);
     });
-    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('dragleave', (e) => {
+      if (!zone.contains(e.relatedTarget)) {
+        zone.classList.remove('drag-over');
+        if (window._sortDragLeave) window._sortDragLeave(zoneKey);
+      }
+    });
     zone.addEventListener('drop', e => {
       e.preventDefault();
       zone.classList.remove('drag-over');
-      window._sortDrop(zone.id === 'p2-dropzone' ? 'dropzone' : 'source');
+      window._sortDrop(zoneKey, e);
     });
   });
 }
@@ -1383,10 +1700,10 @@ function selectReadAloudVoice(voices, lang) {
 function updateSpeakButtonsVisibility() {
   const synth = window.speechSynthesis;
   const lang = window.currentLang || 'vi';
-  let hasVoice = Boolean(window.takamyAudio);
-  if (!hasVoice && synth && typeof synth.getVoices === 'function') {
+  const isLocalStatic = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  let hasVoice = Boolean(synth) || (!isLocalStatic && navigator.onLine !== false && Boolean(window.takamyAudio));
+  if (synth && typeof synth.getVoices === 'function') {
     _cachedVoices = synth.getVoices();
-    hasVoice = Boolean(selectReadAloudVoice(_cachedVoices, lang));
   }
   document.querySelectorAll('.speak-btn').forEach(btn => {
     btn.style.display = hasVoice ? 'inline-flex' : 'none';
@@ -1429,8 +1746,10 @@ window.selectReadAloudVoice = selectReadAloudVoice;
 
 window.speakMathText = function(text, opts = {}) {
   const lang = window.currentLang || 'vi';
+  const btn = (opts && opts.btn) || (document.activeElement && document.activeElement.closest ? document.activeElement.closest('.speak-btn') : null);
+  const nextOpts = Object.assign({}, opts, btn ? { btn } : {});
   if (window.takamyAudio) {
-    window.takamyAudio.speak(text, lang, opts);
+    window.takamyAudio.speak(text, lang, nextOpts);
     return;
   }
   const synth = window.speechSynthesis;
@@ -1527,7 +1846,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } else if (nav === 'map') {
         openTopicMap(window.selectedTopic || 'm1');
       } else if (nav === 'challenge') {
-        selectDifficulty('olympic');
+        selectDifficulty('olympic', { commitProgress: true });
         openTopicMap(window.selectedTopic || 'm1');
       } else if (nav === 'stats') {
         const modal = document.getElementById('achievements-modal');
@@ -1536,14 +1855,32 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Welcome screen language buttons + Continue button
-  document.querySelectorAll('.welcome-lang-btn').forEach(btn => {
-    btn.addEventListener('click', () => window.previewWelcomeLang(btn.dataset.lang));
+  // Welcome screen 3D language triggers + TTS audio prompt
+  document.querySelectorAll('.lang-choice-trigger').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const lang = btn.dataset.lang || 'vi';
+      btn.classList.add('is-chosen');
+      setTimeout(() => {
+        btn.classList.remove('is-chosen');
+        window.selectLanguage(lang);
+      }, 160);
+    });
   });
-  const contBtn = document.getElementById('welcome-continue-btn');
-  if (contBtn) {
-    contBtn.addEventListener('click', () => window.selectLanguage(_pendingWelcomeLang || 'vi'));
-  }
+  document.querySelectorAll('.lang-tts-trigger').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const promptText = 'Hãy chọn ngôn ngữ của bạn. Please select your language.';
+      if (typeof window.speakMathText === 'function') {
+        window.speakMathText(promptText);
+      } else if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(promptText);
+          u.lang = 'vi-VN';
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+    });
+  });
 
   // Switch Language buttons in headers
   document.querySelectorAll('.switch-lang-btn').forEach(btn => {
@@ -1640,6 +1977,84 @@ document.addEventListener('DOMContentLoaded', () => {
       if (grid) updateMapPathAndSwimmer(grid, curr, mapData.unlockedLevel || 1, false);
     }, 100);
   });
+
+  // Screen 0B Wooden Profile Board interactions
+  document.querySelectorAll('.p2-companion-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const av = btn.dataset.avatar || 'bg2_jelly';
+      _p2SelectedAvatar = av;
+      window._uploadedAvatarDataUrl = '';
+      document.querySelectorAll('.p2-companion-btn').forEach(b => {
+        const isSel = b === btn;
+        b.classList.toggle('active', isSel);
+        b.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+      });
+      const heroImg = document.getElementById('p2-current-avatar-img');
+      if (heroImg && BG2_AVATAR_SRC[av]) heroImg.src = BG2_AVATAR_SRC[av];
+    });
+  });
+
+  const p2EditBtn = document.getElementById('p2-edit-btn');
+  if (p2EditBtn) {
+    p2EditBtn.addEventListener('click', () => {
+      const activeProf = window.mathProfiles.find(p => p.id === window.activeProfile) || window.mathProfiles[0];
+      window._uploadedAvatarDataUrl = '';
+      syncProfileBoardUI(activeProf);
+      setProfileMode('edit');
+      const inp = document.getElementById('p2-name-input');
+      if (inp) inp.focus();
+    });
+  }
+
+  const p2NewBtn = document.getElementById('p2-new-btn');
+  if (p2NewBtn) {
+    p2NewBtn.addEventListener('click', () => {
+      window._uploadedAvatarDataUrl = '';
+      syncProfileBoardUI({ name: '', avatar: 'bg2_jelly' });
+      setProfileMode('create');
+      const inp = document.getElementById('p2-name-input');
+      if (inp) inp.focus();
+    });
+  }
+
+  const p2CancelBtn = document.getElementById('p2-cancel-btn');
+  if (p2CancelBtn) {
+    p2CancelBtn.addEventListener('click', () => {
+      window._uploadedAvatarDataUrl = '';
+      const activeProf = window.mathProfiles.find(p => p.id === window.activeProfile) || window.mathProfiles[0];
+      syncProfileBoardUI(activeProf);
+      setProfileMode('select');
+    });
+  }
+
+  const p2ConfirmBtn = document.getElementById('p2-confirm-btn');
+  if (p2ConfirmBtn) {
+    p2ConfirmBtn.addEventListener('click', () => {
+      if (_p2Mode === 'select') {
+        const activeProf = window.mathProfiles.find(p => p.id === window.activeProfile) || window.mathProfiles[0];
+        if (activeProf) window.selectProfile(activeProf.id);
+        return;
+      }
+      const nameInp = document.getElementById('p2-name-input');
+      const rawName = (nameInp ? nameInp.value : '').trim();
+      const finalName = rawName || t('defaultPlayer');
+      const finalAvatar = window._uploadedAvatarDataUrl || _p2SelectedAvatar || 'bg2_jelly';
+      window._uploadedAvatarDataUrl = '';
+      if (_p2Mode === 'create') {
+        window.addProfile(finalName, finalAvatar);
+      } else {
+        const activeProf = window.mathProfiles.find(p => p.id === window.activeProfile) || window.mathProfiles[0];
+        if (activeProf) {
+          activeProf.name = finalName;
+          activeProf.avatar = finalAvatar;
+          saveProfiles();
+          window.renderProfiles();
+        } else {
+          window.addProfile(finalName, finalAvatar);
+        }
+      }
+    });
+  }
 
   // Startup flow: ALWAYS 1. Language (#screen-welcome) -> 2. Profiles (#screen-profiles) -> 3. Home (#screen-home)
   const savedLang = _store.get('math_lang');

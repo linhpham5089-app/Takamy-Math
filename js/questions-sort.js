@@ -296,7 +296,89 @@ window.SortQuestions = (() => {
     };
   }
 
-  // ── MULTI-CONSTRAINT & PAIRING LOGIC PUZZLES (Bậc 4 · Thử thách)
+  // ── DETERMINISTIC PRNG FOR REPRODUCIBLE FINITE BANK ───────────
+  function createRng(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function seededRnd(rng, a, b) { return Math.floor(rng() * (b - a + 1)) + a; }
+  function seededShuffle(rng, arr) {
+    const out = [...arr];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  }
+
+  function makeTransitiveScenario(rng, count, axis, direction, mixedClues, band) {
+    const cast = seededShuffle(rng, LOGIC_CAST).slice(0, count);
+    let cluesVi = [], cluesEn = [];
+    if (count === 3) {
+      if (mixedClues) {
+        cluesVi = [
+          `${cast[1].nameVi} ${axis.adjMoreVi} ${cast[0].nameVi}`,
+          `${cast[1].nameVi} ${axis.adjLessVi} ${cast[2].nameVi}`
+        ];
+        cluesEn = [
+          `${cast[1].nameEn} is ${axis.adjMoreEn} ${cast[0].nameEn}`,
+          `${cast[1].nameEn} is ${axis.adjLessEn} ${cast[2].nameEn}`
+        ];
+      } else {
+        cluesVi = [
+          `${cast[0].nameVi} ${axis.adjLessVi} ${cast[1].nameVi}`,
+          `${cast[2].nameVi} ${axis.adjMoreVi} ${cast[1].nameVi}`
+        ];
+        cluesEn = [
+          `${cast[0].nameEn} is ${axis.adjLessEn} ${cast[1].nameEn}`,
+          `${cast[2].nameEn} is ${axis.adjMoreEn} ${cast[1].nameEn}`
+        ];
+      }
+    } else {
+      const rawVi = mixedClues ? [
+        `${cast[0].nameVi} ${axis.adjLessVi} ${cast[1].nameVi}`,
+        `${cast[2].nameVi} ${axis.adjMoreVi} ${cast[1].nameVi}`,
+        `${cast[2].nameVi} ${axis.adjLessVi} ${cast[3].nameVi}`
+      ] : [
+        `${cast[1].nameVi} ${axis.adjMoreVi} ${cast[0].nameVi}`,
+        `${cast[2].nameVi} ${axis.adjMoreVi} ${cast[1].nameVi}`,
+        `${cast[3].nameVi} ${axis.adjMoreVi} ${cast[2].nameVi}`
+      ];
+      const rawEn = mixedClues ? [
+        `${cast[0].nameEn} is ${axis.adjLessEn} ${cast[1].nameEn}`,
+        `${cast[2].nameEn} is ${axis.adjMoreEn} ${cast[1].nameEn}`,
+        `${cast[2].nameEn} is ${axis.adjLessEn} ${cast[3].nameEn}`
+      ] : [
+        `${cast[1].nameEn} is ${axis.adjMoreEn} ${cast[0].nameEn}`,
+        `${cast[2].nameEn} is ${axis.adjMoreEn} ${cast[1].nameEn}`,
+        `${cast[3].nameEn} is ${axis.adjMoreEn} ${cast[2].nameEn}`
+      ];
+      const orderIdx = seededShuffle(rng, [0, 1, 2]);
+      cluesVi = orderIdx.map(i => rawVi[i]);
+      cluesEn = orderIdx.map(i => rawEn[i]);
+    }
+    const items = cast.map((c, idx) => ({
+      emoji: c.emoji, nameVi: c.nameVi, nameEn: c.nameEn,
+      value: idx + 1, num: idx + 1, display: c.emoji, criterionValue: idx + 1, theme: 'logic'
+    }));
+    const dirTextVi = direction === 'asc' ? axis.dirAscVi : axis.dirDescVi;
+    const dirTextEn = direction === 'asc' ? axis.dirAscEn : axis.dirDescEn;
+    const skill = mixedClues ? 'transitive_mixed' : (count === 3 ? 'transitive_3' : 'transitive_4');
+    return {
+      items, direction, theme: 'logic', themeIcon: axis.icon,
+      criteriaVi: dirTextVi, criteriaEn: dirTextEn,
+      missionVi: `Suy luận (${dirTextVi}): ${cluesVi.join('; ')}.`,
+      missionEn: `Deduce (${dirTextEn}): ${cluesEn.join('; ')}.`,
+      type: 'logic_transitive', skill, skillId: skill, levelBand: band,
+      sig: `tr_${skill}_${axis.key}_${direction}_${cast.map(c => c.nameEn).join('-')}`
+    };
+  }
+
   const PAIR_ATTRS = [
     { vi: 'Áo đỏ', en: 'Red shirt' },
     { vi: 'Áo xanh', en: 'Blue shirt' },
@@ -304,11 +386,10 @@ window.SortQuestions = (() => {
     { vi: 'Áo tím', en: 'Purple shirt' }
   ];
 
-  function buildConstraintPuzzle(level = 1) {
-    const cast = shuffle(LOGIC_CAST).slice(0, 4); // P1, P2, P3, P4 in exact order 1..4
+  function makeConstraintScenario(rng, patternType, band) {
+    const cast = seededShuffle(rng, LOGIC_CAST).slice(0, 4);
     const [p1, p2, p3, p4] = cast;
-    const patternType = level <= 3 ? 0 : (level <= 6 ? rnd(0, 2) : rnd(0, 3));
-
+    const attrs = seededShuffle(rng, PAIR_ATTRS);
     let missionVi = '', missionEn = '';
     if (patternType === 0) {
       missionVi = `Xếp hàng từ trái sang phải (1→4): ${p2.nameVi} đứng ngay sau ${p1.nameVi}; ${p4.nameVi} đứng cuối hàng; ${p3.nameVi} đứng giữa ${p2.nameVi} và ${p4.nameVi}.`;
@@ -319,178 +400,252 @@ window.SortQuestions = (() => {
     } else if (patternType === 2) {
       missionVi = `Lịch trực nhật (1→4): ${p4.nameVi} trực sau cùng; ${p2.nameVi} không trực đầu tiên nhưng trực trước ${p3.nameVi}.`;
       missionEn = `Duty schedule (1→4): ${p4.nameEn} is last; ${p2.nameEn} is not first but goes before ${p3.nameEn}.`;
-    } else {
-      const attrs = shuffle(PAIR_ATTRS);
+    } else if (patternType === 3) {
       missionVi = `Ghép cặp & xếp chỗ (1→4): ${p1.nameVi} mặc ${attrs[0].vi}, ${p3.nameVi} mặc ${attrs[2].vi}; bạn mặc ${attrs[0].vi} ngồi đầu tiên; ${p4.nameVi} ngồi cuối; ${p2.nameVi} ngồi ngay trước bạn mặc ${attrs[2].vi}.`;
       missionEn = `Pair & seat (1→4): ${p1.nameEn} wears ${attrs[0].en}, ${p3.nameEn} wears ${attrs[2].en}; the ${attrs[0].en} sits first; ${p4.nameEn} sits last; ${p2.nameEn} sits right before ${attrs[2].en}.`;
+    } else if (patternType === 4) {
+      missionVi = `Xếp chỗ ngược (1→4): ${p4.nameVi} ngồi cuối cùng; ${p3.nameVi} ngồi ngay trước ${p4.nameVi}; ${p1.nameVi} ngồi đầu tiên trước ${p2.nameVi}.`;
+      missionEn = `Reverse seats (1→4): ${p4.nameEn} sits last; ${p3.nameEn} sits right before ${p4.nameEn}; ${p1.nameEn} sits first before ${p2.nameEn}.`;
+    } else if (patternType === 5) {
+      missionVi = `Xếp hàng thi đấu (1→4): ${p1.nameVi} không ở vị trí 2, 3 hay 4; ${p2.nameVi} đứng ngay sau ${p1.nameVi}; ${p4.nameVi} đứng sau ${p3.nameVi}.`;
+      missionEn = `Race lineup (1→4): ${p1.nameEn} is not in spot 2, 3, or 4; ${p2.nameEn} is right after ${p1.nameEn}; ${p4.nameEn} is after ${p3.nameEn}.`;
+    } else if (patternType === 6) {
+      missionVi = `Ghép huy hiệu (1→4): ${p1.nameVi} đeo ${attrs[0].vi}, ${p2.nameVi} đeo ${attrs[1].vi}; bạn đeo ${attrs[0].vi} đứng đầu; ${p4.nameVi} đứng cuối; ${p3.nameVi} đứng giữa ${p2.nameVi} và ${p4.nameVi}.`;
+      missionEn = `Badge pairing (1→4): ${p1.nameEn} has ${attrs[0].en}, ${p2.nameEn} has ${attrs[1].en}; ${attrs[0].en} is first; ${p4.nameEn} is last; ${p3.nameEn} is between ${p2.nameEn} and ${p4.nameEn}.`;
+    } else {
+      missionVi = `Xếp bàn học (1→4): ${p1.nameVi} ngồi đầu bàn; ${p2.nameVi} ngồi cạnh ${p1.nameVi}; ${p3.nameVi} ngồi trước ${p4.nameVi}.`;
+      missionEn = `Desk order (1→4): ${p1.nameEn} sits first; ${p2.nameEn} sits next to ${p1.nameEn}; ${p3.nameEn} sits before ${p4.nameEn}.`;
     }
-
     const items = cast.map((c, idx) => ({
-      emoji: c.emoji,
-      nameVi: c.nameVi,
-      nameEn: c.nameEn,
-      value: idx + 1,
-      num: idx + 1,
-      display: c.emoji,
-      criterionValue: idx + 1,
-      theme: 'logic'
+      emoji: c.emoji, nameVi: c.nameVi, nameEn: c.nameEn,
+      value: idx + 1, num: idx + 1, display: c.emoji, criterionValue: idx + 1, theme: 'logic'
     }));
-
+    const skill = `constraint_p${patternType}`;
     return {
-      items: shuffle(items),
-      direction: 'asc',
-      theme: 'logic',
-      themeIcon: 'trophy',
-      criteriaVi: 'Thứ tự 1 → 4',
-      criteriaEn: 'Order 1 → 4',
-      missionVi,
-      missionEn,
-      type: 'logic_constraint',
-      skill: `constraint_p${patternType}`,
-      levelBand: patternType === 0 ? [1, 3] : (patternType === 1 ? [4, 6] : [7, 9]),
-      sig: `cn_${patternType}_${cast.map(c => c.nameEn).join('-')}`
+      items, direction: 'asc', theme: 'logic', themeIcon: 'trophy',
+      criteriaVi: 'Thứ tự 1 → 4', criteriaEn: 'Order 1 → 4',
+      missionVi, missionEn, type: 'logic_constraint', skill, skillId: skill, levelBand: band,
+      sig: `cn_p${patternType}_${cast.map(c => c.nameEn).join('-')}_${patternType === 3 || patternType === 6 ? attrs[0].en : 'base'}`
     };
   }
 
-  // ── BUILD ONE QUESTION ────────────────────────────────────────
-  function buildMath(grade, level = 1) {
+  function makeMathScenario(rng, grade, band, direction, opMode) {
     const diff = DIFF[grade] || DIFF.easy;
-    const direction = Math.random() < 0.5 ? 'asc' : 'desc';
     const [minC, maxC] = diff.count;
-    const count = level <= 3 ? minC : (level >= 7 ? maxC : rnd(minC, maxC));
+    const count = band[0] === 1 ? minC : (band[0] === 7 ? maxC : seededRnd(rng, minC, maxC));
     const items = [];
-    
     const usedVals = new Set();
-    while (items.length < count) {
-      let a, b, op, val, expr;
+    let guard = 0;
+    while (items.length < count && guard < 120) {
+      guard++;
+      let a, b, c, op, val, expr;
       if (grade === 'easy') {
-        op = Math.random() < 0.5 ? '+' : '-';
-        const cap = level <= 3 ? 15 : (level <= 6 ? 25 : 40);
-        if (op === '+') { a = rnd(1, cap); b = rnd(1, cap); val = a + b; }
-        else { a = rnd(8, cap); b = rnd(1, a); val = a - b; }
+        op = opMode === 'add' ? '+' : (opMode === 'sub' ? '-' : (rng() < 0.5 ? '+' : '-'));
+        const cap = band[0] === 1 ? 15 : (band[0] === 4 ? 25 : 45);
+        if (op === '+') { a = seededRnd(rng, 1, cap); b = seededRnd(rng, 1, cap); val = a + b; }
+        else { a = seededRnd(rng, 8, cap); b = seededRnd(rng, 1, a - 1); val = a - b; }
         expr = `${a} ${op} ${b}`;
       } else if (grade === 'medium') {
-        op = level <= 3 ? (Math.random() < 0.5 ? '+' : '-') : ['+', '-', '*'][rnd(0, 2)];
-        if (op === '+') { a = rnd(20, 100); b = rnd(10, 50); val = a + b; }
-        else if (op === '-') { a = rnd(50, 150); b = rnd(10, a); val = a - b; }
-        else { a = rnd(2, 10); b = rnd(2, 10); val = a * b; }
+        op = opMode === 'mul' ? '*' : (opMode === 'addsub' ? (rng() < 0.5 ? '+' : '-') : ['+', '-', '*'][seededRnd(rng, 0, 2)]);
+        if (op === '+') { a = seededRnd(rng, 20, 120); b = seededRnd(rng, 10, 60); val = a + b; }
+        else if (op === '-') { a = seededRnd(rng, 50, 160); b = seededRnd(rng, 10, a - 1); val = a - b; }
+        else { a = seededRnd(rng, 2, 11); b = seededRnd(rng, 2, 10); val = a * b; }
         expr = `${a} ${op === '*' ? '×' : op} ${b}`;
-      } else { 
-        op = ['+', '-', '*', '/'][rnd(0, 3)];
-        if (op === '+') { a = rnd(100, 500); b = rnd(50, 200); val = a + b; }
-        else if (op === '-') { a = rnd(200, 500); b = rnd(50, a); val = a - b; }
-        else if (op === '*') { a = rnd(5, 20); b = rnd(5, 15); val = a * b; }
-        else { b = rnd(2, 12); val = rnd(5, 20); a = b * val; }
+      } else if (grade === 'hard') {
+        op = opMode === 'div' ? '/' : ['+', '-', '*', '/'][seededRnd(rng, 0, 3)];
+        if (op === '+') { a = seededRnd(rng, 100, 450); b = seededRnd(rng, 40, 220); val = a + b; }
+        else if (op === '-') { a = seededRnd(rng, 200, 500); b = seededRnd(rng, 40, a - 1); val = a - b; }
+        else if (op === '*') { a = seededRnd(rng, 6, 22); b = seededRnd(rng, 4, 15); val = a * b; }
+        else { b = seededRnd(rng, 2, 12); val = seededRnd(rng, 6, 25); a = b * val; }
         expr = `${a} ${op === '*' ? '×' : (op === '/' ? '÷' : op)} ${b}`;
+      } else {
+        // olympic two-step expressions
+        const kind = seededRnd(rng, 0, 1);
+        a = seededRnd(rng, 3, 12); b = seededRnd(rng, 2, 10); c = seededRnd(rng, 1, 15);
+        if (kind === 0) { val = a * b + c; expr = `${a} × ${b} + ${c}`; }
+        else { val = a * b - Math.min(c, a * b - 1); expr = `${a} × ${b} − ${Math.min(c, a * b - 1)}`; }
       }
       if (!usedVals.has(val)) {
         usedVals.add(val);
-        items.push({
-          emoji: 'abacus',
-          nameVi: expr,
-          nameEn: expr,
-          value: val,
-          num: val,
-          display: expr,
-          criterionValue: val,
-          theme: 'math'
-        });
+        items.push({ emoji: 'abacus', nameVi: expr, nameEn: expr, value: val, num: val, display: expr, criterionValue: val, theme: 'math' });
       }
     }
-
     const dirVi = direction === 'asc' ? 'nhỏ đến lớn' : 'lớn đến nhỏ';
     const dirEn = direction === 'asc' ? 'smallest to largest' : 'largest to smallest';
-    
+    const skill = `math_${grade}_${opMode}`;
     return {
-      items: shuffle(items),
-      direction,
-      theme: 'math',
-      themeIcon: 'numbers',
-      criteriaVi: 'giá trị',
-      criteriaEn: 'value',
+      items, direction, theme: 'math', themeIcon: 'numbers',
+      criteriaVi: 'giá trị', criteriaEn: 'value',
       missionVi: `Sắp xếp các phép tính theo kết quả từ ${dirVi}!`,
       missionEn: `Sort the expressions by result from ${dirEn}!`,
-      type: 'math',
-      skill: `math_${grade}`,
-      levelBand: level <= 3 ? [1, 3] : (level <= 6 ? [4, 6] : [7, 9]),
-      sig: `math_${direction}_${items.map(it => it.num).sort((x,y)=>x-y).join(',')}`
+      type: 'math', skill, skillId: skill, levelBand: band,
+      sig: `math_${grade}_${opMode}_${direction}_${items.map(it => it.num).sort((x, y) => x - y).join(',')}`
     };
   }
 
-  function buildOne(grade, level = 1) {
-    if (grade === 'hard') {
-      return Math.random() < 0.75 ? buildTransitivePuzzle(level) : buildMath(grade, level);
-    }
-    if (grade === 'olympic') {
-      return Math.random() < 0.75 ? buildConstraintPuzzle(level) : buildTransitivePuzzle(Math.max(4, level));
-    }
-    if (Math.random() < 0.5) return buildMath(grade, level);
+  function makeThemedScenario(rng, grade, themeName, direction, band) {
     const diff = DIFF[grade] || DIFF.easy;
-    const themeName = diff.themes[rnd(0, diff.themes.length - 1)];
     const theme = THEMES[themeName];
-    const direction = Math.random() < 0.5 ? 'asc' : 'desc';
     const [minC, maxC] = diff.count;
-    const count = level <= 3 ? minC : (level >= 7 ? maxC : rnd(minC, maxC));
-
+    const count = Math.min(theme.items.length, band[0] === 1 ? minC : (band[0] === 7 ? maxC : seededRnd(rng, minC, maxC)));
     const criterionKey = diff.criterionKey(themeName);
-
-    // Pick items
-    const selected = shuffle([...theme.items]).slice(0, Math.min(count, theme.items.length));
-
-    // Build sort items with numeric value from the criterion
+    const selected = seededShuffle(rng, theme.items).slice(0, count);
     const items = selected.map(obj => ({
-      emoji: obj.emoji,
-      nameVi: obj.nameVi,
-      nameEn: obj.nameEn,
+      emoji: obj.emoji, nameVi: obj.nameVi, nameEn: obj.nameEn,
       value: obj[criterionKey] ?? obj.size ?? obj.stage ?? 1,
       num: obj[criterionKey] ?? obj.size ?? obj.stage ?? 1,
-      display: obj.emoji,
-      criterionValue: obj[criterionKey] ?? 1,
-      theme: themeName
+      display: obj.emoji, criterionValue: obj[criterionKey] ?? 1, theme: themeName
     }));
-
     const dirVi = direction === 'asc' ? 'nhỏ đến lớn' : 'lớn đến nhỏ';
     const dirEn = direction === 'asc' ? 'smallest to largest' : 'largest to smallest';
-
+    const skill = `themed_${themeName}`;
     return {
-      items: shuffle(items),
-      direction,
-      theme: themeName,
-      themeIcon: theme.icon,
-      criteriaVi: theme.criteriaVi,
-      criteriaEn: theme.criteriaEn,
+      items, direction, theme: themeName, themeIcon: theme.icon,
+      criteriaVi: theme.criteriaVi, criteriaEn: theme.criteriaEn,
       missionVi: theme.missionVi.replace('{dir}', dirVi),
       missionEn: theme.missionEn.replace('{dir}', dirEn),
-      type: 'themed',
-      skill: `themed_${themeName}`,
-      levelBand: level <= 3 ? [1, 3] : (level <= 6 ? [4, 6] : [7, 9]),
-      sig: `th_${themeName}_${direction}_${items.map(it => it.num).sort((x,y)=>x-y).join(',')}`
+      type: 'themed', skill, skillId: skill, levelBand: band,
+      sig: `th_${grade}_${themeName}_${direction}_${items.map(it => it.num).sort((x, y) => x - y).join(',')}`
     };
   }
+
+  function buildTierBank(grade) {
+    const seeds = { easy: 202601, medium: 202602, hard: 202603, olympic: 202604 };
+    const rng = createRng(seeds[grade] || 202601);
+    const bank = [];
+    const seen = new Set();
+    const bands = [[1, 3], [4, 6], [7, 9]];
+    const pushUnique = (q) => {
+      if (!q || !q.items || q.items.length < 3 || seen.has(q.sig)) return false;
+      seen.add(q.sig);
+      q.id = `q2_${grade}_${bank.length + 1}`;
+      bank.push(q);
+      return true;
+    };
+
+    if (grade === 'easy') {
+      const themes = DIFF.easy.themes;
+      let tries = 0;
+      while (bank.filter(q => q.type === 'themed').length < 160 && tries < 2500) {
+        tries++;
+        const band = bands[tries % 3];
+        pushUnique(makeThemedScenario(rng, 'easy', themes[tries % themes.length], tries % 2 === 0 ? 'asc' : 'desc', band));
+      }
+      const ops = ['add', 'sub', 'mix'];
+      tries = 0;
+      while (bank.length < 300 && tries < 2500) {
+        tries++;
+        const band = bands[tries % 3];
+        pushUnique(makeMathScenario(rng, 'easy', band, tries % 2 === 0 ? 'asc' : 'desc', ops[tries % ops.length]));
+      }
+    } else if (grade === 'medium') {
+      const themes = DIFF.medium.themes;
+      let tries = 0;
+      while (bank.filter(q => q.type === 'themed').length < 150 && tries < 2500) {
+        tries++;
+        const band = bands[tries % 3];
+        pushUnique(makeThemedScenario(rng, 'medium', themes[tries % themes.length], tries % 2 === 0 ? 'asc' : 'desc', band));
+      }
+      const ops = ['addsub', 'mul', 'mix'];
+      tries = 0;
+      while (bank.length < 300 && tries < 2500) {
+        tries++;
+        const band = bands[tries % 3];
+        pushUnique(makeMathScenario(rng, 'medium', band, tries % 2 === 0 ? 'asc' : 'desc', ops[tries % ops.length]));
+      }
+    } else if (grade === 'hard') {
+      let tries = 0;
+      while (bank.filter(q => q.type === 'logic_transitive').length < 160 && tries < 3000) {
+        tries++;
+        const band = bands[tries % 3];
+        const count = band[0] === 1 ? 3 : 4;
+        const axis = TRANSITIVE_AXES[tries % TRANSITIVE_AXES.length];
+        const mixed = tries % 3 === 0;
+        pushUnique(makeTransitiveScenario(rng, count, axis, tries % 2 === 0 ? 'asc' : 'desc', mixed, band));
+      }
+      const themes = DIFF.hard.themes;
+      tries = 0;
+      while (bank.filter(q => q.type === 'themed').length < 60 && tries < 2000) {
+        tries++;
+        const band = bands[tries % 3];
+        pushUnique(makeThemedScenario(rng, 'hard', themes[tries % themes.length], tries % 2 === 0 ? 'asc' : 'desc', band));
+      }
+      const ops = ['div', '4ops'];
+      tries = 0;
+      while (bank.length < 300 && tries < 2500) {
+        tries++;
+        const band = bands[tries % 3];
+        pushUnique(makeMathScenario(rng, 'hard', band, tries % 2 === 0 ? 'asc' : 'desc', ops[tries % ops.length]));
+      }
+    } else {
+      let tries = 0;
+      while (bank.filter(q => q.type === 'logic_constraint').length < 180 && tries < 4000) {
+        tries++;
+        const pType = tries % 8;
+        const band = pType <= 1 ? [1, 3] : (pType <= 4 ? [4, 6] : [7, 9]);
+        pushUnique(makeConstraintScenario(rng, pType, band));
+      }
+      tries = 0;
+      while (bank.filter(q => q.type === 'logic_transitive').length < 60 && tries < 2000) {
+        tries++;
+        const band = bands[tries % 3];
+        const axis = TRANSITIVE_AXES[tries % TRANSITIVE_AXES.length];
+        pushUnique(makeTransitiveScenario(rng, 4, axis, tries % 2 === 0 ? 'asc' : 'desc', true, band));
+      }
+      tries = 0;
+      while (bank.length < 300 && tries < 2500) {
+        tries++;
+        const band = bands[tries % 3];
+        pushUnique(makeMathScenario(rng, 'olympic', band, tries % 2 === 0 ? 'asc' : 'desc', 'twostep'));
+      }
+    }
+    return bank;
+  }
+
+  const BANK = {
+    easy: buildTierBank('easy'),
+    medium: buildTierBank('medium'),
+    hard: buildTierBank('hard'),
+    olympic: buildTierBank('olympic')
+  };
 
   // ── PUBLIC API ────────────────────────────────────────────────
   function getRandom(grade, count, level = 1) {
-    const g = grade === 'olympic' ? 'olympic' : grade;
-    const pool = [];
-    const seen = new Set();
-    let guard = 0;
-    while (pool.length < count && guard < count * 8) {
-      guard++;
-      const lv = level === 10 ? rnd(1, 9) : level;
-      const q = buildOne(g, lv);
-      if (!seen.has(q.sig)) {
-        seen.add(q.sig);
-        pool.push(q);
-      }
+    const g = grade === 'olympic' ? 'olympic' : (BANK[grade] ? grade : 'easy');
+    const rawPool = BANK[g];
+    let pool = rawPool;
+    if (level >= 1 && level <= 9) {
+      const bandPool = rawPool.filter(q => q.levelBand && level >= q.levelBand[0] && level <= q.levelBand[1]);
+      if (bandPool.length >= Math.min(count, 10)) pool = bandPool;
     }
-    return pool;
+    return shuffle(pool).slice(0, Math.min(count, pool.length)).map(q => ({
+      ...q,
+      items: shuffle(q.items)
+    }));
   }
 
-  function getAll() {
-    return { total: '∞ (procedural)' };
+  function getAll(grade) {
+    if (grade && BANK[grade]) return BANK[grade];
+    return {
+      easy: BANK.easy,
+      medium: BANK.medium,
+      hard: BANK.hard,
+      olympic: BANK.olympic,
+      total: BANK.easy.length + BANK.medium.length + BANK.hard.length + BANK.olympic.length
+    };
   }
 
-  return { getRandom, getAll };
+  function getStats() {
+    const stats = { total: 0, tiers: {} };
+    Object.keys(BANK).forEach(t => {
+      const skills = new Set(BANK[t].map(q => q.skillId));
+      stats.tiers[t] = { count: BANK[t].length, distinctSkills: skills.size };
+      stats.total += BANK[t].length;
+    });
+    return stats;
+  }
+
+  return { getRandom, getAll, getStats };
 })();
 
-console.log('[SortQuestions] Themed sort loaded ✓');
+console.log('[SortQuestions] Themed sort loaded ✓', SortQuestions.getStats().total, 'scenarios');

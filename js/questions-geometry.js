@@ -8,11 +8,20 @@
 // ============================================================
 
 window.GeoQuestions = (() => {
-  function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  // Fixed seed keeps generated geometry configurations and audit counts stable.
+  let bankSeed = 0x54414B51;
+  function bankRandom() {
+    bankSeed = (bankSeed + 0x6D2B79F5) >>> 0;
+    let t = bankSeed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function rnd(min, max) { return Math.floor(bankRandom() * (max - min + 1)) + min; }
   function rndDec(min, max, dec = 1) {
     if (max <= min) return min;
     const factor = Math.pow(10, dec);
-    return Math.round((Math.random() * (max - min) + min) * factor) / factor;
+    return Math.round((bankRandom() * (max - min) + min) * factor) / factor;
   }
 
   // Số hình vuông trong lưới n×n (tính đúng: 1²+2²+...+n²)
@@ -92,22 +101,21 @@ window.GeoQuestions = (() => {
       });
     }
 
-    // 5. Đếm hình vuông lưới nhỏ (2×2, 3×3)
-    for (let gSize = 2; gSize <= 3; gSize++) {
+    // 5. Đếm hình vuông lưới nhỏ (2×2); 3×3 is assigned to medium.
+    for (let gSize = 2; gSize <= 2; gSize++) {
       const ans = countSquaresInGrid(gSize);
-      for (let j = 0; j < 5; j++) {
-        const wrong = [ans - 1, ans + 1, ans + 2].filter(v => v > 0 && v !== ans);
-        const choices = [ans, ...wrong.slice(0, 3)].sort(() => Math.random() - 0.5);
-        q.push({
-          shape: 'count_squares', metaShape: 'rect', gridSize: gSize,
-          questionType: 'multiple_choice', answer: ans,
-          skill: 'count_squares', levelBand: gSize === 2 ? [1, 3] : [7, 9],
-          choices,
-          formulaEn: `Step 1: Count small 1×1 squares. Step 2: Count larger combined 2×2, 3×3... squares up to ${gSize}×${gSize}.`,
-          formulaVi: `Bước 1: Đếm các ô vuông nhỏ 1×1. Bước 2: Đếm thêm các hình vuông ghép 2×2, 3×3... đến ${gSize}×${gSize}.`,
-          formulaExpr: `1²+2²+...+${gSize}² = ${ans}`, unit: 'hình', inputs: []
-        });
-      }
+      const wrong = [ans - 1, ans + 1, ans + 2].filter(v => v > 0 && v !== ans);
+      const choices = [ans, ...wrong.slice(0, 3)].sort(() => Math.random() - 0.5);
+      q.push({
+        shape: 'count_squares', metaShape: 'rect', gridSize: gSize,
+        questionType: 'multiple_choice', answer: ans,
+        skill: 'count_squares', levelBand: gSize === 2 ? [1, 3] : [7, 9],
+        choices,
+        formulaEn: `Step 1: Count small 1×1 squares. Step 2: Count larger combined 2×2, 3×3... squares up to ${gSize}×${gSize}.`,
+        formulaVi: `Bước 1: Đếm các ô vuông nhỏ 1×1. Bước 2: Đếm thêm các hình vuông ghép 2×2, 3×3... đến ${gSize}×${gSize}.`,
+        formulaExpr: `1²+2²+...+${gSize}² = ${ans}`,
+        unit: 'hình vuông', unitVi: 'hình vuông', unitEn: 'squares', inputs: []
+      });
     }
 
     return q;
@@ -135,9 +143,10 @@ window.GeoQuestions = (() => {
       });
     }
 
-    // 2. Hình tròn – Diện tích (Mở rộng lớp 5-6+ -> isExtended)
-    for (let i = 0; i < 20; i++) {
-      const r = rnd(3, 15);
+    // 2. Hình tròn – Diện tích (Mở rộng lớp 5-6+ -> isExtended).
+    // Keep a deterministic, non-duplicated candidate set outside the playable pool.
+    const extendedCircleRadii = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+    extendedCircleRadii.forEach(r => {
       const a = parseFloat((3.14 * r * r).toFixed(2));
       q.push({
         shape: 'circle', metaShape: 'circle', r,
@@ -148,11 +157,10 @@ window.GeoQuestions = (() => {
         formulaExpr: `= 3.14 × ${r}² = ${a}`, unit: 'cm²',
         inputs: [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }]
       });
-    }
+    });
 
-    // 3. Hình tròn – Chu vi (Mở rộng -> isExtended)
-    for (let i = 0; i < 20; i++) {
-      const r = rnd(3, 15);
+    // 3. Hình tròn – Chu vi (Mở rộng -> isExtended), using the same unique radii.
+    extendedCircleRadii.forEach(r => {
       const p = parseFloat((2 * 3.14 * r).toFixed(2));
       q.push({
         shape: 'circle', metaShape: 'circle', r,
@@ -163,7 +171,7 @@ window.GeoQuestions = (() => {
         formulaExpr: `= 2 × 3.14 × ${r} = ${p}`, unit: 'cm',
         inputs: [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }]
       });
-    }
+    });
 
     // 4. Tổng 3 góc tam giác = 180°
     for (let i = 0; i < 20; i++) {
@@ -205,21 +213,20 @@ window.GeoQuestions = (() => {
       }
     });
 
-    // 6. Đếm hình vuông lưới (3×3, 4×4)
-    for (let gSize = 3; gSize <= 4; gSize++) {
+    // 6. Đếm hình vuông lưới 3×3; 2×2 is easy and 4×4+ is hard.
+    for (let gSize = 3; gSize <= 3; gSize++) {
       const ans = countSquaresInGrid(gSize);
-      for (let j = 0; j < 5; j++) {
-        const choices = [ans - 3, ans - 1, ans, ans + 2].sort(() => Math.random() - 0.5);
-        q.push({
-          shape: 'count_squares', metaShape: 'rect', gridSize: gSize,
-          questionType: 'multiple_choice', answer: ans,
-          skill: 'count_squares', levelBand: [7, 9],
-          choices,
-          formulaEn: `Step 1: Count 1×1 squares (${gSize}×${gSize}). Step 2: Add larger squares: 1² + 2² + ... + ${gSize}².`,
-          formulaVi: `Bước 1: Đếm hình vuông 1×1 (${gSize}×${gSize}). Bước 2: Cộng thêm các hình ghép theo công thức 1² + 2² + ... + ${gSize}².`,
-          formulaExpr: `= ${ans}`, unit: 'hình', inputs: []
-        });
-      }
+      const choices = [ans - 3, ans - 1, ans, ans + 2].sort(() => Math.random() - 0.5);
+      q.push({
+        shape: 'count_squares', metaShape: 'rect', gridSize: gSize,
+        questionType: 'multiple_choice', answer: ans,
+        skill: 'count_squares', levelBand: [7, 9],
+        choices,
+        formulaEn: `Step 1: Count 1×1 squares (${gSize}×${gSize}). Step 2: Add larger squares: 1² + 2² + ... + ${gSize}².`,
+        formulaVi: `Bước 1: Đếm hình vuông 1×1 (${gSize}×${gSize}). Bước 2: Cộng thêm các hình ghép theo công thức 1² + 2² + ... + ${gSize}².`,
+        formulaExpr: `= ${ans}`,
+        unit: 'hình vuông', unitVi: 'hình vuông', unitEn: 'squares', inputs: []
+      });
     }
 
     return q;
@@ -269,7 +276,7 @@ window.GeoQuestions = (() => {
       q.push({
         shape: 'circle', metaShape: 'circle', r,
         questionType: 'area', answer: a,
-        skill: 'circle_area_dec', levelBand: [7, 9], isExtended: true,
+        skill: 'circle_area_dec', levelBand: [7, 9],
         formulaEn: `S = π × r²  |  r = ${r} cm, π ≈ 3.14`,
         formulaVi: `S = π × r²  |  r = ${r} cm, π ≈ 3,14`,
         formulaExpr: `= 3.14 × ${r}² = ${a}`, unit: 'cm²',
@@ -404,56 +411,52 @@ window.GeoQuestions = (() => {
     // 9. Đếm hình vuông lưới 4×4, 5×5
     for (let gSize = 4; gSize <= 5; gSize++) {
       const ans = countSquaresInGrid(gSize);
-      for (let j = 0; j < 5; j++) {
-        const choices = [ans - 5, ans - 2, ans, ans + 3].sort(() => Math.random() - 0.5);
-        q.push({
-          shape: 'count_squares', metaShape: 'rect', gridSize: gSize,
-          questionType: 'multiple_choice', answer: ans,
-          skill: 'count_squares', levelBand: [7, 9],
-          choices,
-          formulaEn: `Step 1: Count squares of each size from 1×1 to ${gSize}×${gSize}. Step 2: Sum 1² + 2² + ... + ${gSize}².`,
-          formulaVi: `Bước 1: Chia theo kích thước từ 1×1 đến ${gSize}×${gSize}. Bước 2: Tính tổng 1² + 2² + ... + ${gSize}².`,
-          formulaExpr: `= ${ans}`, unit: 'hình', inputs: []
-        });
-      }
+      const choices = [ans - 5, ans - 2, ans, ans + 3].sort(() => Math.random() - 0.5);
+      q.push({
+        shape: 'count_squares', metaShape: 'rect', gridSize: gSize,
+        questionType: 'multiple_choice', answer: ans,
+        skill: 'count_squares', levelBand: [7, 9],
+        choices,
+        formulaEn: `Step 1: Count squares of each size from 1×1 to ${gSize}×${gSize}. Step 2: Sum 1² + 2² + ... + ${gSize}².`,
+        formulaVi: `Bước 1: Chia theo kích thước từ 1×1 đến ${gSize}×${gSize}. Bước 2: Tính tổng 1² + 2² + ... + ${gSize}².`,
+        formulaExpr: `= ${ans}`,
+        unit: 'hình vuông', unitVi: 'hình vuông', unitEn: 'squares', inputs: []
+      });
     }
 
-    // 10. Đếm tam giác – ngôi sao 5 cánh (10 tam giác) hoặc ngôi sao 6 cánh (12 tam giác)
-    for (let j = 0; j < 5; j++) {
-      q.push({
-        shape: 'count_triangles', metaShape: 'tri', type: 'star',
-        questionType: 'multiple_choice', answer: 10,
-        skill: 'count_triangles', levelBand: [7, 9],
-        choices: [8, 9, 10, 12].sort(() => Math.random() - 0.5),
-        formulaEn: 'Step 1: Count the 5 outer pointed triangles. Step 2: Count the larger triangles formed across two star points.',
-        formulaVi: 'Bước 1: Đếm 5 tam giác nhọn ở 5 cánh. Bước 2: Đếm thêm các tam giác lớn tạo bởi 2 cánh đối diện.',
-        formulaExpr: '5 + 5 = 10', unit: 'hình', inputs: []
-      });
-    }
-    for (let j = 0; j < 5; j++) {
-      q.push({
-        shape: 'count_triangles', metaShape: 'tri', type: 'star6',
-        questionType: 'multiple_choice', answer: 8,
-        skill: 'count_triangles', levelBand: [7, 9],
-        choices: [6, 8, 10, 12].sort(() => Math.random() - 0.5),
-        formulaEn: 'Step 1: Count the 6 small outer corner triangles. Step 2: Count the 2 large overlapping equilateral triangles (6 + 2 = 8).',
-        formulaVi: 'Bước 1: Đếm 6 tam giác nhỏ ở 6 cánh ngoài. Bước 2: Đếm 2 tam giác đều lớn chồng lên nhau (6 + 2 = 8).',
-        formulaExpr: '6 + 2 = 8', unit: 'hình', inputs: []
-      });
-    }
+    // 10. Đếm tam giác – ngôi sao 5 cánh (10 tam giác) hoặc ngôi sao 6 cánh (8 tam giác)
+    q.push({
+      shape: 'count_triangles', metaShape: 'tri', type: 'star',
+      questionType: 'multiple_choice', answer: 10,
+      skill: 'count_triangles', levelBand: [7, 9],
+      choices: [8, 9, 10, 12].sort(() => Math.random() - 0.5),
+      formulaEn: 'Step 1: Count the 5 outer pointed triangles. Step 2: Count the larger triangles formed across two star points.',
+      formulaVi: 'Bước 1: Đếm 5 tam giác nhọn ở 5 cánh. Bước 2: Đếm thêm các tam giác lớn tạo bởi 2 cánh đối diện.',
+      formulaExpr: '5 + 5 = 10',
+      unit: 'tam giác', unitVi: 'tam giác', unitEn: 'triangles', inputs: []
+    });
+    q.push({
+      shape: 'count_triangles', metaShape: 'tri', type: 'star6',
+      questionType: 'multiple_choice', answer: 8,
+      skill: 'count_triangles', levelBand: [7, 9],
+      choices: [6, 8, 10, 12].sort(() => Math.random() - 0.5),
+      formulaEn: 'Step 1: Count the 6 small outer corner triangles. Step 2: Count the 2 large overlapping equilateral triangles (6 + 2 = 8).',
+      formulaVi: 'Bước 1: Đếm 6 tam giác nhỏ ở 6 cánh ngoài. Bước 2: Đếm 2 tam giác đều lớn chồng lên nhau (6 + 2 = 8).',
+      formulaExpr: '6 + 2 = 8',
+      unit: 'tam giác', unitVi: 'tam giác', unitEn: 'triangles', inputs: []
+    });
 
     // 11. Đếm tam giác trong hình vuông có 2 đường chéo (8 tam giác)
-    for (let j = 0; j < 8; j++) {
-      q.push({
-        shape: 'count_triangles', metaShape: 'tri', type: 'square_diag',
-        questionType: 'multiple_choice', answer: 8,
-        skill: 'count_triangles', levelBand: [4, 6],
-        choices: [4, 6, 8, 10].sort(() => Math.random() - 0.5),
-        formulaEn: 'Step 1: Count the 4 small single triangles. Step 2: Pair two adjacent small triangles to count the larger ones.',
-        formulaVi: 'Bước 1: Đếm 4 tam giác nhỏ đơn lẻ. Bước 2: Ghép 2 tam giác nhỏ liền kề để đếm thêm các tam giác lớn.',
-        formulaExpr: '4 + 4 = 8', unit: 'hình', inputs: []
-      });
-    }
+    q.push({
+      shape: 'count_triangles', metaShape: 'tri', type: 'square_diag',
+      questionType: 'multiple_choice', answer: 8,
+      skill: 'count_triangles', levelBand: [4, 6],
+      choices: [4, 6, 8, 10].sort(() => Math.random() - 0.5),
+      formulaEn: 'Step 1: Count the 4 small single triangles. Step 2: Pair two adjacent small triangles to count the larger ones.',
+      formulaVi: 'Bước 1: Đếm 4 tam giác nhỏ đơn lẻ. Bước 2: Ghép 2 tam giác nhỏ liền kề để đếm thêm các tam giác lớn.',
+      formulaExpr: '4 + 4 = 8',
+      unit: 'tam giác', unitVi: 'tam giác', unitEn: 'triangles', inputs: []
+    });
 
     // 12. Khoảng trống góc giữa hình vuông và hình tròn nội tiếp (Mở rộng -> isExtended)
     for (let i = 0; i < 15; i++) {
@@ -465,7 +468,7 @@ window.GeoQuestions = (() => {
       q.push({
         shape: 'square_corner_gaps', metaShape: 'rect', s,
         questionType: 'composite_area_olympiad', answer: ans,
-        skill: 'circle_in_square', levelBand: [7, 9], isExtended: true,
+        skill: 'circle_in_square', levelBand: [7, 9],
         formulaEn: 'S_shaded = s² − π·r²  (r = s/2)', formulaVi: 'S_tô đậm = Cạnh² − π·r²  (r = cạnh/2)',
         formulaExpr: `= ${sArea} − ${cArea} = ${ans}`, unit: 'cm²',
         inputs: []
@@ -519,7 +522,7 @@ window.GeoQuestions = (() => {
         choices: Array.from(cSet).sort(() => Math.random() - 0.5),
         formulaEn: 'Count cubes column by column (back to front, bottom to top) so hidden cubes under taller stacks are included.',
         formulaVi: 'Đếm từng cột từ sau ra trước, cộng số khối ở mỗi tầng để không bỏ sót khối bị che khuất.',
-        formulaExpr: `= ${totalCubes}`, unit: 'khối', inputs: []
+        formulaExpr: `= ${totalCubes}`, unit: 'khối lập phương', unitVi: 'khối lập phương', unitEn: 'cubes', inputs: []
       });
     });
 
@@ -636,7 +639,7 @@ window.GeoQuestions = (() => {
         choices: Array.from(cSet).sort(() => Math.random() - 0.5),
         formulaEn: 'Count cubes column by column (back to front, bottom to top) so hidden cubes under taller stacks are included.',
         formulaVi: 'Đếm từng cột từ sau ra trước, cộng số khối ở mỗi tầng để không bỏ sót khối bị che khuất.',
-        formulaExpr: `= ${totalCubes}`, unit: 'khối', inputs: []
+        formulaExpr: `= ${totalCubes}`, unit: 'khối lập phương', unitVi: 'khối lập phương', unitEn: 'cubes', inputs: []
       });
     });
 
@@ -650,7 +653,7 @@ window.GeoQuestions = (() => {
       q.push({
         shape: 'composite_annulus', metaShape: 'circle', r1, r2,
         questionType: 'composite_area', answer: ans,
-        skill: 'annulus', levelBand: [7, 9], isExtended: true,
+        skill: 'annulus', levelBand: [7, 9],
         formulaEn: `S_ring = π·R² − π·r²  |  R = ${r1} cm, r = ${r2} cm`,
         formulaVi: `S_vành khăn = π·R² − π·r²  |  R = ${r1} cm, r = ${r2} cm`,
         formulaExpr: `= ${a1} − ${a2} = ${ans}`, unit: 'cm²',
@@ -668,7 +671,7 @@ window.GeoQuestions = (() => {
       q.push({
         shape: 'composite_circle_square', metaShape: 'circle', r,
         questionType: 'composite_area', answer: ans,
-        skill: 'circle_in_square', levelBand: [7, 9], isExtended: true,
+        skill: 'circle_in_square', levelBand: [7, 9],
         formulaEn: 'S_shaded = side² − π·r²  (side = 2r)', formulaVi: 'S_tô đậm = Cạnh² − π·r²  (cạnh = 2r)',
         formulaExpr: `= ${sArea} − ${cArea} = ${ans}`, unit: 'cm²',
         inputs: [{ id: 'g-r', labelKey: 'radius', value: r }]
@@ -692,8 +695,8 @@ window.GeoQuestions = (() => {
       });
     }
 
-    // 4. Bài toán ngược tròn (isExtended)
-    const radii = [3, 4, 5, 6, 7, 8, 10];
+    // 4. Bài toán ngược tròn (audited for Grade 5-6 Olympic)
+    const radii = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
     for (let i = 0; i < 15; i++) {
       const r = radii[i % radii.length];
       const area = parseFloat((3.14 * r * r).toFixed(2));
@@ -702,7 +705,7 @@ window.GeoQuestions = (() => {
       q.push({
         shape: 'circle', metaShape: 'circle', r,
         questionType: 'multiple_choice', answer: r,
-        skill: 'circle_inverse', levelBand: [7, 9], isExtended: true,
+        skill: 'circle_inverse', levelBand: [7, 9],
         choices: [r, w1, w2, w3].sort(() => Math.random() - 0.5),
         formulaEn: `S = ${area} cm² → r = √(S ÷ π)`, formulaVi: `S = ${area} cm² → r = √(S ÷ π)`,
         formulaExpr: `= √(${area} ÷ 3.14) ≈ ${r}`, unit: 'cm', inputs: []
@@ -776,10 +779,284 @@ window.GeoQuestions = (() => {
     return q;
   }
 
-  const easy    = buildEasy();
-  const medium  = buildMedium();
-  const hard    = buildHard();
-  const olympic = buildOlympic();
+  function geoSig(item) {
+    return [
+      item.shape, item.questionType, item.w, item.h, item.b, item.r, item.r1, item.r2,
+      item.s, item.w1, item.h1, item.w2, item.h2, item.a1, item.a2, item.a, item.c,
+      item.symType, item.gridSize, item.type, item.isSquare ? 1 : 0, item.answer
+    ].map(v => v === undefined ? '' : String(v)).join('|');
+  }
+
+  function pushUniqueGeo(arr, seen, item) {
+    const sig = geoSig(item);
+    if (seen.has(sig)) return false;
+    seen.add(sig);
+    arr.push(item);
+    return true;
+  }
+
+  function expandAndFinalizeGeo(rawArr, tier) {
+    const seen = new Set();
+    const out = [];
+    rawArr.forEach(item => {
+      if (item.isExtended) { out.push(item); return; }
+      pushUniqueGeo(out, seen, item);
+    });
+    const playableCount = () => out.filter(x => !x.isExtended).length;
+
+    if (tier === 'easy') {
+      // Unique rectangles (area & perimeter)
+      for (let w = 3; w <= 26 && playableCount() < 185; w++) {
+        for (let h = 2; h < w && playableCount() < 185; h++) {
+          pushUniqueGeo(out, seen, {
+            shape: 'rect', metaShape: 'rect', w, h, questionType: 'area', answer: w * h,
+            skill: 'rect_area', levelBand: [1, 3],
+            formulaEn: `S = length × width  |  ${w} × ${h}`, formulaVi: `S = dài × rộng  |  ${w} × ${h}`,
+            formulaExpr: `= ${w} × ${h} = ${w * h}`, unit: 'cm²',
+            inputs: [{ id: 'g-w', labelKey: 'length', value: w }, { id: 'g-h', labelKey: 'width', value: h }]
+          });
+        }
+      }
+      for (let w = 4; w <= 26 && playableCount() < 245; w++) {
+        for (let h = 2; h < w && playableCount() < 245; h++) {
+          const p = 2 * (w + h);
+          pushUniqueGeo(out, seen, {
+            shape: 'rect', metaShape: 'rect', w, h, questionType: 'perimeter', answer: p,
+            skill: 'rect_perimeter', levelBand: [4, 6],
+            formulaEn: `P = (length + width) × 2  |  (${w} + ${h}) × 2`, formulaVi: `P = (dài + rộng) × 2  |  (${w} + ${h}) × 2`,
+            formulaExpr: `= (${w} + ${h}) × 2 = ${p}`, unit: 'cm',
+            inputs: [{ id: 'g-w', labelKey: 'length', value: w }, { id: 'g-h', labelKey: 'width', value: h }]
+          });
+        }
+      }
+      for (let s = 2; s <= 30 && playableCount() < 275; s++) {
+        pushUniqueGeo(out, seen, {
+          shape: 'rect', metaShape: 'rect', w: s, h: s, isSquare: true, questionType: 'area', answer: s * s,
+          skill: 'square_area', levelBand: [1, 3],
+          formulaEn: `S = side × side  |  ${s} × ${s}`, formulaVi: `S = cạnh × cạnh  |  ${s} × ${s}`,
+          formulaExpr: `= ${s} × ${s} = ${s * s}`, unit: 'cm²',
+          inputs: [{ id: 'g-s', labelKey: 'side', value: s }]
+        });
+        if (playableCount() < 285) {
+          pushUniqueGeo(out, seen, {
+            shape: 'rect', metaShape: 'rect', w: s, h: s, isSquare: true, questionType: 'perimeter', answer: 4 * s,
+            skill: 'square_perimeter', levelBand: [4, 6],
+            formulaEn: `P = side × 4  |  ${s} × 4`, formulaVi: `P = cạnh × 4  |  ${s} × 4`,
+            formulaExpr: `= ${s} × 4 = ${4 * s}`, unit: 'cm',
+            inputs: [{ id: 'g-s', labelKey: 'side', value: s }]
+          });
+        }
+      }
+      for (let b = 4; b <= 20 && playableCount() < 310; b += 2) {
+        for (let h = 3; h <= 15 && playableCount() < 310; h++) {
+          const area = (b * h) / 2;
+          pushUniqueGeo(out, seen, {
+            shape: 'tri', metaShape: 'tri', b, h, questionType: 'area', answer: area,
+            skill: 'tri_area', levelBand: [7, 9],
+            formulaEn: `S = (base × height) ÷ 2  |  (${b} × ${h}) ÷ 2`, formulaVi: `S = (đáy × cao) ÷ 2  |  (${b} × ${h}) ÷ 2`,
+            formulaExpr: `= (${b} × ${h}) ÷ 2 = ${area}`, unit: 'cm²',
+            inputs: [{ id: 'g-b', labelKey: 'base', value: b }, { id: 'g-h', labelKey: 'height', value: h }]
+          });
+        }
+      }
+    } else if (tier === 'medium') {
+      for (let w = 10; w <= 36 && playableCount() < 155; w++) {
+        for (let h = 4; h < w && playableCount() < 155; h += 2) {
+          pushUniqueGeo(out, seen, {
+            shape: 'rect', metaShape: 'rect', w, h, questionType: 'area', answer: w * h,
+            skill: 'rect_area', levelBand: [1, 3],
+            formulaEn: `S = length × width  |  ${w} × ${h}`, formulaVi: `S = dài × rộng  |  ${w} × ${h}`,
+            formulaExpr: `= ${w} × ${h} = ${w * h}`, unit: 'cm²',
+            inputs: [{ id: 'g-w', labelKey: 'length', value: w }, { id: 'g-h', labelKey: 'width', value: h }]
+          });
+        }
+      }
+      for (let w = 12; w <= 38 && playableCount() < 215; w++) {
+        for (let h = 5; h < w && playableCount() < 215; h += 2) {
+          const p = 2 * (w + h);
+          pushUniqueGeo(out, seen, {
+            shape: 'rect', metaShape: 'rect', w, h, questionType: 'perimeter', answer: p,
+            skill: 'rect_perimeter', levelBand: [1, 3],
+            formulaEn: `P = (length + width) × 2  |  (${w} + ${h}) × 2`, formulaVi: `P = (dài + rộng) × 2  |  (${w} + ${h}) × 2`,
+            formulaExpr: `= (${w} + ${h}) × 2 = ${p}`, unit: 'cm',
+            inputs: [{ id: 'g-w', labelKey: 'length', value: w }, { id: 'g-h', labelKey: 'width', value: h }]
+          });
+        }
+      }
+      for (let b = 6; b <= 28 && playableCount() < 265; b += 2) {
+        for (let h = 4; h <= 20 && playableCount() < 265; h++) {
+          const area = (b * h) / 2;
+          pushUniqueGeo(out, seen, {
+            shape: 'tri', metaShape: 'tri', b, h, questionType: 'area', answer: area,
+            skill: 'tri_area', levelBand: [4, 6],
+            formulaEn: `S = (base × height) ÷ 2  |  (${b} × ${h}) ÷ 2`, formulaVi: `S = (đáy × cao) ÷ 2  |  (${b} × ${h}) ÷ 2`,
+            formulaExpr: `= (${b} × ${h}) ÷ 2 = ${area}`, unit: 'cm²',
+            inputs: [{ id: 'g-b', labelKey: 'base', value: b }, { id: 'g-h', labelKey: 'height', value: h }]
+          });
+        }
+      }
+      for (let a1 = 25; a1 <= 95 && playableCount() < 295; a1 += 5) {
+        for (let a2 = 20; a2 <= 115 && playableCount() < 295; a2 += 5) {
+          const a3 = 180 - a1 - a2;
+          if (a3 >= 15) {
+            pushUniqueGeo(out, seen, {
+              shape: 'angle', metaShape: 'tri', a1, a2, questionType: 'angle', answer: a3,
+              skill: 'triangle_angles', levelBand: [4, 6],
+              formulaEn: `∠C = 180° − (${a1}° + ${a2}°) = ${a3}°`, formulaVi: `Góc C = 180° − (${a1}° + ${a2}°) = ${a3}°`,
+              formulaExpr: `= 180 − ${a1 + a2} = ${a3}`, unit: '°',
+              inputs: [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }]
+            });
+          }
+        }
+      }
+      for (let w = 6; w <= 22 && playableCount() < 315; w++) {
+        for (let h = 3; h < w && playableCount() < 315; h++) {
+          const area = w * h;
+          pushUniqueGeo(out, seen, {
+            shape: 'rect', metaShape: 'rect', w, h, area, questionType: 'missing_side_area', answer: h,
+            skill: 'missing_side_area', levelBand: [7, 9],
+            formulaEn: `width = Area ÷ length  |  ${area} ÷ ${w}`, formulaVi: `Rộng = Diện tích ÷ dài  |  ${area} ÷ ${w}`,
+            formulaExpr: `= ${area} ÷ ${w} = ${h}`, unit: 'cm',
+            inputs: [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }]
+          });
+        }
+      }
+    } else if (tier === 'hard') {
+      for (let w1 = 10; w1 <= 24 && playableCount() < 260; w1 += 2) {
+        for (let h1 = 8; h1 <= 16 && playableCount() < 260; h1 += 2) {
+          for (let w2 = 3; w2 <= Math.floor(w1 / 2) && playableCount() < 260; w2++) {
+            const h2 = Math.max(3, Math.floor(h1 / 2) - 1);
+            const ans = w1 * h1 - w2 * h2;
+            pushUniqueGeo(out, seen, {
+              shape: 'composite_l_shape', metaShape: 'rect', w1, h1, w2, h2,
+              questionType: 'composite_area', answer: ans,
+              skill: 'l_shape_area', levelBand: [1, 3],
+              formulaEn: `Split or subtract corner: (${w1}×${h1}) − (${w2}×${h2}) = ${ans}`,
+              formulaVi: `Lấy tổng trừ góc khuyết: (${w1}×${h1}) − (${w2}×${h2}) = ${ans}`,
+              formulaExpr: `= ${w1 * h1} − ${w2 * h2} = ${ans}`, unit: 'cm²',
+              inputs: [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }]
+            });
+          }
+        }
+      }
+      for (let w1 = 10; w1 <= 24 && playableCount() < 295; w1 += 2) {
+        for (let h1 = 3; h1 <= 7 && playableCount() < 295; h1++) {
+          for (let w2 = 4; w2 <= 8 && playableCount() < 295; w2 += 2) {
+            const h2 = h1 + 4;
+            const ans = w1 * h1 + w2 * h2;
+            pushUniqueGeo(out, seen, {
+              shape: 'composite_t_shape', metaShape: 'rect', w1, h1, w2, h2,
+              questionType: 'composite_area', answer: ans,
+              skill: 't_shape', levelBand: [4, 6],
+              formulaEn: `S = (${w1}×${h1}) + (${w2}×${h2}) = ${ans}`, formulaVi: `S = (${w1}×${h1}) + (${w2}×${h2}) = ${ans}`,
+              formulaExpr: `= ${w1 * h1} + ${w2 * h2} = ${ans}`, unit: 'cm²',
+              inputs: [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }]
+            });
+          }
+        }
+      }
+      for (let w = 12; w <= 40 && playableCount() < 320; w++) {
+        for (let h = 6; h < w && playableCount() < 320; h += 3) {
+          const p = 2 * (w + h);
+          pushUniqueGeo(out, seen, {
+            shape: 'rect', metaShape: 'rect', w, h, perimeter: p, questionType: 'missing_side_perim', answer: h,
+            skill: 'missing_side_perim', levelBand: [1, 6],
+            formulaEn: `width = P÷2 − length  |  ${p}÷2 − ${w}`, formulaVi: `Rộng = Chu vi÷2 − dài  |  ${p}÷2 − ${w}`,
+            formulaExpr: `= ${p / 2} − ${w} = ${h}`, unit: 'cm',
+            inputs: [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }]
+          });
+        }
+      }
+    } else if (tier === 'olympic') {
+      for (let w1 = 18; w1 <= 44 && playableCount() < 235; w1 += 2) {
+        for (let h1 = 12; h1 < w1 && playableCount() < 235; h1 += 2) {
+          const w2 = Math.floor(w1 / 3) + 2;
+          const h2 = Math.floor(h1 / 3) + 1;
+          const ans = w1 * h1 - w2 * h2;
+          pushUniqueGeo(out, seen, {
+            shape: 'composite_rect_rect', metaShape: 'rect', w1, h1, w2, h2,
+            questionType: 'composite_area', answer: ans,
+            skill: 'rect_minus_rect', levelBand: [1, 3],
+            formulaEn: `S = (${w1}×${h1}) − (${w2}×${h2}) = ${ans}`, formulaVi: `S = (${w1}×${h1}) − (${w2}×${h2}) = ${ans}`,
+            formulaExpr: `= ${w1 * h1} − ${w2 * h2} = ${ans}`, unit: 'cm²',
+            inputs: [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }]
+          });
+        }
+      }
+      for (let w1 = 14; w1 <= 30 && playableCount() < 275; w1 += 2) {
+        for (let h1 = 10; h1 <= 18 && playableCount() < 275; h1 += 2) {
+          for (let w2 = 4; w2 <= Math.floor(w1 / 2) && playableCount() < 275; w2 += 2) {
+            const h2 = Math.max(3, Math.floor(h1 / 2) - 1);
+            const ans = w1 * h1 - w2 * h2;
+            pushUniqueGeo(out, seen, {
+              shape: 'composite_l_shape', metaShape: 'rect', w1, h1, w2, h2,
+              questionType: 'composite_area', answer: ans,
+              skill: 'l_shape_area', levelBand: [4, 6],
+              formulaEn: `Subtract corner: (${w1}×${h1}) − (${w2}×${h2}) = ${ans}`,
+              formulaVi: `Lấy tổng trừ góc khuyết: (${w1}×${h1}) − (${w2}×${h2}) = ${ans}`,
+              formulaExpr: `= ${w1 * h1} − ${w2 * h2} = ${ans}`, unit: 'cm²',
+              inputs: [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }]
+            });
+          }
+        }
+      }
+      for (let w1 = 16; w1 <= 32 && playableCount() < 310; w1 += 2) {
+        for (let h1 = 4; h1 <= 10 && playableCount() < 310; h1 += 2) {
+          for (let w2 = 4; w2 <= 8 && playableCount() < 310; w2 += 2) {
+            const h2 = h1 + 5;
+            const ans = w1 * h1 + w2 * h2;
+            pushUniqueGeo(out, seen, {
+              shape: 'composite_t_shape', metaShape: 'rect', w1, h1, w2, h2,
+              questionType: 'composite_area', answer: ans,
+              skill: 't_shape', levelBand: [4, 6],
+              formulaEn: `S = (${w1}×${h1}) + (${w2}×${h2}) = ${ans}`, formulaVi: `S = (${w1}×${h1}) + (${w2}×${h2}) = ${ans}`,
+              formulaExpr: `= ${w1 * h1} + ${w2 * h2} = ${ans}`, unit: 'cm²',
+              inputs: [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }]
+            });
+          }
+        }
+      }
+      for (let s = 4; s <= 44 && playableCount() < 325; s += 2) {
+        const ans = (s * s) / 4;
+        pushUniqueGeo(out, seen, {
+          shape: 'overlapping_squares', metaShape: 'rect', s,
+          questionType: 'composite_area_olympiad', answer: ans,
+          skill: 'overlapping_squares', levelBand: [7, 9],
+          formulaEn: 'Two equal squares, corner of 2nd at center of 1st → overlap = s²/4',
+          formulaVi: 'Hai hình vuông bằng nhau, 1 góc hình 2 trùng tâm hình 1 → diện tích giao = s²/4',
+          formulaExpr: `= ${s}² ÷ 4 = ${ans}`, unit: 'cm²', inputs: []
+        });
+      }
+    }
+
+    return out.map((qItem, idx) => {
+      const skillVal = qItem.skill || qItem.questionType || qItem.shape;
+      return {
+        ...qItem,
+        id: qItem.id || `q3_${tier}_${idx + 1}`,
+        skill: skillVal,
+        skillId: skillVal
+      };
+    });
+  }
+
+  const keepUniqueCountConfigs = (pool, tier) => pool.filter(q => {
+    if (q.shape === 'count_squares') {
+      const allowed = { easy: [2], medium: [3], hard: [4, 5], olympic: [] };
+      return allowed[tier].includes(q.gridSize);
+    }
+    if (q.shape === 'count_cubes_3d') {
+      // Split the same eight stack configurations between Hard and Olympic.
+      if (tier === 'hard') return q.answer <= 8;
+      if (tier === 'olympic') return q.answer > 8;
+    }
+    return true;
+  });
+
+  const easy    = keepUniqueCountConfigs(expandAndFinalizeGeo(buildEasy(), 'easy'), 'easy');
+  const medium  = keepUniqueCountConfigs(expandAndFinalizeGeo(buildMedium(), 'medium'), 'medium');
+  const hard    = keepUniqueCountConfigs(expandAndFinalizeGeo(buildHard(), 'hard'), 'hard');
+  const olympic = keepUniqueCountConfigs(expandAndFinalizeGeo(buildOlympic(), 'olympic'), 'olympic');
 
   function getRandom(grade, count, level = 1) {
     const rawPool = grade === 'easy'   ? easy
@@ -796,7 +1073,29 @@ window.GeoQuestions = (() => {
     return shuffled.slice(0, Math.min(count, shuffled.length));
   }
 
-  return { getRandom };
+  function getAll(grade) {
+    if (grade === 'easy') return easy;
+    if (grade === 'medium') return medium;
+    if (grade === 'hard') return hard;
+    if (grade === 'olympic') return olympic;
+    return { easy, medium, hard, olympic };
+  }
+
+  function getStats() {
+    const map = { easy, medium, hard, olympic };
+    const tiers = {};
+    let totalPlayable = 0, totalExtended = 0;
+    Object.keys(map).forEach(t => {
+      const play = map[t].filter(q => !q.isExtended);
+      const ext = map[t].filter(q => q.isExtended);
+      tiers[t] = { playable: play.length, extendedExcluded: ext.length, skills: new Set(play.map(q => q.skillId)).size };
+      totalPlayable += play.length;
+      totalExtended += ext.length;
+    });
+    return { totalPlayable, totalExtended, tiers };
+  }
+
+  return { getRandom, getAll, getStats };
 })();
 
-console.log('[GeoQuestions] Loaded – 4 cấp độ đã kiểm tra ✓');
+console.log('[GeoQuestions] Loaded ✓', GeoQuestions.getStats().totalPlayable, 'playable');

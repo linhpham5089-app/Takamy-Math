@@ -205,6 +205,23 @@ window.PatternModule = (() => {
   // --- State ---
   let state = {};
 
+  function persistPatternResume() {
+    if (!window.saveLevelResume || !state.currentQuestion) return;
+    const p1Inp = document.getElementById('p1-input');
+    window.saveLevelResume('m1', state.grade, state.level || 1, {
+      currentQ: state.currentQ,
+      score: state.score,
+      correctCount: state.correctCount,
+      firstTryCorrect: state.firstTryCorrect || 0,
+      afterHintCorrect: state.afterHintCorrect || 0,
+      streak: state.streak,
+      attempts: state.attempts || 0,
+      answered: Boolean(state.answered),
+      draftValue: p1Inp ? p1Inp.value : '',
+      currentQuestion: state.currentQuestion
+    });
+  }
+
   function start(grade, onComplete, level = 1) {
     const totalQ = 10;
     const saved = window.loadLevelResume ? window.loadLevelResume('m1', grade, level) : null;
@@ -217,10 +234,16 @@ window.PatternModule = (() => {
         afterHintCorrect: saved.afterHintCorrect || 0,
         streak: saved.streak || 0,
         performanceStreak: 0, onComplete, hintLevel: 0,
-        usedSigs: new Set(), attempts: 0,
+        usedSigs: new Set(),
+        attempts: saved.attempts || 0,
+        answered: Boolean(saved.answered),
         currentQuestion: saved.currentQuestion
       };
-      renderQuestion(state.currentQuestion);
+      renderQuestion(state.currentQuestion, {
+        attempts: state.attempts,
+        answered: state.answered,
+        draftValue: saved.draftValue || ''
+      });
       return;
     }
     state = { grade, internalGrade: grade, level, totalQ, currentQ: 0, score: 0, correctCount: 0, firstTryCorrect: 0, afterHintCorrect: 0, streak: 0, performanceStreak: 0, onComplete, hintLevel: 0, usedSigs: new Set(), attempts: 0 };
@@ -276,19 +299,32 @@ window.PatternModule = (() => {
     if (!q) {
       q = generate(state.internalGrade);
     }
+    if (!q) {
+      const fb = document.getElementById('p1-feedback');
+      const nb = document.getElementById('p1-next');
+      if (fb) {
+        fb.className = 'feedback-bar wrong-fb';
+        fb.textContent = window.currentLang === 'en' ? 'Questions are being updated. Please go back.' : 'Nội dung đang được bổ sung. Con hãy quay lại nhé!';
+        fb.style.display = 'flex';
+      }
+      if (nb) {
+        nb.className = 'next-btn show';
+        nb.textContent = t('backToMap');
+        nb.onclick = () => { if (typeof window.goMap === 'function') window.goMap(); };
+      }
+      return;
+    }
 
     state.currentQuestion = q;
-    if (window.saveLevelResume) {
-      window.saveLevelResume('m1', state.grade, state.level || 1, {
-        currentQ: state.currentQ, score: state.score,
-        correctCount: state.correctCount, streak: state.streak, currentQuestion: q
-      });
-    }
+    state.attempts = 0;
+    state.answered = false;
+    persistPatternResume();
     renderQuestion(q);
   }
 
-  function renderQuestion(q) {
-    state.attempts = 0;
+  function renderQuestion(q, restore = null) {
+    state.attempts = restore ? (restore.attempts || 0) : 0;
+    state.answered = restore ? Boolean(restore.answered) : false;
     // Progress
     const pct = ((state.currentQ - 1) / state.totalQ) * 100;
     document.getElementById('p1-progress').style.width = pct + '%';
@@ -324,8 +360,32 @@ window.PatternModule = (() => {
     const speakBtn = document.getElementById('p1-speak-btn');
     if (speakBtn && window.speakMathText) {
       const lang = window.currentLang || 'vi';
-      const seqSpoken = q.seq.map((v, i) => i === q.blankIdx ? '?' : v).join(', ');
-      speakBtn.onclick = () => window.speakMathText((lang === 'vi' ? 'Tìm số thích hợp: ' : 'Find the missing item: ') + seqSpoken);
+      const isVisualQ = typeof q.answer === 'string';
+      const shapeSpoken = (tok) => {
+        const s = String(tok);
+        const extraTokens = {
+          star_full: lang === 'vi' ? 'ngôi sao vàng' : 'gold star',
+          heart_full: lang === 'vi' ? 'trái tim' : 'heart',
+          fruit_apple: lang === 'vi' ? 'quả táo' : 'apple',
+          fruit_banana: lang === 'vi' ? 'quả chuối' : 'banana',
+          fruit_watermelon: lang === 'vi' ? 'quả dưa hấu' : 'watermelon',
+          fruit_strawberry: lang === 'vi' ? 'quả dâu tây' : 'strawberry',
+          fruit_grape: lang === 'vi' ? 'chùm nho' : 'grapes'
+        };
+        if (extraTokens[s]) return extraTokens[s];
+        if (!s.startsWith('shape_')) return s;
+        const viShapes = { circle: 'hình tròn', tri: 'hình tam giác', square: 'hình vuông', star: 'ngôi sao', heart: 'trái tim', diamond: 'hình thoi', hex: 'hình lục giác', pent: 'hình ngũ giác' };
+        const viColors = { red: 'đỏ', blue: 'xanh dương', green: 'xanh lá', yellow: 'vàng', purple: 'tím', orange: 'cam', pink: 'hồng', teal: 'xanh ngọc' };
+        const parts = s.replace('shape_', '').split('_');
+        const sh = parts[0], col = parts[1] || '';
+        if (lang === 'vi') return `${viShapes[sh] || sh}${viColors[col] ? ' ' + viColors[col] : ''}`;
+        return `${col ? col + ' ' : ''}${sh === 'tri' ? 'triangle' : sh === 'hex' ? 'hexagon' : sh === 'pent' ? 'pentagon' : sh}`;
+      };
+      const seqSpoken = q.seq.map((v, i) => i === q.blankIdx ? (lang === 'vi' ? 'dấu hỏi chấm' : 'question mark') : shapeSpoken(v)).join(', ');
+      const prefix = isVisualQ
+        ? (lang === 'vi' ? 'Tìm hình thích hợp: ' : 'Find the missing shape: ')
+        : (lang === 'vi' ? 'Tìm số thích hợp: ' : 'Find the missing number: ');
+      speakBtn.onclick = () => window.speakMathText(prefix + seqSpoken);
     }
 
     // Choices – hidden initially, revealed via Hint Lv1
@@ -373,21 +433,40 @@ window.PatternModule = (() => {
     // Reset input
     const p1Inp = document.getElementById('p1-input');
     const p1Sub = document.getElementById('p1-submit');
-    if(p1Inp) { p1Inp.value = ''; p1Inp.disabled = false; p1Inp.classList.remove('correct', 'wrong'); }
-    if(p1Sub) { p1Sub.disabled = false; }
-    
-    // Reset feedback
+    if (p1Inp) {
+      p1Inp.value = restore ? (restore.draftValue || '') : '';
+      p1Inp.disabled = state.answered;
+      p1Inp.classList.remove('correct', 'wrong');
+      p1Inp.inputMode = (!isVisual && String(q.answer).includes('.')) ? 'decimal' : 'numeric';
+      p1Inp.setAttribute('aria-label', t('yourAnswer'));
+      p1Inp.oninput = persistPatternResume;
+    }
+    if (p1Sub) { p1Sub.disabled = state.answered; }
+
     const fb = document.getElementById('p1-feedback');
-    fb.className = 'feedback-bar';
-    fb.style.display = 'none';
     const nb = document.getElementById('p1-next');
-    nb.className = 'next-btn';
     const ht = document.getElementById('p1-hint');
     ht.className = 'hint-text';
     if (window.resetProgressiveHint) window.resetProgressiveHint('p1');
+    if (state.answered) {
+      revealSolution();
+    } else if (state.attempts === 1 && fb) {
+      fb.className = 'feedback-bar wrong-fb';
+      const tryAgainHint = isVisual
+        ? (window.currentLang === 'en' ? 'Take another look at how the shapes repeat.' : 'Con thử quan sát lại quy luật lặp lại của các hình nhé.')
+        : (window.currentLang === 'en' ? 'Take another look at how the numbers change.' : 'Con thử quan sát lại cách các số thay đổi nhé.');
+      fb.innerHTML = `<span class="inline-icon-label">${AppIcons.render('thinking', 'sm')}<span>${t('wrong')}</span></span><span style="font-size:0.85rem;opacity:0.95">${tryAgainHint}</span>`;
+      fb.style.display = 'flex';
+      nb.className = 'next-btn';
+    } else {
+      fb.className = 'feedback-bar';
+      fb.style.display = 'none';
+      nb.className = 'next-btn';
+    }
   }
 
   function revealSolution() {
+    state.answered = true;
     const p1Inp = document.getElementById('p1-input');
     const p1Sub = document.getElementById('p1-submit');
     const q = state.currentQuestion;
@@ -397,6 +476,7 @@ window.PatternModule = (() => {
 
     if (p1Inp) p1Inp.disabled = true;
     if (p1Sub) p1Sub.disabled = true;
+    persistPatternResume();
     allBtns.forEach(b => {
       b.disabled = true;
       b.classList.add('disabled');
@@ -419,6 +499,7 @@ window.PatternModule = (() => {
   }
 
   function checkAnswer(val, btn) {
+    if (state.answered) return;
     const p1Inp = document.getElementById('p1-input');
     const p1Sub = document.getElementById('p1-submit');
     const q = state.currentQuestion;
@@ -427,6 +508,7 @@ window.PatternModule = (() => {
     const nb = document.getElementById('p1-next');
 
     if (val === q.answer) {
+      state.answered = true;
       if (p1Inp) p1Inp.disabled = true;
       if (p1Sub) p1Sub.disabled = true;
       allBtns.forEach(b => { b.disabled = true; b.classList.add('disabled'); });
@@ -440,6 +522,7 @@ window.PatternModule = (() => {
       const pts = state.streak >= 3 ? 15 : 10;
       state.score += pts;
       document.getElementById('p1-score').textContent = state.score;
+      persistPatternResume();
       fb.className = 'feedback-bar correct-fb';
       fb.innerHTML = `<span>${t('correct')}</span><span style="font-size:0.85rem;opacity:0.8">+${pts} pts</span>`;
       fb.style.display = 'flex';
@@ -464,8 +547,13 @@ window.PatternModule = (() => {
 
       if (state.attempts === 1) {
         if (p1Inp) { p1Inp.disabled = false; if (p1Sub) p1Sub.disabled = false; p1Inp.focus(); }
+        persistPatternResume();
         fb.className = 'feedback-bar wrong-fb';
-        fb.innerHTML = `<span class="inline-icon-label">${AppIcons.render('thinking', 'sm')}<span>${t('wrong')}</span></span><span style="font-size:0.85rem;opacity:0.95">${window.currentLang === 'en' ? 'Take another look at how the numbers change.' : 'Con thử quan sát lại cách các số thay đổi nhé.'}</span>`;
+        const isVisualQ = typeof q.answer === 'string';
+        const tryAgainHint = isVisualQ
+          ? (window.currentLang === 'en' ? 'Take another look at how the shapes repeat.' : 'Con thử quan sát lại quy luật lặp lại của các hình nhé.')
+          : (window.currentLang === 'en' ? 'Take another look at how the numbers change.' : 'Con thử quan sát lại cách các số thay đổi nhé.');
+        fb.innerHTML = `<span class="inline-icon-label">${AppIcons.render('thinking', 'sm')}<span>${t('wrong')}</span></span><span style="font-size:0.85rem;opacity:0.95">${tryAgainHint}</span>`;
         fb.style.display = 'flex';
         nb.className = 'next-btn';
       } else {
@@ -506,10 +594,27 @@ window.PatternModule = (() => {
 
   
   function checkInputAnswer() {
+    if (state.answered) return;
     const p1Inp = document.getElementById('p1-input');
-    if (!p1Inp || p1Inp.value === '') return;
-    const val = parseFloat(p1Inp.value);
-    checkAnswer(val, null);
+    if (!p1Inp) return;
+    const q = state.currentQuestion;
+    const parsed = window.parseTakamyNumber
+      ? window.parseTakamyNumber(p1Inp.value, q ? q.answer : undefined)
+      : { ok: p1Inp.value.trim() !== '' && !isNaN(parseFloat(p1Inp.value)), value: parseFloat(p1Inp.value), reason: p1Inp.value.trim() === '' ? 'empty' : 'invalid' };
+    if (!parsed.ok) {
+      const fb = document.getElementById('p1-feedback');
+      const en = window.currentLang === 'en';
+      if (fb) {
+        fb.className = 'feedback-bar wrong-fb';
+        fb.innerHTML = `<span>${parsed.reason === 'empty'
+          ? (en ? 'Please enter your answer!' : 'Con hãy nhập đáp án nhé!')
+          : (en ? 'Please enter a valid number!' : 'Con hãy nhập một số hợp lệ nhé!')}</span>`;
+        fb.style.display = 'flex';
+      }
+      p1Inp.focus();
+      return;
+    }
+    checkAnswer(parsed.value, null);
   }
   
   return { start, useHint, checkInputAnswer };

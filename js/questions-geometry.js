@@ -257,7 +257,7 @@ window.GeoQuestions = (() => {
     // 2. Tam giác số thập phân – Diện tích
     for (let i = 0; i < 20; i++) {
       const b = rndDec(4, 20), h = rndDec(3, 15);
-      const a = parseFloat(((b * h) / 2).toFixed(2));
+      const a = parseFloat(((b * h) / 2).toFixed(3));
       q.push({
         shape: 'tri', metaShape: 'tri', b, h,
         questionType: 'area', answer: a,
@@ -269,7 +269,7 @@ window.GeoQuestions = (() => {
       });
     }
 
-    // 3. Hình tròn số thập phân – Diện tích (Mở rộng lớp 8+ -> isExtended)
+    // 3. Hình tròn số thập phân – Diện tích (đã duyệt lớp 5-6)
     for (let i = 0; i < 15; i++) {
       const r = rndDec(2, 12);
       const a = parseFloat((3.14 * r * r).toFixed(2));
@@ -330,7 +330,7 @@ window.GeoQuestions = (() => {
     // 6. Tìm chiều cao thiếu – biết diện tích tam giác (h = S×2÷b)
     for (let i = 0; i < 15; i++) {
       const b = rndDec(4, 20), h = rndDec(3, 15);
-      const area = parseFloat(((b * h) / 2).toFixed(2));
+      const area = parseFloat(((b * h) / 2).toFixed(3));
       q.push({
         shape: 'tri', metaShape: 'tri', b, h, area,
         questionType: 'find_side', targetSide: 'g-h', answer: h,
@@ -458,7 +458,7 @@ window.GeoQuestions = (() => {
       unit: 'tam giác', unitVi: 'tam giác', unitEn: 'triangles', inputs: []
     });
 
-    // 12. Khoảng trống góc giữa hình vuông và hình tròn nội tiếp (Mở rộng -> isExtended)
+    // 12. Khoảng trống góc giữa hình vuông và hình tròn nội tiếp (đã duyệt lớp 5-6)
     for (let i = 0; i < 15; i++) {
       const s = rnd(3, 10) * 2;
       const r = s / 2;
@@ -643,7 +643,7 @@ window.GeoQuestions = (() => {
       });
     });
 
-    // 1. Vành khăn (Mở rộng lớp 8+ -> isExtended)
+    // 1. Vành khăn (đã duyệt Bậc 4)
     for (let i = 0; i < 25; i++) {
       const r1 = rnd(8, 20);
       const r2 = rnd(2, r1 - 3);
@@ -661,7 +661,7 @@ window.GeoQuestions = (() => {
       });
     }
 
-    // 2. Hình vuông chứa hình tròn nội tiếp (Mở rộng -> isExtended)
+    // 2. Hình vuông chứa hình tròn nội tiếp (đã duyệt Bậc 4)
     for (let i = 0; i < 25; i++) {
       const r = rnd(4, 12);
       const side = 2 * r;
@@ -700,30 +700,28 @@ window.GeoQuestions = (() => {
     for (let i = 0; i < 15; i++) {
       const r = radii[i % radii.length];
       const area = parseFloat((3.14 * r * r).toFixed(2));
-      const w1 = r + 1, w2 = r + 2;
-      const w3 = r - 1 > 0 ? r - 1 : r + 3;
       q.push({
         shape: 'circle', metaShape: 'circle', r,
-        questionType: 'multiple_choice', answer: r,
+        questionType: 'find_radius', answer: r,
         skill: 'circle_inverse', levelBand: [7, 9],
-        choices: [r, w1, w2, w3].sort(() => Math.random() - 0.5),
         formulaEn: `S = ${area} cm² → r = √(S ÷ π)`, formulaVi: `S = ${area} cm² → r = √(S ÷ π)`,
-        formulaExpr: `= √(${area} ÷ 3.14) ≈ ${r}`, unit: 'cm', inputs: []
+        formulaExpr: `= √(${area} ÷ 3.14) = ${r}`, unit: 'cm',
+        inputs: [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }]
       });
     }
 
     // 5-8: Hình chiếc lá, Trăng khuyết, Pythagoras nội tiếp (Lớp 8+ -> isExtended)
     for (let i = 0; i < 15; i++) {
       const s = rnd(1, 5) * 10;
-      const exactCoeff = parseFloat((Math.PI / 2 - 1).toFixed(4));
+      const exactCoeff = 0.57; // pi/2 - 1 with pi = 3.14
       const ans = parseFloat((s * s * exactCoeff).toFixed(2));
       q.push({
         shape: 'leaf_in_square', metaShape: 'rect', s,
         questionType: 'composite_area_olympiad', answer: ans,
         skill: 'leaf_in_square', levelBand: [7, 9], isExtended: true,
-        formulaEn: `S_shaded = s² × (π/2 − 1) ≈ s² × ${exactCoeff}`, formulaVi: `S_chiếc lá = Cạnh² × (π/2 − 1) ≈ cạnh² × ${exactCoeff}`,
-        formulaExpr: `= ${s}² × ${exactCoeff} = ${ans}`, unit: 'cm²',
-        inputs: []
+        formulaEn: `S_shaded = s² × (π/2 − 1) = s² × 0.57 (π = 3.14)`, formulaVi: `S_chiếc lá = Cạnh² × (π/2 − 1) = cạnh² × 0,57 (π = 3,14)`,
+        formulaExpr: `= ${s}² × 0.57 = ${ans}`, unit: 'cm²',
+        inputs: [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }]
       });
     }
     for (let i = 0; i < 15; i++) {
@@ -783,7 +781,8 @@ window.GeoQuestions = (() => {
     return [
       item.shape, item.questionType, item.w, item.h, item.b, item.r, item.r1, item.r2,
       item.s, item.w1, item.h1, item.w2, item.h2, item.a1, item.a2, item.a, item.c,
-      item.symType, item.gridSize, item.type, item.isSquare ? 1 : 0, item.answer
+      item.symType, item.gridSize, item.type, item.isSquare ? 1 : 0,
+      item.cubeGrid ? JSON.stringify(item.cubeGrid) : '', item.answer
     ].map(v => v === undefined ? '' : String(v)).join('|');
   }
 
@@ -913,7 +912,7 @@ window.GeoQuestions = (() => {
         for (let h = 3; h < w && playableCount() < 315; h++) {
           const area = w * h;
           pushUniqueGeo(out, seen, {
-            shape: 'rect', metaShape: 'rect', w, h, area, questionType: 'missing_side_area', answer: h,
+            shape: 'rect', metaShape: 'rect', w, h, area, questionType: 'find_side', targetSide: 'g-h', answer: h,
             skill: 'missing_side_area', levelBand: [7, 9],
             formulaEn: `width = Area ÷ length  |  ${area} ÷ ${w}`, formulaVi: `Rộng = Diện tích ÷ dài  |  ${area} ÷ ${w}`,
             formulaExpr: `= ${area} ÷ ${w} = ${h}`, unit: 'cm',
@@ -959,7 +958,7 @@ window.GeoQuestions = (() => {
         for (let h = 6; h < w && playableCount() < 320; h += 3) {
           const p = 2 * (w + h);
           pushUniqueGeo(out, seen, {
-            shape: 'rect', metaShape: 'rect', w, h, perimeter: p, questionType: 'missing_side_perim', answer: h,
+            shape: 'rect', metaShape: 'rect', w, h, perimeter: p, questionType: 'find_side', targetSide: 'g-h', answer: h,
             skill: 'missing_side_perim', levelBand: [1, 6],
             formulaEn: `width = P÷2 − length  |  ${p}÷2 − ${w}`, formulaVi: `Rộng = Chu vi÷2 − dài  |  ${p}÷2 − ${w}`,
             formulaExpr: `= ${p / 2} − ${w} = ${h}`, unit: 'cm',
@@ -1031,11 +1030,15 @@ window.GeoQuestions = (() => {
 
     return out.map((qItem, idx) => {
       const skillVal = qItem.skill || qItem.questionType || qItem.shape;
+      const normalizedInputs = qItem.questionType === 'multiple_choice'
+        ? []
+        : [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }];
       return {
         ...qItem,
         id: qItem.id || `q3_${tier}_${idx + 1}`,
         skill: skillVal,
-        skillId: skillVal
+        skillId: skillVal,
+        inputs: normalizedInputs
       };
     });
   }

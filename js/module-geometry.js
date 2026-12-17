@@ -129,7 +129,9 @@ window.GeoModule = (() => {
     if (instrEl) {
       const isVi = (window.currentLang || 'vi') === 'vi';
       let instrIcon = 'mod_geometry';
-      let instrText = isVi ? 'Tìm diện tích hình dưới đây' : 'Find the area of the shape below';
+      let instrText = (q.shape === 'circle' && q.questionType === 'area')
+        ? (isVi ? 'Tìm diện tích hình tròn (π ≈ 3,14)' : 'Find the circle area (π ≈ 3.14)')
+        : (isVi ? 'Tìm diện tích hình dưới đây' : 'Find the area of the shape below');
       if (q.questionType === 'find_side') {
         instrIcon = 'topic_measure';
         if (q.perimeter !== undefined) {
@@ -147,12 +149,23 @@ window.GeoModule = (() => {
         }
       } else if (q.questionType === 'perimeter') {
         instrText = isVi ? 'Tính chu vi hình dưới đây' : 'Calculate the perimeter of the shape below';
-      } else if (q.questionType === 'angle') {
+      } else if (q.questionType === 'find_radius') {
+      approach = isVi ? 'Dùng công thức diện tích hình tròn S = π × r² với π ≈ 3,14 để tính ngược r².' : 'Use circle area S = π × r² with π ≈ 3.14 to work backwards to r².';
+      apply = isVi ? 'Lấy diện tích S chia cho 3,14 để tìm r × r, rồi tìm số r phù hợp.' : 'Divide area S by 3.14 to get r × r, then find the matching radius r.';
+    } else if (q.questionType === 'angle') {
         instrText = isVi ? 'Tìm góc còn thiếu trong tam giác' : 'Find the missing angle in the triangle';
       } else if (q.questionType === 'symmetry') {
         instrText = isVi ? 'Hình này có bao nhiêu trục đối xứng?' : 'How many lines of symmetry does this shape have?';
       } else if (q.questionType === 'composite_area' || q.questionType === 'composite_area_olympiad') {
-        instrText = isVi ? 'Tìm diện tích phần tô đậm' : 'Find the area of the shaded region';
+        const needsPi = ['composite_annulus', 'composite_circle_square', 'square_corner_gaps', 'leaf_in_square', 'quarter_minus_semicircle', 'right_triangle_inscribed_circle'].includes(q.shape);
+        instrText = needsPi
+          ? (isVi ? 'Tìm diện tích phần tô đậm (lấy π ≈ 3,14)' : 'Find the area of the shaded region (use π ≈ 3.14)')
+          : (isVi ? 'Tìm diện tích phần tô đậm' : 'Find the area of the shaded region');
+      } else if (q.questionType === 'find_radius') {
+        instrIcon = 'topic_measure';
+        instrText = isVi
+          ? 'Biết diện tích hình tròn — Tìm bán kính r (π ≈ 3,14)'
+          : 'Given the circle area — Find the radius r (π ≈ 3.14)';
       } else if (q.questionType === 'multiple_choice') {
         if (q.shape === 'count_squares' || q.shape === 'count_triangles' || q.shape === 'count_cubes_3d') {
           instrIcon = 'numbers';
@@ -193,6 +206,9 @@ window.GeoModule = (() => {
     } else if (q.questionType === 'find_side') {
       approach = isVi ? 'Tìm mối liên hệ giữa đại lượng đã biết và cạnh còn thiếu.' : 'Relate the known measurement to the missing side.';
       apply = isVi ? 'Xác định công thức của chu vi hoặc diện tích, thay số đã biết rồi dùng phép tính ngược.' : 'Choose the perimeter or area relationship, substitute known values, then use the inverse operation.';
+    } else if (q.questionType === 'find_radius') {
+      approach = isVi ? 'Dùng công thức diện tích hình tròn S = π × r² với π ≈ 3,14 để tính ngược r².' : 'Use circle area S = π × r² with π ≈ 3.14 to work backwards to r².';
+      apply = isVi ? 'Lấy diện tích S chia cho 3,14 để tìm r × r, rồi tìm số r phù hợp.' : 'Divide area S by 3.14 to get r × r, then find the matching radius r.';
     } else if (q.questionType === 'angle') {
       approach = isVi ? 'Trong tam giác, ba góc ghép lại thành một góc bẹt.' : 'The three angles in a triangle add up to a straight angle.';
       apply = isVi ? 'Cộng các góc đã biết, rồi lấy tổng ba góc trừ phần vừa cộng.' : 'Add the known angles, then subtract that sum from the total for a triangle.';
@@ -223,7 +239,8 @@ window.GeoModule = (() => {
       calcBtn.style.display = 'block';
       
       let inputsToRender = q.inputs;
-      if (!inputsToRender || inputsToRender.length === 0) {
+      const hasGAns = Array.isArray(inputsToRender) && inputsToRender.some(inp => inp && inp.id === 'g-ans');
+      if (!hasGAns) {
         inputsToRender = [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }];
       }
 
@@ -328,8 +345,8 @@ window.GeoModule = (() => {
       ctx.fill();
       ctx.stroke();
 
-      // Unit square grid on Easy / Medium for counting area
-      if ((state.grade === 'easy' || state.grade === 'medium') && q.w > 1 && q.h > 1 && q.w <= 15 && q.h <= 15) {
+      // Unit square grid on Easy / Medium for counting area (hide on find_side so height isn't leaked)
+      if (q.questionType !== 'find_side' && (state.grade === 'easy' || state.grade === 'medium') && q.w > 1 && q.h > 1 && q.w <= 15 && q.h <= 15) {
         ctx.save();
         ctx.beginPath();
         ctx.rect(cx, cy, drawW, drawH);
@@ -450,8 +467,8 @@ window.GeoModule = (() => {
       ctx.fillStyle = '#047857';
       ctx.fill();
 
-      // FIX O4: Nếu là câu hỏi tìm bán kính (multiple_choice) — Ẩn nhãn r, hiện diện tích
-      if (q.questionType === 'multiple_choice') {
+      // Nếu là câu hỏi tìm bán kính (find_radius / multiple_choice) — Ẩn nhãn r, hiện diện tích
+      if (q.questionType === 'find_radius' || q.questionType === 'multiple_choice') {
         // Hiện diện tích biết trước, ẩn bán kính
         const area = parseFloat((3.14 * q.r * q.r).toFixed(2));
         labelText(`S = ${area} cm²`, W/2, H/2 - 10, '#C2410C');
@@ -901,8 +918,8 @@ window.GeoModule = (() => {
     else if (q.shape === 'leaf_in_square') {
       const s = H - pad*2 - 20;
       const cx = W/2, cy = H/2 - 10;
-      const x0 = cx - s/2, y0 = cy + s/2;
-      const x1 = cx + s/2, y1 = cy + s/2;
+      const x0 = cx - s/2, y0 = cy + s/2; // bottom-left corner
+      const x1 = cx + s/2, y1 = cy - s/2; // opposite top-right corner
       ctx.strokeStyle = '#1D4ED8';
       ctx.strokeRect(cx - s/2, cy - s/2, s, s);
       ctx.save();
@@ -913,7 +930,7 @@ window.GeoModule = (() => {
       ctx.clip();
       ctx.beginPath();
       ctx.moveTo(x1, y1);
-      ctx.arc(x1, y1, s, -Math.PI, -Math.PI/2);
+      ctx.arc(x1, y1, s, Math.PI/2, Math.PI);
       ctx.closePath();
       ctx.fillStyle = 'rgba(94, 92, 230, 0.3)';
       ctx.fill();
@@ -922,7 +939,7 @@ window.GeoModule = (() => {
       ctx.arc(x0, y0, s, 0, -Math.PI/2, true);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(x1, y1, s, -Math.PI, -Math.PI/2);
+      ctx.arc(x1, y1, s, Math.PI/2, Math.PI);
       ctx.stroke();
       labelText(`s = ${q.s} cm`, cx, cy + s/2 + 22, '#B45309');
     }
@@ -1122,7 +1139,7 @@ window.GeoModule = (() => {
 
     if (userAnswer === null || (typeof userAnswer === 'number' && isNaN(userAnswer))) return showInputError();
 
-    const isCorrect = typeof userAnswer === 'string' ? userAnswer === q.answer : Math.abs(userAnswer - q.answer) < 0.1;
+    const isCorrect = typeof userAnswer === 'string' ? userAnswer === q.answer : Math.abs(userAnswer - q.answer) <= 0.006;
 
     const ar = document.getElementById('p3-result');
     ar.className = 'area-result show';
@@ -1133,6 +1150,7 @@ window.GeoModule = (() => {
 
     let rKey = 'areaResult';
     if (q.questionType === 'perimeter') rKey = 'perimeter';
+    if (q.questionType === 'find_side' || q.questionType === 'find_radius') rKey = 'correctAnswer';
     if (q.questionType === 'angle') rKey = 'angle';
     if (q.questionType === 'symmetry') rKey = 'symmetry';
     if (q.questionType === 'composite_area' || q.questionType === 'composite_area_olympiad') rKey = 'shadedRegion';

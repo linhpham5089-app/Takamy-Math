@@ -54,9 +54,9 @@ window.PatternModule = (() => {
       const start2 = rnd(2, 10);
       const ratio2 = rnd(2, 3);
       const seq = [];
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 6; i++) {
         if (i % 2 === 0) seq.push(start1 + (i/2) * step1); // 0, 2, 4
-        else seq.push(start2 * Math.pow(ratio2, Math.floor(i/2))); // 1, 3
+        else seq.push(start2 * Math.pow(ratio2, Math.floor(i/2))); // 1, 3, 5
       }
       return { seq, type: 'alternating', hint: 'alternating_2' };
     },
@@ -72,7 +72,7 @@ window.PatternModule = (() => {
         seq.push(start);
         diff += diff_step;
       }
-      return { seq, type: 'geometric', hint: `quad_${diff_step}` };
+      return { seq, type: 'quadratic', hint: `quad_${diff_step}` };
     }
   };
 
@@ -128,13 +128,15 @@ window.PatternModule = (() => {
       if (/^[x×]\d+$/.test(h)) return `Mỗi số nhân với ${h.replace(/[x×]/, '')} để được số tiếp theo.`;
       if (/^div\d+$/.test(h)) return `Mỗi số chia cho ${h.replace('div', '')} để được số tiếp theo.`;
       if (h.includes('table')) return `Các số là bội số của ${h.replace(/[x×\sA-Za-z]/g, '')}.`;
-      if (h.toLowerCase().includes('fib') || h.includes('Fibonacci')) return `Số tiếp theo bằng tổng hai số liền trước (Quy luật Fibonacci).`;
+      if (h === 'rec_fib_plus_1') return `Bước 1: Cộng hai số liền trước lại. Bước 2: Cộng thêm 1 để được số tiếp theo.`;
+      if (h === 'fib_2_3' || h.toLowerCase().includes('fib') || h.includes('Fibonacci')) return `Số tiếp theo bằng tổng hai số liền trước (Quy luật Fibonacci).`;
       if (h.toLowerCase().includes('binh phuong') || h === 'n^2' || h === 'Perfect squares') return `Dãy các số chính phương (1x1, 2x2, 3x3...).`;
       if (h === 'n^3' || h === 'Perfect cubes') return `Dãy các số lập phương (1x1x1, 2x2x2...).`;
       if (h.includes('tam giac') || h.includes('Triangular')) return `Dãy số tam giác (cộng thêm 2, 3, 4, 5...).`;
       if (h.includes('nguyen to') || h.includes('Primes')) return `Dãy các số nguyên tố (chỉ chia hết cho 1 và chính nó).`;
-      if (h === 'x2+1') return `Lấy số liền trước nhân 2 rồi cộng thêm 1.`;
-      if (h === 'x2-1') return `Lấy số liền trước nhân 2 rồi trừ đi 1.`;
+      if (h === 'prev_x2_plus1' || h === 'prev_x2_plus1_b' || h === 'x2+1') return `Lấy số liền trước nhân 2 rồi cộng thêm 1.`;
+      if (h === 'prev_x2_minus1' || h === 'x2-1') return `Lấy số liền trước nhân 2 rồi trừ đi 1.`;
+      if (h === 'prev_x2_plus2') return `Lấy số liền trước nhân 2 rồi cộng thêm 2.`;
       if (h.startsWith('x3')) return `Lấy số liền trước nhân 3 rồi cộng/trừ một số.`;
       if (h === '2^n') return `Mỗi số bằng lũy thừa của 2 (hoặc số trước nhân 2).`;
       if (h === 'n!') return `Dãy giai thừa (nhân liên tiếp 1x2x3...).`;
@@ -147,7 +149,6 @@ window.PatternModule = (() => {
       if (h === 'visual_pair_2') return `Bước 1: Nhóm theo cụm 3 hình (A – A – B). Bước 2: Kiểm tra hình nào còn thiếu trong cụm.`;
       if (h === 'visual_cycle_3') return `Bước 1: Tìm chu kỳ lặp 3 hình (A → B → C). Bước 2: Lặp lại đúng thứ tự đó cho dấu ?.`;
       if (h === 'visual_abb') return `Bước 1: Quan sát cụm 3 hình (A – B – B). Bước 2: Điền hình còn thiếu theo đúng vị trí.`;
-      if (h === 'rec_fib_plus_1') return `Bước 1: Cộng hai số liền trước lại. Bước 2: Cộng thêm 1 để được số tiếp theo.`;
       if (h === 'rec_plus_2prev') return `Bước 1: Nhân số đứng trước nữa với 2. Bước 2: Cộng với số liền trước để ra số mới.`;
       if (h === 'rec_3prev_minus_prev2') return `Bước 1: Lấy số liền trước nhân 3. Bước 2: Trừ đi số đứng trước đó nữa.`;
       if (h === 'n(2n-1)') return `Bước 1: Thử nhân vị trí n với số lẻ (2n − 1). Bước 2: Kiểm tra 1×1, 2×3, 3×5, 4×7...`;
@@ -165,13 +166,15 @@ window.PatternModule = (() => {
       if (/^[x×]\d+$/.test(h)) return `Multiply by ${h.replace(/[x×]/, '')} to get the next number.`;
       if (/^div\d+$/.test(h)) return `Divide by ${h.replace('div', '')} to get the next number.`;
       if (h.includes('table')) return `Multiples of ${h.replace(/[x×\sA-Za-z]/g, '')}.`;
-      if (h.toLowerCase().includes('fib') || h.includes('Fibonacci')) return `Each number is the sum of the two preceding ones (Fibonacci).`;
+      if (h === 'rec_fib_plus_1') return `Step 1: Add the two preceding numbers. Step 2: Add 1 to get the next term.`;
+      if (h === 'fib_2_3' || h.toLowerCase().includes('fib') || h.includes('Fibonacci')) return `Each number is the sum of the two preceding ones (Fibonacci).`;
       if (h.toLowerCase().includes('binh phuong') || h === 'n^2' || h === 'Perfect squares') return `Sequence of perfect squares (1x1, 2x2, 3x3...).`;
       if (h === 'n^3' || h === 'Perfect cubes') return `Sequence of perfect cubes (1x1x1, 2x2x2...).`;
       if (h.includes('tam giac') || h.includes('Triangular')) return `Triangular numbers (add 2, 3, 4, 5...).`;
       if (h.includes('nguyen to') || h.includes('Primes')) return `Sequence of prime numbers.`;
-      if (h === 'x2+1') return `Multiply the previous number by 2, then add 1.`;
-      if (h === 'x2-1') return `Multiply the previous number by 2, then subtract 1.`;
+      if (h === 'prev_x2_plus1' || h === 'prev_x2_plus1_b' || h === 'x2+1') return `Multiply the previous number by 2, then add 1.`;
+      if (h === 'prev_x2_minus1' || h === 'x2-1') return `Multiply the previous number by 2, then subtract 1.`;
+      if (h === 'prev_x2_plus2') return `Multiply the previous number by 2, then add 2.`;
       if (h.startsWith('x3')) return `Multiply the previous number by 3, then add or subtract.`;
       if (h === '2^n') return `Powers of 2 (multiply previous by 2).`;
       if (h === 'n!') return `Factorials (multiply 1x2x3...).`;
@@ -184,7 +187,6 @@ window.PatternModule = (() => {
       if (h === 'visual_pair_2') return `Step 1: Group into triplets (A – A – B). Step 2: Find which shape is missing in the group.`;
       if (h === 'visual_cycle_3') return `Step 1: Find the 3-item cycle (A → B → C). Step 2: Repeat that exact order for ?.`;
       if (h === 'visual_abb') return `Step 1: Look at the 3-item pattern (A – B – B). Step 2: Fill in the missing shape.`;
-      if (h === 'rec_fib_plus_1') return `Step 1: Add the two preceding numbers. Step 2: Add 1 to get the next term.`;
       if (h === 'rec_plus_2prev') return `Step 1: Double the term two steps back. Step 2: Add the immediately preceding term.`;
       if (h === 'rec_3prev_minus_prev2') return `Step 1: Multiply the previous term by 3. Step 2: Subtract the term before it.`;
       if (h === 'n(2n-1)') return `Step 1: Multiply position n by odd numbers (2n − 1). Step 2: Check 1×1, 2×3, 3×5, 4×7...`;
@@ -277,7 +279,7 @@ window.PatternModule = (() => {
           const iconPool = [
             'shape_circle_red', 'shape_circle_blue', 'shape_circle_yellow', 'shape_circle_green',
             'shape_tri_red', 'shape_square_blue', 'star_full',
-            'fruit_apple', 'fruit_banana', 'fruit_watermelon', 'fruit_strawberry', 'fruit_grape'
+            'fruit_apple', 'fruit_banana', 'fruit_watermelon', 'fruit_strawberry', 'fruit_grape', 'fruit_cherry'
           ];
           while (wrongChoices.size < 3) {
             let w = iconPool[Math.floor(Math.random() * iconPool.length)];
@@ -370,7 +372,8 @@ window.PatternModule = (() => {
           fruit_banana: lang === 'vi' ? 'quả chuối' : 'banana',
           fruit_watermelon: lang === 'vi' ? 'quả dưa hấu' : 'watermelon',
           fruit_strawberry: lang === 'vi' ? 'quả dâu tây' : 'strawberry',
-          fruit_grape: lang === 'vi' ? 'chùm nho' : 'grapes'
+          fruit_grape: lang === 'vi' ? 'chùm nho' : 'grapes',
+          fruit_cherry: lang === 'vi' ? 'quả anh đào' : 'cherry'
         };
         if (extraTokens[s]) return extraTokens[s];
         if (!s.startsWith('shape_')) return s;

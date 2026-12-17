@@ -266,20 +266,26 @@ window.SortModule = (() => {
         valDisplay = item.criterionValue >= 1000
           ? (item.criterionValue / 1000).toFixed(0) + 'k ' + (lang === 'vi' ? 'đ' : 'VND')
           : item.criterionValue + currency;
+      } else if (criteriaEn.includes('weight') && criteriaEn.includes('(kg)')) {
+        valDisplay = item.criterionValue.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US') + ' kg';
       } else if (criteriaEn.includes('weight')) {
         valDisplay = item.criterionValue >= 1000000
           ? (item.criterionValue / 1000000).toFixed(1) + (lang === 'vi' ? ' tấn' : ' t')
           : item.criterionValue >= 1000
           ? (item.criterionValue / 1000).toFixed(1) + ' kg'
           : item.criterionValue + ' g';
+      } else if (criteriaEn.includes('relative size')) {
+        valDisplay = item.criterionValue + '×';
       } else if (criteriaEn.includes('height')) {
         valDisplay = item.criterionValue + ' m';
       } else if (criteriaEn.includes('size')) {
         valDisplay = item.criterionValue + ' cm';
-      } else if (criteriaEn.includes('stage') || criteriaEn.includes('power') || criteriaEn.includes('value')) {
+      } else if (criteriaEn.includes('power')) {
+        valDisplay = item.criterionValue + ' ⚡';
+      } else if (criteriaEn.includes('stage') || criteriaEn.includes('value')) {
         valDisplay = ''; // hidden – logical ordering or math
       } else if (criteriaEn.includes('score')) {
-        valDisplay = item.criterionValue + ' pts';
+        valDisplay = item.criterionValue + (lang === 'vi' ? ' điểm' : ' pts');
       }
     }
 
@@ -762,6 +768,8 @@ window.SortModule = (() => {
   }
 
   function shuffleCards() {
+    if (state.answered) return;
+    clearSelection();
     const shBtn = document.getElementById('p2-shuffle');
     if (shBtn) {
       shBtn.classList.remove('is-shuffling');
@@ -781,6 +789,7 @@ window.SortModule = (() => {
     dz.innerHTML = `<span class="drop-zone-label">↓ ${lang === 'vi' ? 'Kéo vào đây' : 'Drag here'}</span>`;
     document.getElementById('p2-feedback').style.display = 'none';
     document.getElementById('p2-next').className = 'next-btn';
+    persistSortResume();
   }
 
   // ─── Star burst effect ────────────────────────────────────────

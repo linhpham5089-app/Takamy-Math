@@ -741,7 +741,7 @@ window.RealWorldQuestions = (() => {
       { child: 12, mult: 3, whoVi: 'bố', whoEn: 'father' },
       { child: 6, mult: 5, whoVi: 'mẹ', whoEn: 'mother' },
       { child: 9, mult: 5, whoVi: 'bố', whoEn: 'father' },
-      { child: 10, mult: 3, whoVi: 'mẹ', whoEn: 'mother' },
+      { child: 11, mult: 3, whoVi: 'mẹ', whoEn: 'mother' },
       { child: 8, mult: 5, whoVi: 'bố', whoEn: 'father' }
     ];
     ageRatioCases.forEach(({ child, mult, whoVi, whoEn }) => {
@@ -954,13 +954,17 @@ window.RealWorldQuestions = (() => {
     for (let sH = 7; sH <= 15 && countCell('time', 'medium') < 50; sH++) {
       for (const dur of [35, 45, 50, 75, 90, 105]) {
         if (countCell('time', 'medium') >= 50) break;
+        const endTotal = sH * 60 + 10 + dur;
+        const endH = Math.floor(endTotal / 60);
+        const endM = endTotal % 60;
+        const endMStr = String(endM).padStart(2, '0');
         pushQ({
           topic: 'time', difficulty: 'medium', skill: 'time_duration', levelBand: nextBand(),
-          questionVi: `Tiết học bắt đầu lúc ${sH} giờ 10 phút và kết thúc sau ${dur} phút. Hỏi tiết học kéo dài bao nhiêu phút?`,
-          questionEn: `A class starts at ${sH}:10 and ends ${dur} minutes later. How many minutes long is it?`,
+          questionVi: `Tiết học bắt đầu lúc ${sH} giờ 10 phút và kết thúc lúc ${endH} giờ ${endMStr} phút cùng ngày. Hỏi tiết học kéo dài bao nhiêu phút?`,
+          questionEn: `A class starts at ${sH}:10 and ends at ${endH}:${endMStr} the same day. How many minutes long is it?`,
           answer: dur, unitVi: 'phút', unitEn: 'min',
-          explanationVi: `Thời lượng tiết học là ${dur} phút.`,
-          explanationEn: `The duration is ${dur} minutes.`,
+          explanationVi: `Từ ${sH}:10 đến ${endH}:${endMStr} là ${dur} phút.`,
+          explanationEn: `From ${sH}:10 to ${endH}:${endMStr} is ${dur} minutes.`,
           answerType: 'numeric'
         });
       }
@@ -1053,7 +1057,6 @@ window.RealWorldQuestions = (() => {
       });
     }
     for (let yr = 2004; yr <= 2040 && countCell('calendar', 'olympic') < 50; yr += 4) {
-      const nextLeap = yr + 4;
       pushQ({
         topic: 'calendar', difficulty: 'olympic', skill: 'calendar_leap_year', levelBand: nextBand(),
         questionVi: `Năm ${yr} là năm nhuận. Hỏi từ ngày 1/1/${yr} đến hết ngày 31/12/${yr + 1} có tất cả bao nhiêu ngày?`,
@@ -1064,25 +1067,29 @@ window.RealWorldQuestions = (() => {
         answerType: 'numeric'
       });
       if (countCell('calendar', 'olympic') < 50) {
+        const extraYrs = (yr % 8 === 0) ? 2 : 3;
+        const total = 366 + extraYrs * 365;
         pushQ({
           topic: 'calendar', difficulty: 'olympic', skill: 'calendar_leap_year', levelBand: nextBand(),
-          questionVi: `Năm nhuận ${yr} có bao nhiêu ngày ở tháng 2? (Gợi ý: năm nhuận kế tiếp là ${nextLeap})`,
-          questionEn: `How many days does February have in the leap year ${yr}?`,
-          answer: 29, unitVi: 'ngày', unitEn: 'days',
-          explanationVi: `Tháng 2 của năm nhuận luôn có 29 ngày.`,
-          explanationEn: `February in a leap year always has 29 days.`,
+          questionVi: `Biết ${yr} là năm nhuận và ${extraYrs} năm liền sau đều là năm không nhuận. Hỏi cả ${extraYrs + 1} năm liên tiếp từ ${yr} đến ${yr + extraYrs} có tổng cộng bao nhiêu ngày?`,
+          questionEn: `Given ${yr} is a leap year and the next ${extraYrs} years are non-leap years, how many days are there in total from ${yr} through ${yr + extraYrs}?`,
+          answer: total, unitVi: 'ngày', unitEn: 'days',
+          explanationVi: `366 + ${extraYrs} × 365 = ${total} ngày.`,
+          explanationEn: `366 + ${extraYrs} × 365 = ${total} days.`,
           answerType: 'numeric'
         });
       }
     }
     for (let d = 1; d <= 15 && countCell('calendar', 'olympic') < 50; d++) {
+      const d2 = d + (d % 5) + 1;
+      const ans = (31 - d + 1) + d2;
       pushQ({
         topic: 'calendar', difficulty: 'olympic', skill: 'calendar_date_diff', levelBand: nextBand(),
-        questionVi: `Một dự án kéo dài từ ngày ${d}/3 đến hết ngày ${d}/4 cùng năm. Tổng số ngày làm việc (tính cả 2 ngày đầu cuối) là bao nhiêu ngày?`,
-        questionEn: `A project runs from March ${d} through April ${d} (inclusive). How many days is that?`,
-        answer: 32, unitVi: 'ngày', unitEn: 'days',
-        explanationVi: `Tháng 3 có 31 ngày nên từ ${d}/3 đến ${d}/4 tính cả hai đầu là 31 + 1 = 32 ngày.`,
-        explanationEn: `March has 31 days; inclusive count from Mar ${d} to Apr ${d} is 32 days.`,
+        questionVi: `Một dự án kéo dài từ ngày ${d}/3 đến hết ngày ${d2}/4 cùng năm. Tổng số ngày (tính cả 2 ngày đầu và cuối) là bao nhiêu ngày?`,
+        questionEn: `A project runs from March ${d} through April ${d2} (inclusive). How many days is that?`,
+        answer: ans, unitVi: 'ngày', unitEn: 'days',
+        explanationVi: `Tháng 3 có 31 ngày: còn (31 − ${d} + 1) = ${32 - d} ngày ở tháng 3 cộng ${d2} ngày tháng 4 = ${ans} ngày.`,
+        explanationEn: `March has 31 days: (31 − ${d} + 1) + ${d2} = ${ans} days.`,
         answerType: 'numeric'
       });
     }
@@ -1199,17 +1206,40 @@ window.RealWorldQuestions = (() => {
         });
       }
     }
-    for (let c = 4; c <= 14 && countCell('age', 'olympic') < 50; c++) {
-      for (const m of [3, 4, 5, 6]) {
+    for (let c = 6; c <= 14 && countCell('age', 'olympic') < 50; c++) {
+      for (const m of [3, 4, 5]) {
         if (countCell('age', 'olympic') >= 50) break;
-        const diff = c * (m - 1);
+        const parent = c * m;
+        const diff = parent - c;
+        if (diff < 22 || parent > 55) continue;
         pushQ({
           topic: 'age', difficulty: 'olympic', skill: 'age_ratio', levelBand: nextBand(),
+          parentAge: parent, childAge: c,
           questionVi: `Hiện nay tuổi bố gấp ${m} lần tuổi con. Biết bố hơn con ${diff} tuổi. Hỏi hiện nay con bao nhiêu tuổi?`,
           questionEn: `Dad is ${m} times as old as his child, and Dad is ${diff} years older. How old is the child?`,
           answer: c, unitVi: 'tuổi', unitEn: 'yrs',
           explanationVi: `Hiệu số phần: ${m} − 1 = ${m - 1} phần. Tuổi con: ${diff} ÷ ${m - 1} = ${c} tuổi.`,
           explanationEn: `${diff} ÷ (${m} − 1) = ${c} years old`,
+          answerType: 'numeric'
+        });
+      }
+    }
+    for (let c = 6; c <= 13 && countCell('age', 'olympic') < 50; c++) {
+      for (const k of [2, 3, 4, 5]) {
+        if (countCell('age', 'olympic') >= 50) break;
+        const parent = c * 3 + k * 2;
+        const diff = parent - c;
+        if (diff < 22 || parent > 55) continue;
+        const futureChild = c + k;
+        const futureParent = parent + k;
+        pushQ({
+          topic: 'age', difficulty: 'olympic', skill: 'age_future_past', levelBand: nextBand(),
+          parentAge: parent, childAge: c,
+          questionVi: `Hiện nay mẹ ${parent} tuổi và con ${c} tuổi. Hỏi sau ${k} năm nữa tổng số tuổi của hai mẹ con là bao nhiêu?`,
+          questionEn: `Mom is ${parent} and her child is ${c}. What will the sum of their ages be in ${k} years?`,
+          answer: futureChild + futureParent, unitVi: 'tuổi', unitEn: 'yrs',
+          explanationVi: `(${parent} + ${k}) + (${c} + ${k}) = ${futureChild + futureParent} tuổi.`,
+          explanationEn: `(${parent} + ${k}) + (${c} + ${k}) = ${futureChild + futureParent} years.`,
           answerType: 'numeric'
         });
       }
@@ -1260,7 +1290,7 @@ window.RealWorldQuestions = (() => {
     }
     for (let v1 = 35; v1 <= 55 && countCell('motion', 'olympic') < 50; v1 += 5) {
       for (let v2 = 45; v2 <= 65 && countCell('motion', 'olympic') < 50; v2 += 5) {
-        const t = 3;
+        const t = 2 + (((v1 + v2) / 5) % 4);
         const dist = (v1 + v2) * t;
         pushQ({
           topic: 'motion', difficulty: 'olympic', skill: 'motion_meet_chase', levelBand: nextBand(),

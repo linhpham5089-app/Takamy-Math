@@ -148,7 +148,9 @@ window.LANG = {
       olympic: "Olympiad Pattern",
       visual_shape: "Visual Shape Pattern",
       visual_color: "Color Pattern",
-      alternating: "Alternating Pattern"
+      alternating: "Alternating Pattern",
+      special: "Special Pattern",
+      quadratic: "Multi-Step Pattern"
     },
     countShapes: "Count the Shapes",
     cutAssemble: "Pick the Missing Piece",
@@ -193,16 +195,14 @@ window.LANG = {
     levelCurrentReview: "Current · Stage Review",
     treasureIsland: "Treasure Island",
     playAction: "Play",
-    levelLockedMsg: "Complete Level {0} to unlock!",
     masteryBadge: "Level Completed Badge",
     backLabel: "Back",
     nextLevel: "Next Level",
     nextDifficulty: "Next Difficulty",
     backToMap: "Map",
     retryLevel: "Retry",
-    passedLevelMsg: "Completed 10/10 questions — Level {1} unlocked!",
+    passedLevelMsg: "Scored {0}/10 — Challenge complete!",
     passedFinalMsg: "Completed 10/10 questions of Review Level 10!",
-    needEightMsg: "Complete all 10/10 questions to unlock Level {1}.",
     retryQuestionHint: "Try again until you get it right!"
   },
   vi: {
@@ -351,7 +351,9 @@ window.LANG = {
       olympic: "Dạng thi Quốc tế",
       visual_shape: "Quy luật hình ảnh",
       visual_color: "Quy luật màu sắc",
-      alternating: "Quy luật luân phiên"
+      alternating: "Quy luật luân phiên",
+      special: "Quy luật đặc biệt",
+      quadratic: "Quy luật đa tầng"
     },
     countShapes: "Đếm hình",
     cutAssemble: "Chọn mảnh ghép đúng",
@@ -396,16 +398,14 @@ window.LANG = {
     levelCurrentReview: "Đang học · Ôn tập chặng",
     treasureIsland: "Đảo Kho Báu",
     playAction: "Bắt đầu",
-    levelLockedMsg: "Hoàn thành Level {0} để mở khóa!",
     masteryBadge: "Huy hiệu hoàn thành cấp độ",
     backLabel: "Quay lại",
     nextLevel: "Level tiếp theo",
     nextDifficulty: "Chuyển sang cấp độ tiếp theo",
     backToMap: "Về bản đồ",
     retryLevel: "Làm lại",
-    passedLevelMsg: "Hoàn thành 10/10 câu — Đã mở khóa Level {1}!",
+    passedLevelMsg: "Đúng {0}/10 câu — Hoàn thành thử thách!",
     passedFinalMsg: "Hoàn thành 10/10 câu mốc Ôn tập Level 10!",
-    needEightMsg: "Hoàn thành đủ 10/10 câu để mở Level {1}.",
     retryQuestionHint: "Hãy thử lại câu này cho đến khi đúng nhé!"
   }
 };

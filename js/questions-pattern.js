@@ -161,12 +161,12 @@ window.PatternQuestions = (() => {
     // n^2
     for (let n = 1; n <= 30; n++) {
       const band = n <= 12 ? [1, 3] : [4, 6];
-      q.push(makeQ([n*n, (n+1)*(n+1), (n+2)*(n+2), (n+3)*(n+3), (n+4)*(n+4)], 'n^2', 'arithmetic', { skill: 'squares', levelBand: band }));
+      q.push(makeQ([n*n, (n+1)*(n+1), (n+2)*(n+2), (n+3)*(n+3), (n+4)*(n+4)], 'n^2', 'special', { skill: 'squares', levelBand: band }));
     }
     // n^3
     for (let n = 1; n <= 20; n++) {
       const band = n <= 8 ? [4, 6] : [7, 9];
-      q.push(makeQ([n*n*n, (n+1)**3, (n+2)**3, (n+3)**3, (n+4)**3], 'n^3', 'arithmetic', { skill: 'cubes', levelBand: band }));
+      q.push(makeQ([n*n*n, (n+1)**3, (n+2)**3, (n+3)**3, (n+4)**3], 'n^3', 'special', { skill: 'cubes', levelBand: band }));
     }
     // Two-step sequences (x2+1, x2-1) for [7, 9]
     for (let s = 1; s <= 15; s++) {

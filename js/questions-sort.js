@@ -81,7 +81,7 @@ window.SortQuestions = (() => {
         { emoji: 'item_planet',  nameVi: 'Sao Mộc',  nameEn: 'Jupiter', dist: 5.20, size: 11.2 },
         { emoji: 'item_planet',  nameVi: 'Sao Thổ',  nameEn: 'Saturn',  dist: 9.58, size: 9.45 },
         { emoji: 'item_planet',  nameVi: 'Sao Thiên Vương','nameEn':'Uranus', dist:19.2,size:4.0},
-        { emoji: '♆',  nameVi: 'Sao Hải Vương','nameEn':'Neptune',dist:30.1,size:3.88},
+        { emoji: 'item_planet',  nameVi: 'Sao Hải Vương','nameEn':'Neptune',dist:30.1,size:3.88},
       ],
       criteriaVi: 'khoảng cách Mặt Trời (AU)', criteriaEn: 'distance from Sun (AU)',
       missionVi: 'Đưa các hành tinh về đúng vị trí theo khoảng cách {dir}!',
@@ -99,8 +99,8 @@ window.SortQuestions = (() => {
         { emoji: 'item_dino', nameVi: 'Brachiosaurus','nameEn':'Brachiosaurus',height:13, weight:60000},
       ],
       criteriaVi: 'chiều cao (m)', criteriaEn: 'height (m)',
-      missionVi: 'Xếp các khủng long từ thấp đến cao để chụp ảnh {dir}!',
-      missionEn: 'Line up dinosaurs from {dir} for a photo!'
+      missionVi: 'Xếp các khủng long theo chiều cao {dir} để chụp ảnh!',
+      missionEn: 'Line up dinosaurs by height from {dir} for a photo!'
     },
     ocean: {
       icon: 'item_sea',
@@ -402,16 +402,16 @@ window.SortQuestions = (() => {
       missionEn = `Duty schedule (1→4): ${p4.nameEn} is last; ${p2.nameEn} is not first but goes before ${p3.nameEn}.`;
     } else if (patternType === 3) {
       missionVi = `Ghép cặp & xếp chỗ (1→4): ${p1.nameVi} mặc ${attrs[0].vi}, ${p3.nameVi} mặc ${attrs[2].vi}; bạn mặc ${attrs[0].vi} ngồi đầu tiên; ${p4.nameVi} ngồi cuối; ${p2.nameVi} ngồi ngay trước bạn mặc ${attrs[2].vi}.`;
-      missionEn = `Pair & seat (1→4): ${p1.nameEn} wears ${attrs[0].en}, ${p3.nameEn} wears ${attrs[2].en}; the ${attrs[0].en} sits first; ${p4.nameEn} sits last; ${p2.nameEn} sits right before ${attrs[2].en}.`;
+      missionEn = `Pair & seat (1→4): ${p1.nameEn} wears ${attrs[0].en}, ${p3.nameEn} wears ${attrs[2].en}; the friend in ${attrs[0].en} sits first; ${p4.nameEn} sits last; ${p2.nameEn} sits right before the friend in ${attrs[2].en}.`;
     } else if (patternType === 4) {
-      missionVi = `Xếp chỗ ngược (1→4): ${p4.nameVi} ngồi cuối cùng; ${p3.nameVi} ngồi ngay trước ${p4.nameVi}; ${p1.nameVi} ngồi đầu tiên trước ${p2.nameVi}.`;
-      missionEn = `Reverse seats (1→4): ${p4.nameEn} sits last; ${p3.nameEn} sits right before ${p4.nameEn}; ${p1.nameEn} sits first before ${p2.nameEn}.`;
+      missionVi = `Xếp chỗ (1→4): ${p4.nameVi} ngồi cuối cùng; ${p3.nameVi} ngồi ngay trước ${p4.nameVi}; ${p1.nameVi} ngồi đầu tiên trước ${p2.nameVi}.`;
+      missionEn = `Seat order (1→4): ${p4.nameEn} sits last; ${p3.nameEn} sits right before ${p4.nameEn}; ${p1.nameEn} sits first before ${p2.nameEn}.`;
     } else if (patternType === 5) {
       missionVi = `Xếp hàng thi đấu (1→4): ${p1.nameVi} không ở vị trí 2, 3 hay 4; ${p2.nameVi} đứng ngay sau ${p1.nameVi}; ${p4.nameVi} đứng sau ${p3.nameVi}.`;
       missionEn = `Race lineup (1→4): ${p1.nameEn} is not in spot 2, 3, or 4; ${p2.nameEn} is right after ${p1.nameEn}; ${p4.nameEn} is after ${p3.nameEn}.`;
     } else if (patternType === 6) {
-      missionVi = `Ghép huy hiệu (1→4): ${p1.nameVi} đeo ${attrs[0].vi}, ${p2.nameVi} đeo ${attrs[1].vi}; bạn đeo ${attrs[0].vi} đứng đầu; ${p4.nameVi} đứng cuối; ${p3.nameVi} đứng giữa ${p2.nameVi} và ${p4.nameVi}.`;
-      missionEn = `Badge pairing (1→4): ${p1.nameEn} has ${attrs[0].en}, ${p2.nameEn} has ${attrs[1].en}; ${attrs[0].en} is first; ${p4.nameEn} is last; ${p3.nameEn} is between ${p2.nameEn} and ${p4.nameEn}.`;
+      missionVi = `Ghép màu áo & xếp hàng (1→4): ${p1.nameVi} mặc ${attrs[0].vi}, ${p2.nameVi} mặc ${attrs[1].vi}; bạn mặc ${attrs[0].vi} đứng đầu; ${p4.nameVi} đứng cuối; ${p3.nameVi} đứng giữa ${p2.nameVi} và ${p4.nameVi}.`;
+      missionEn = `Shirt pairing (1→4): ${p1.nameEn} wears ${attrs[0].en}, ${p2.nameEn} wears ${attrs[1].en}; the friend in ${attrs[0].en} is first; ${p4.nameEn} is last; ${p3.nameEn} is between ${p2.nameEn} and ${p4.nameEn}.`;
     } else {
       missionVi = `Xếp bàn học (1→4): ${p1.nameVi} ngồi đầu bàn; ${p2.nameVi} ngồi cạnh ${p1.nameVi}; ${p3.nameVi} ngồi trước ${p4.nameVi}.`;
       missionEn = `Desk order (1→4): ${p1.nameEn} sits first; ${p2.nameEn} sits next to ${p1.nameEn}; ${p3.nameEn} sits before ${p4.nameEn}.`;
@@ -483,12 +483,31 @@ window.SortQuestions = (() => {
     };
   }
 
+  const CRITERIA_META = {
+    'dinosaurs:weight': {
+      criteriaVi: 'cân nặng (kg)', criteriaEn: 'weight (kg)',
+      missionVi: 'Xếp các khủng long theo cân nặng từ {dir}!',
+      missionEn: 'Line up dinosaurs by weight from {dir}!'
+    },
+    'planets:size': {
+      criteriaVi: 'kích thước (so với Trái Đất)', criteriaEn: 'relative size (Earth = 1)',
+      missionVi: 'Xếp các hành tinh theo kích thước từ {dir}!',
+      missionEn: 'Sort planets by size from {dir}!'
+    },
+    'ocean:size': {
+      criteriaVi: 'kích thước (cm)', criteriaEn: 'size (cm)',
+      missionVi: 'Xếp các sinh vật biển theo kích thước từ {dir}!',
+      missionEn: 'Sort sea creatures by size from {dir}!'
+    }
+  };
+
   function makeThemedScenario(rng, grade, themeName, direction, band) {
     const diff = DIFF[grade] || DIFF.easy;
     const theme = THEMES[themeName];
     const [minC, maxC] = diff.count;
     const count = Math.min(theme.items.length, band[0] === 1 ? minC : (band[0] === 7 ? maxC : seededRnd(rng, minC, maxC)));
     const criterionKey = diff.criterionKey(themeName);
+    const meta = CRITERIA_META[`${themeName}:${criterionKey}`] || theme;
     const selected = seededShuffle(rng, theme.items).slice(0, count);
     const items = selected.map(obj => ({
       emoji: obj.emoji, nameVi: obj.nameVi, nameEn: obj.nameEn,
@@ -498,14 +517,14 @@ window.SortQuestions = (() => {
     }));
     const dirVi = direction === 'asc' ? 'nhỏ đến lớn' : 'lớn đến nhỏ';
     const dirEn = direction === 'asc' ? 'smallest to largest' : 'largest to smallest';
-    const skill = `themed_${themeName}`;
+    const skill = `themed_${themeName}_${criterionKey}`;
     return {
       items, direction, theme: themeName, themeIcon: theme.icon,
-      criteriaVi: theme.criteriaVi, criteriaEn: theme.criteriaEn,
-      missionVi: theme.missionVi.replace('{dir}', dirVi),
-      missionEn: theme.missionEn.replace('{dir}', dirEn),
+      criteriaVi: meta.criteriaVi, criteriaEn: meta.criteriaEn,
+      missionVi: meta.missionVi.replace('{dir}', dirVi),
+      missionEn: meta.missionEn.replace('{dir}', dirEn),
       type: 'themed', skill, skillId: skill, levelBand: band,
-      sig: `th_${grade}_${themeName}_${direction}_${items.map(it => it.num).sort((x, y) => x - y).join(',')}`
+      sig: `th_${grade}_${themeName}_${criterionKey}_${direction}_${items.map(it => it.num).sort((x, y) => x - y).join(',')}`
     };
   }
 

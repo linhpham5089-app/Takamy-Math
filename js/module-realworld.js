@@ -375,11 +375,12 @@ window.RealWorldModule = (() => {
       }
     });
 
-    const unit = lang === 'vi' ? (q.unitVi !== undefined ? q.unitVi : (q.unit || '')) : (q.unitEn !== undefined ? q.unitEn : (q.unit || ''));
+    const rawUnit = lang === 'vi' ? (q.unitVi !== undefined ? q.unitVi : (q.unit || '')) : (q.unitEn !== undefined ? q.unitEn : (q.unit || ''));
+    const unit = String(rawUnit || '').trim();
     const displayAns = lang === 'vi' ? (q.displayAnswerVi || q.displayAnswer) : (q.displayAnswerEn || q.displayAnswer);
     const ansDisplay = displayAns || (q.topic === 'money' && typeof q.answer === 'number'
-      ? q.answer.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US') + unit
-      : q.answer + (unit ? ' ' + unit : ''));
+      ? q.answer.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US') + (unit ? (unit === 'đ' ? 'đ' : ' ' + unit) : '')
+      : q.answer + (unit ? (unit.startsWith(':') ? unit : ' ' + unit) : ''));
 
     fb.className = 'feedback-bar wrong-fb solution-fb';
     fb.innerHTML = `<span><b>${t('solutionLabel')}</b> ${ansDisplay}</span>`;
@@ -425,7 +426,16 @@ window.RealWorldModule = (() => {
         (pHr.ok ? rwMin : rwHr).focus();
         return;
       }
-      if (!Number.isInteger(pHr.value) || !Number.isInteger(pMin.value) || pHr.value < 0 || pMin.value < 0 || pMin.value >= 60) {
+      if (!Number.isInteger(pHr.value) || pHr.value < 0) {
+        if (fb) {
+          fb.className = 'feedback-bar wrong-fb';
+          fb.innerHTML = `<span>${lang === 'vi' ? 'Số giờ cần là số nguyên không âm nhé!' : 'Hours must be a whole number (0 or greater)!'}</span>`;
+          fb.style.display = 'flex';
+        }
+        rwHr.focus();
+        return;
+      }
+      if (!Number.isInteger(pMin.value) || pMin.value < 0 || pMin.value >= 60) {
         if (fb) {
           fb.className = 'feedback-bar wrong-fb';
           fb.innerHTML = `<span>${lang === 'vi' ? 'Số phút cần là số nguyên từ 0 đến 59 nhé!' : 'Minutes must be a whole number from 0 to 59!'}</span>`;

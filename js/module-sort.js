@@ -6,7 +6,23 @@
 window.SortModule = (() => {
   let state = {};
   let dragEl = null, dragOrigin = null;
-  let touchDragEl = null, touchClone = null, touchOffX = 0, touchOffY = 0;
+  let touchDragEl = null, touchClone = null, touchOffX = 0, touchOffY = 0, touchStartX = 0, touchStartY = 0, touchMoved = false;
+
+  function persistSortResume() {
+    if (!window.saveLevelResume || !state.currentQuestion) return;
+    window.saveLevelResume('m2', state.grade, state.level || 1, {
+      currentQ: state.currentQ,
+      score: state.score,
+      correctCount: state.correctCount,
+      firstTryCorrect: state.firstTryCorrect || 0,
+      afterHintCorrect: state.afterHintCorrect || 0,
+      streak: state.streak,
+      attempts: state.attempts || 0,
+      answered: Boolean(state.answered),
+      placed: Array.isArray(state.placed) ? [...state.placed] : [],
+      currentQuestion: state.currentQuestion
+    });
+  }
 
   // ─── Start ────────────────────────────────────────────────────
   function start(grade, onComplete, level = 1) {
@@ -14,7 +30,8 @@ window.SortModule = (() => {
     document.querySelectorAll('.sort-controls').forEach(el => el.style.display = 'none');
     setupTapZones();
     const saved = window.loadLevelResume ? window.loadLevelResume('m2', grade, level) : null;
-    if (saved && saved.currentQ >= 1 && saved.currentQ <= totalQ && saved.currentQuestion) {
+    if (saved && saved.currentQ >= 1 && saved.currentQ <= totalQ && saved.currentQuestion && Array.isArray(saved.currentQuestion.items)) {
+      const savedPlaced = Array.isArray(saved.placed) ? [...saved.placed] : [];
       state = {
         grade, level, totalQ,
         currentQ: saved.currentQ, score: saved.score || 0,
@@ -22,11 +39,17 @@ window.SortModule = (() => {
         firstTryCorrect: saved.firstTryCorrect || 0,
         afterHintCorrect: saved.afterHintCorrect || 0,
         streak: saved.streak || 0,
-        onComplete, questionPool: [], usedSigs: new Set(), performanceStreak: 0, selected: null, attempts: 0,
+        onComplete, questionPool: [], usedSigs: new Set(), performanceStreak: 0, selected: null,
+        attempts: saved.attempts || 0,
+        answered: Boolean(saved.answered),
         currentQuestion: saved.currentQuestion,
-        placed: [], items: [...saved.currentQuestion.items]
+        placed: savedPlaced, items: [...saved.currentQuestion.items]
       };
-      renderRound(state.currentQuestion);
+      renderRound(state.currentQuestion, {
+        attempts: state.attempts,
+        answered: state.answered,
+        placed: savedPlaced
+      });
       return;
     }
     state = {
@@ -47,6 +70,12 @@ window.SortModule = (() => {
         if (e.target.closest('.sort-card')) return;
         if (state.selected && state.selected.zone === 'source') {
           moveCardBetweenZones(state.selected.idx, 'source', 'dropzone');
+        } else if (state.selected && state.selected.zone === 'placed') {
+          const fromIdx = state.selected.idx;
+          const item = state.placed.splice(fromIdx, 1)[0];
+          state.placed.push(item);
+          clearSelection();
+          rebuildDropzone();
         }
       });
     }
@@ -72,36 +101,49 @@ window.SortModule = (() => {
     }
     state.currentQ++;
 
-    // Get fresh question from pool
+    // Get fresh question from pool without repeating used signatures
     if (!state.usedSigs) state.usedSigs = new Set();
     if (state.questionPool.length === 0) {
-      state.questionPool = window.SortQuestions.getRandom(state.grade, 20, state.level || 1);
+      state.questionPool = window.SortQuestions.getRandom(state.grade, 30, state.level || 1);
     }
     let idx = state.questionPool.findIndex(item => !item.sig || !state.usedSigs.has(item.sig));
     if (idx === -1) {
-      state.questionPool = window.SortQuestions.getRandom(state.grade, 20, state.level || 1);
-      idx = 0;
+      state.questionPool = window.SortQuestions.getRandom(state.grade, 30, state.level || 1);
+      idx = state.questionPool.findIndex(item => !item.sig || !state.usedSigs.has(item.sig));
     }
-    const q = state.questionPool.splice(idx, 1)[0];
+    const q = idx !== -1 ? state.questionPool.splice(idx, 1)[0] : null;
+    if (!q || !Array.isArray(q.items) || q.items.length === 0) {
+      const fb = document.getElementById('p2-feedback');
+      const nb = document.getElementById('p2-next');
+      if (fb) {
+        fb.className = 'feedback-bar wrong-fb';
+        fb.textContent = window.currentLang === 'en' ? 'Questions are being updated. Please go back.' : 'Nội dung đang được bổ sung. Con hãy quay lại nhé!';
+        fb.style.display = 'flex';
+      }
+      if (nb) {
+        nb.className = 'next-btn show';
+        nb.textContent = t('backToMap');
+        nb.onclick = () => { if (typeof window.goMap === 'function') window.goMap(); };
+      }
+      return;
+    }
     if (q && q.sig) state.usedSigs.add(q.sig);
     state.currentQuestion = q;
     state.placed = [];
     state.items = [...q.items];
-    if (window.saveLevelResume) {
-      window.saveLevelResume('m2', state.grade, state.level || 1, {
-        currentQ: state.currentQ, score: state.score,
-        correctCount: state.correctCount, streak: state.streak, currentQuestion: q
-      });
-    }
+    state.attempts = 0;
+    state.answered = false;
+    persistSortResume();
 
     renderRound(q);
   }
 
   // ─── Rendering ────────────────────────────────────────────────
-  function renderRound(q) {
-    state.attempts = 0;
+  function renderRound(q, restore = null) {
+    state.attempts = restore ? (restore.attempts || 0) : 0;
+    state.answered = restore ? Boolean(restore.answered) : false;
     const subBtn = document.getElementById('p2-submit');
-    if (subBtn) subBtn.disabled = false;
+    if (subBtn) subBtn.disabled = state.answered;
     const lang = window.currentLang || 'vi';
 
     // Progress
@@ -146,23 +188,50 @@ window.SortModule = (() => {
       b.classList.toggle('active', b.dataset.dir === q.direction);
     });
 
-    // Render source cards
+    // Render source & placed cards (restoring exact placed order if resuming)
     const source = document.getElementById('p2-source');
-    source.innerHTML = '';
-    state.items.forEach((item, idx) => {
-      source.appendChild(createCard(item, idx, 'source'));
-    });
-
-    // Clear drop zone
     const dz = document.getElementById('p2-dropzone');
-    dz.innerHTML = `<span class="drop-zone-label">↓ ${lang === 'vi' ? 'Kéo vào đây' : 'Drag here'}</span>`;
+    source.innerHTML = '';
+    dz.innerHTML = `<span class="drop-zone-label">↓ ${lang === 'vi' ? 'Chạm hoặc kéo thẻ vào đây' : 'Tap or drag cards here'}</span>`;
 
-    // Reset UI
+    const restoredPlaced = restore && Array.isArray(restore.placed) ? restore.placed : [];
+    const placedCounts = new Map();
+    restoredPlaced.forEach(p => {
+      const k = JSON.stringify(p);
+      placedCounts.set(k, (placedCounts.get(k) || 0) + 1);
+    });
+    state.items.forEach((item, idx) => {
+      const k = JSON.stringify(item);
+      const cnt = placedCounts.get(k) || 0;
+      if (cnt > 0) {
+        placedCounts.set(k, cnt - 1);
+      } else {
+        source.appendChild(createCard(item, idx, 'source'));
+      }
+    });
+    if (restoredPlaced.length > 0) {
+      dz.innerHTML = '';
+      restoredPlaced.forEach((item, i) => appendToZone(item, i, 'placed'));
+    }
+
+    // Reset or restore feedback/next
     const fb = document.getElementById('p2-feedback');
-    fb.className = 'feedback-bar';
-    fb.style.display = 'none';
     const nb = document.getElementById('p2-next');
-    nb.className = 'next-btn';
+    if (state.answered) {
+      revealSortSolution();
+    } else if (state.attempts === 1) {
+      const dirHint = q.direction === 'asc'
+        ? (lang === 'vi' ? 'nhỏ đến lớn' : 'smallest to largest')
+        : (lang === 'vi' ? 'lớn đến nhỏ' : 'largest to smallest');
+      fb.className = 'feedback-bar wrong-fb';
+      fb.innerHTML = `<span class="inline-icon-label">${AppIcons.render('thinking', 'sm')}<span>${t('wrong')}</span></span><span style="font-size:0.85rem;opacity:0.95">${lang === 'vi' ? `Con thử so sánh lại theo tiêu chí “${criteria}”, ${dirHint} nhé.` : `Try comparing again by “${criteria}”, ${dirHint}.`}</span>`;
+      fb.style.display = 'flex';
+      nb.className = 'next-btn';
+    } else {
+      fb.className = 'feedback-bar';
+      fb.style.display = 'none';
+      nb.className = 'next-btn';
+    }
   }
 
   // ─── Card creation ────────────────────────────────────────────
@@ -197,20 +266,26 @@ window.SortModule = (() => {
         valDisplay = item.criterionValue >= 1000
           ? (item.criterionValue / 1000).toFixed(0) + 'k ' + (lang === 'vi' ? 'đ' : 'VND')
           : item.criterionValue + currency;
+      } else if (criteriaEn.includes('weight') && criteriaEn.includes('(kg)')) {
+        valDisplay = item.criterionValue.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US') + ' kg';
       } else if (criteriaEn.includes('weight')) {
         valDisplay = item.criterionValue >= 1000000
           ? (item.criterionValue / 1000000).toFixed(1) + (lang === 'vi' ? ' tấn' : ' t')
           : item.criterionValue >= 1000
           ? (item.criterionValue / 1000).toFixed(1) + ' kg'
           : item.criterionValue + ' g';
+      } else if (criteriaEn.includes('relative size')) {
+        valDisplay = item.criterionValue + '×';
       } else if (criteriaEn.includes('height')) {
         valDisplay = item.criterionValue + ' m';
       } else if (criteriaEn.includes('size')) {
         valDisplay = item.criterionValue + ' cm';
-      } else if (criteriaEn.includes('stage') || criteriaEn.includes('power') || criteriaEn.includes('value')) {
+      } else if (criteriaEn.includes('power')) {
+        valDisplay = item.criterionValue + ' ⚡';
+      } else if (criteriaEn.includes('stage') || criteriaEn.includes('value')) {
         valDisplay = ''; // hidden – logical ordering or math
       } else if (criteriaEn.includes('score')) {
-        valDisplay = item.criterionValue + ' pts';
+        valDisplay = item.criterionValue + (lang === 'vi' ? ' điểm' : ' pts');
       }
     }
 
@@ -228,28 +303,7 @@ window.SortModule = (() => {
       `;
     }
 
-    if (zone === 'placed') {
-      const moveBar = document.createElement('div');
-      moveBar.className = 'sort-move-bar';
-      const leftBtn = document.createElement('button');
-      leftBtn.type = 'button';
-      leftBtn.className = 'sort-move-btn';
-      leftBtn.textContent = '←';
-      leftBtn.setAttribute('aria-label', lang === 'vi' ? 'Chuyển sang trái' : 'Move left');
-      leftBtn.addEventListener('click', (e) => { e.stopPropagation(); reorderPlaced(idx, -1); });
-      const rightBtn = document.createElement('button');
-      rightBtn.type = 'button';
-      rightBtn.className = 'sort-move-btn';
-      rightBtn.textContent = '→';
-      rightBtn.setAttribute('aria-label', lang === 'vi' ? 'Chuyển sang phải' : 'Move right');
-      rightBtn.addEventListener('click', (e) => { e.stopPropagation(); reorderPlaced(idx, 1); });
-      moveBar.appendChild(leftBtn);
-      moveBar.appendChild(rightBtn);
-      card.appendChild(moveBar);
-    }
-
-    card.addEventListener('click', (e) => {
-      if (e.target.closest('.sort-move-btn')) return;
+    card.addEventListener('click', () => {
       onCardTap(card);
     });
     card.addEventListener('keydown', (e) => {
@@ -273,20 +327,52 @@ window.SortModule = (() => {
 
   function clearSelection() {
     state.selected = null;
-    document.querySelectorAll('.sort-card.selected').forEach(el => el.classList.remove('selected'));
+    document.querySelectorAll('.sort-card.selected').forEach(el => {
+      el.classList.remove('selected');
+      el.setAttribute('aria-pressed', 'false');
+    });
+    const dz = document.getElementById('p2-dropzone');
+    if (dz) dz.classList.remove('has-selected-source');
   }
 
   function onCardTap(card) {
     const idx = parseInt(card.dataset.idx);
     const zone = card.dataset.zone;
-    if (state.selected && state.selected.idx === idx && state.selected.zone === zone) {
-      // Second tap on same card: toggle between source and dropzone for effortless 2-tap placement
-      moveCardBetweenZones(idx, zone, zone === 'source' ? 'dropzone' : 'source');
-      return;
+    if (state.selected) {
+      if (state.selected.idx === idx && state.selected.zone === zone) {
+        if (zone === 'placed') {
+          clearSelection();
+        } else {
+          moveCardBetweenZones(idx, zone, 'dropzone');
+        }
+        return;
+      }
+      if (state.selected.zone === 'placed' && zone === 'placed') {
+        const a = state.selected.idx, b = idx;
+        const tmp = state.placed[a];
+        state.placed[a] = state.placed[b];
+        state.placed[b] = tmp;
+        clearSelection();
+        rebuildDropzone();
+        return;
+      }
+      if (state.selected.zone === 'source' && zone === 'placed') {
+        const srcIdx = state.selected.idx;
+        const srcEl = document.querySelector(`#p2-source .sort-card[data-idx="${srcIdx}"]`);
+        state.placed.splice(idx, 0, state.items[srcIdx]);
+        if (srcEl) srcEl.remove();
+        clearSelection();
+        rebuildDropzone();
+        if (document.getElementById('p2-source').children.length === 0) removeDropZoneLabel();
+        return;
+      }
     }
     clearSelection();
     state.selected = { idx, zone };
     card.classList.add('selected');
+    card.setAttribute('aria-pressed', 'true');
+    const dz = document.getElementById('p2-dropzone');
+    if (dz && zone === 'source') dz.classList.add('has-selected-source');
   }
 
   function reorderPlaced(idx, dir) {
@@ -317,6 +403,77 @@ window.SortModule = (() => {
     if (document.getElementById('p2-source').children.length === 0) {
       removeDropZoneLabel();
     }
+    persistSortResume();
+  }
+
+  // ─── Drop insertion helpers ───────────────────────────────────
+  function getDropInsertIndex(clientX, clientY) {
+    const dz = document.getElementById('p2-dropzone');
+    if (!dz) return state.placed.length;
+    const cards = Array.from(dz.querySelectorAll('.sort-card')).filter(c => c !== dragEl && c !== touchDragEl);
+    if (cards.length === 0) return 0;
+
+    // Group cards by visual row (within 16px vertical tolerance)
+    let bestIdx = cards.length;
+    for (let i = 0; i < cards.length; i++) {
+      const r = cards[i].getBoundingClientRect();
+      const midY = r.top + r.height / 2;
+      const midX = r.left + r.width / 2;
+      if (clientY < r.top - 6) {
+        bestIdx = i;
+        break;
+      }
+      if (clientY <= r.bottom + 6 && clientX < midX) {
+        bestIdx = i;
+        break;
+      }
+    }
+    // Map filtered visual card index back to state.placed index
+    if (bestIdx >= cards.length) return state.placed.length;
+    const refIdx = parseInt(cards[bestIdx].dataset.idx);
+    return Number.isNaN(refIdx) ? state.placed.length : refIdx;
+  }
+
+  function clearDropIndicator() {
+    document.querySelectorAll('#p2-dropzone .sort-card.drop-insert-before, #p2-dropzone .sort-card.drop-insert-after')
+      .forEach(el => el.classList.remove('drop-insert-before', 'drop-insert-after'));
+  }
+
+  function showDropIndicator(insertIdx) {
+    clearDropIndicator();
+    const dz = document.getElementById('p2-dropzone');
+    if (!dz) return;
+    const cards = Array.from(dz.querySelectorAll('.sort-card')).filter(c => c !== dragEl && c !== touchDragEl);
+    if (cards.length === 0) return;
+    const targetCard = cards.find(c => parseInt(c.dataset.idx) === insertIdx);
+    if (targetCard) {
+      targetCard.classList.add('drop-insert-before');
+    } else {
+      cards[cards.length - 1].classList.add('drop-insert-after');
+    }
+  }
+
+  function insertOrReorderInDropzone(fromZone, fromIdx, insertIdx) {
+    clearDropIndicator();
+    clearSelection();
+    if (fromZone === 'source') {
+      const srcEl = document.querySelector(`#p2-source .sort-card[data-idx="${fromIdx}"]`);
+      const safeIdx = Math.max(0, Math.min(insertIdx, state.placed.length));
+      state.placed.splice(safeIdx, 0, state.items[fromIdx]);
+      if (srcEl) srcEl.remove();
+      rebuildDropzone();
+    } else if (fromZone === 'placed') {
+      if (fromIdx < 0 || fromIdx >= state.placed.length) return;
+      const item = state.placed.splice(fromIdx, 1)[0];
+      let targetIdx = insertIdx > fromIdx ? insertIdx - 1 : insertIdx;
+      targetIdx = Math.max(0, Math.min(targetIdx, state.placed.length));
+      state.placed.splice(targetIdx, 0, item);
+      rebuildDropzone();
+    }
+    if (document.getElementById('p2-source').children.length === 0) {
+      removeDropZoneLabel();
+    }
+    persistSortResume();
   }
 
   // ─── Drag (desktop) ───────────────────────────────────────────
@@ -329,27 +486,44 @@ window.SortModule = (() => {
   function onDragEnd() {
     if (dragEl) dragEl.classList.remove('dragging');
     dragEl = null;
+    clearDropIndicator();
   }
 
-  window._sortDrop = function(targetZone) {
+  window._sortDragOver = function(targetZone, e) {
+    if (!dragEl) return;
+    if (targetZone === 'dropzone' && e) {
+      const insertIdx = getDropInsertIndex(e.clientX, e.clientY);
+      showDropIndicator(insertIdx);
+    } else {
+      clearDropIndicator();
+    }
+  };
+
+  window._sortDragLeave = function() {
+    clearDropIndicator();
+  };
+
+  window._sortDrop = function(targetZone, e) {
+    clearDropIndicator();
     if (!dragEl) return;
     const idx = parseInt(dragEl.dataset.idx);
     const fromZone = dragEl.dataset.zone;
 
-    if (targetZone === 'dropzone' && fromZone === 'source') {
-      state.placed.push(state.items[idx]);
-      dragEl.remove();
-      appendToZone(state.items[idx], state.placed.length - 1, 'placed');
+    if (targetZone === 'dropzone') {
+      const insertIdx = e ? getDropInsertIndex(e.clientX, e.clientY) : state.placed.length;
+      insertOrReorderInDropzone(fromZone, idx, insertIdx);
     } else if (targetZone === 'source' && fromZone === 'placed') {
       const item = state.placed.splice(idx, 1)[0];
       dragEl.remove();
       const card = createCard(item, state.items.indexOf(item), 'source');
       document.getElementById('p2-source').appendChild(card);
+      clearSelection();
       rebuildDropzone();
     }
     if (document.getElementById('p2-source').children.length === 0) {
       removeDropZoneLabel();
     }
+    persistSortResume();
   };
 
   function appendToZone(item, idx, zone) {
@@ -364,8 +538,9 @@ window.SortModule = (() => {
     const dz = document.getElementById('p2-dropzone');
     const lang = window.currentLang || 'vi';
     dz.innerHTML = state.placed.length === 0
-      ? `<span class="drop-zone-label">↓ ${lang === 'vi' ? 'Kéo vào đây' : 'Drag here'}</span>` : '';
+      ? `<span class="drop-zone-label">↓ ${lang === 'vi' ? 'Chạm hoặc kéo thẻ vào đây' : 'Tap or drag cards here'}</span>` : '';
     state.placed.forEach((item, i) => appendToZone(item, i, 'placed'));
+    persistSortResume();
   }
 
   function removeDropZoneLabel() {
@@ -373,76 +548,110 @@ window.SortModule = (() => {
     if (lbl) lbl.remove();
   }
 
-  // ─── Touch drag ───────────────────────────────────────────────
+  // ─── Touch drag (only activates after 8px move so tap-to-select/place works cleanly) ───
   function onTouchStart(e) {
     const card = e.currentTarget;
-    touchDragEl = card;
     const touch = e.touches[0];
+    touchDragEl = card;
+    touchClone = null;
+    touchMoved = false;
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
     const rect = card.getBoundingClientRect();
     touchOffX = touch.clientX - rect.left;
     touchOffY = touch.clientY - rect.top;
 
-    touchClone = card.cloneNode(true);
-    touchClone.style.cssText = `
-      position:fixed;z-index:9999;pointer-events:none;
-      width:${rect.width}px;height:${rect.height}px;
-      left:${rect.left}px;top:${rect.top}px;
-      opacity:0.9;transform:scale(1.12) rotate(4deg);
-      box-shadow:0 16px 48px rgba(48,209,88,0.45);
-      border:2px solid #30D158;border-radius:16px;
-    `;
-    document.body.appendChild(touchClone);
-    card.style.opacity = '0.25';
-
     document.addEventListener('touchmove', onTouchMove, { passive: false });
-    document.addEventListener('touchend', onTouchEnd);
-    e.preventDefault();
+    document.addEventListener('touchend', onTouchEnd, { once: true });
+    document.addEventListener('touchcancel', onTouchEnd, { once: true });
   }
 
   function onTouchMove(e) {
-    if (!touchClone) return;
+    if (!touchDragEl) return;
     const touch = e.touches[0];
-    touchClone.style.left = (touch.clientX - touchOffX) + 'px';
-    touchClone.style.top  = (touch.clientY - touchOffY) + 'px';
+    if (!touchMoved) {
+      const dist = Math.hypot(touch.clientX - touchStartX, touch.clientY - touchStartY);
+      if (dist < 8) return;
+      touchMoved = true;
+      const rect = touchDragEl.getBoundingClientRect();
+      touchClone = touchDragEl.cloneNode(true);
+      touchClone.style.cssText = `
+        position:fixed;z-index:9999;pointer-events:none;
+        width:${rect.width}px;height:${rect.height}px;
+        left:${rect.left}px;top:${rect.top}px;
+        opacity:0.9;transform:scale(1.08) rotate(2deg);
+        box-shadow:0 16px 40px rgba(48,209,88,0.45);
+        border:2px solid #30D158;border-radius:16px;
+      `;
+      document.body.appendChild(touchClone);
+      touchDragEl.classList.add('dragging');
+      touchDragEl.style.opacity = '0.25';
+    }
+    if (touchClone) {
+      touchClone.style.left = (touch.clientX - touchOffX) + 'px';
+      touchClone.style.top  = (touch.clientY - touchOffY) + 'px';
+      const dz = document.getElementById('p2-dropzone');
+      const src = document.getElementById('p2-source');
+      const overEl = document.elementFromPoint(touch.clientX, touch.clientY);
+      const inDz = Boolean(overEl && dz && (dz.contains(overEl) || overEl === dz));
+      const inSrc = Boolean(overEl && src && (src.contains(overEl) || overEl === src));
+      if (dz) dz.classList.toggle('drag-over', inDz);
+      if (src) src.classList.toggle('drag-over', inSrc && touchDragEl.dataset.zone === 'placed');
+      if (inDz) {
+        showDropIndicator(getDropInsertIndex(touch.clientX, touch.clientY));
+      } else {
+        clearDropIndicator();
+      }
+    }
     e.preventDefault();
   }
 
   function onTouchEnd(e) {
-    if (!touchDragEl || !touchClone) return;
-    const touch = e.changedTouches[0];
-    const target = document.elementFromPoint(touch.clientX, touch.clientY);
-
-    touchClone.remove(); touchClone = null;
-    touchDragEl.style.opacity = '';
-
+    document.removeEventListener('touchmove', onTouchMove);
+    document.removeEventListener('touchend', onTouchEnd);
+    document.removeEventListener('touchcancel', onTouchEnd);
     const dz  = document.getElementById('p2-dropzone');
     const src = document.getElementById('p2-source');
+    if (dz) dz.classList.remove('drag-over');
+    if (src) src.classList.remove('drag-over');
+    clearDropIndicator();
+    if (!touchDragEl) return;
+    if (!touchMoved || !touchClone) {
+      touchDragEl = null;
+      touchMoved = false;
+      return;
+    }
+    const touch = e.changedTouches && e.changedTouches[0];
+    if (touchClone) { touchClone.remove(); touchClone = null; }
+    touchDragEl.classList.remove('dragging');
+    touchDragEl.style.opacity = '';
 
-    if (dz && (dz.contains(target) || target === dz)) {
-      if (touchDragEl.dataset.zone === 'source') {
-        const idx = parseInt(touchDragEl.dataset.idx);
-        state.placed.push(state.items[idx]);
-        touchDragEl.remove();
-        appendToZone(state.items[idx], state.placed.length - 1, 'placed');
-      }
-    } else if (src && (src.contains(target) || target === src)) {
-      if (touchDragEl.dataset.zone === 'placed') {
-        const idx = parseInt(touchDragEl.dataset.idx);
-        const item = state.placed.splice(idx, 1)[0];
-        touchDragEl.remove();
-        const card = createCard(item, state.items.indexOf(item), 'source');
-        src.appendChild(card);
-        rebuildDropzone();
-      }
+    const target = touch ? document.elementFromPoint(touch.clientX, touch.clientY) : null;
+    const inDz = Boolean(target && dz && (dz.contains(target) || target === dz));
+
+    if (inDz) {
+      const idx = parseInt(touchDragEl.dataset.idx);
+      const fromZone = touchDragEl.dataset.zone;
+      const insertIdx = getDropInsertIndex(touch.clientX, touch.clientY);
+      insertOrReorderInDropzone(fromZone, idx, insertIdx);
+    } else if (touchDragEl.dataset.zone === 'placed') {
+      const idx = parseInt(touchDragEl.dataset.idx);
+      const item = state.placed.splice(idx, 1)[0];
+      touchDragEl.remove();
+      const card = createCard(item, state.items.indexOf(item), 'source');
+      if (src) src.appendChild(card);
+      rebuildDropzone();
+      clearSelection();
     }
 
     touchDragEl = null;
-    document.removeEventListener('touchmove', onTouchMove);
-    document.removeEventListener('touchend', onTouchEnd);
+    touchMoved = false;
     if (document.getElementById('p2-source').children.length === 0) removeDropZoneLabel();
+    persistSortResume();
   }
 
   function revealSortSolution() {
+    state.answered = true;
     const lang = window.currentLang || 'vi';
     const q = state.currentQuestion;
     const sorted = [...state.items].sort((a, b) =>
@@ -454,6 +663,7 @@ window.SortModule = (() => {
     const nb = document.getElementById('p2-next');
     const subBtn = document.getElementById('p2-submit');
     if (subBtn) subBtn.disabled = true;
+    persistSortResume();
 
     fb.className = 'feedback-bar wrong-fb solution-fb';
     fb.innerHTML = `<span class="inline-icon-label">${AppIcons.render('bulb', 'sm')}<span><b>${t('solutionLabel')}</b> ${correctOrder}</span></span><span style="font-size:0.84rem;opacity:0.95">${criteria}</span>`;
@@ -468,6 +678,7 @@ window.SortModule = (() => {
 
   // ─── Check Answer ─────────────────────────────────────────────
   function checkSort() {
+    if (state.answered) return;
     const lang = window.currentLang || 'vi';
     const q    = state.currentQuestion;
 
@@ -502,6 +713,9 @@ window.SortModule = (() => {
     const fb = document.getElementById('p2-feedback');
     const nb = document.getElementById('p2-next');
     if (isCorrect) {
+      state.answered = true;
+      const subBtn = document.getElementById('p2-submit');
+      if (subBtn) subBtn.disabled = true;
       if (state.performanceStreak < 0) state.performanceStreak = 0;
       state.performanceStreak++;
       state.streak++;
@@ -511,6 +725,7 @@ window.SortModule = (() => {
       const pts = state.streak >= 3 ? 15 : 10;
       state.score += pts;
       document.getElementById('p2-score').textContent = state.score;
+      persistSortResume();
       fb.className = 'feedback-bar correct-fb';
       fb.innerHTML = `<span class="inline-icon-label">${AppIcons.render('party', 'sm')}<span>${t('correct')}</span></span><span class="inline-icon-label" style="font-size:0.85rem;opacity:0.8"><span>+${pts} pts</span>${AppIcons.render('star_full', 'sm')}</span>`;
       fb.style.display = 'flex';
@@ -528,6 +743,7 @@ window.SortModule = (() => {
       state.streak = 0;
 
       if (state.attempts === 1) {
+        persistSortResume();
         const criteria = lang === 'vi' ? q.criteriaVi : q.criteriaEn;
         const dirHint = q.direction === 'asc'
           ? (lang === 'vi' ? 'nhỏ đến lớn' : 'smallest to largest')
@@ -552,6 +768,8 @@ window.SortModule = (() => {
   }
 
   function shuffleCards() {
+    if (state.answered) return;
+    clearSelection();
     const shBtn = document.getElementById('p2-shuffle');
     if (shBtn) {
       shBtn.classList.remove('is-shuffling');
@@ -571,6 +789,7 @@ window.SortModule = (() => {
     dz.innerHTML = `<span class="drop-zone-label">↓ ${lang === 'vi' ? 'Kéo vào đây' : 'Drag here'}</span>`;
     document.getElementById('p2-feedback').style.display = 'none';
     document.getElementById('p2-next').className = 'next-btn';
+    persistSortResume();
   }
 
   // ─── Star burst effect ────────────────────────────────────────

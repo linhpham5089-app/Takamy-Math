@@ -12,10 +12,33 @@ class TakamyAudioManager {
     this._audio = null;
     this._abortCtrl = null;
     this._playToken = 0;
+    this._activeBtn = null;
+  }
+
+  _setActiveBtn(btn) {
+    this._clearActiveBtn();
+    if (btn && btn.classList) {
+      this._activeBtn = btn;
+      btn.classList.add('is-speaking');
+      btn.setAttribute('aria-pressed', 'true');
+    }
+  }
+
+  _clearActiveBtn() {
+    if (this._activeBtn && this._activeBtn.classList) {
+      this._activeBtn.classList.remove('is-speaking');
+      this._activeBtn.setAttribute('aria-pressed', 'false');
+    }
+    this._activeBtn = null;
+    document.querySelectorAll('.speak-btn.is-speaking').forEach(b => {
+      b.classList.remove('is-speaking');
+      b.setAttribute('aria-pressed', 'false');
+    });
   }
 
   stop() {
     this._playToken++;
+    this._clearActiveBtn();
     if (this._abortCtrl) {
       try { this._abortCtrl.abort(); } catch (e) {}
       this._abortCtrl = null;
@@ -62,9 +85,12 @@ class TakamyAudioManager {
     });
   }
 
-  _speakFallback(text, lang) {
+  _speakFallback(text, lang, token) {
     const synth = window.speechSynthesis;
-    if (!synth) return;
+    if (!synth) {
+      this._clearActiveBtn();
+      return;
+    }
     const prefix = lang === 'en' ? 'en' : 'vi';
     const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
     const voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
@@ -76,6 +102,12 @@ class TakamyAudioManager {
       utter.lang = lang === 'en' ? 'en-US' : 'vi-VN';
     }
     utter.rate = 0.92;
+    utter.onend = () => {
+      if (token === this._playToken) this._clearActiveBtn();
+    };
+    utter.onerror = () => {
+      if (token === this._playToken) this._clearActiveBtn();
+    };
     synth.cancel();
     synth.speak(utter);
   }
@@ -84,28 +116,38 @@ class TakamyAudioManager {
     const cleanText = String(text || '').trim();
     if (!cleanText) return;
 
+    const btn = (opts && opts.btn) || null;
+    if (btn && this._activeBtn === btn && btn.classList.contains('is-speaking')) {
+      this.stop();
+      return;
+    }
+
     this.stop();
     const token = this._playToken;
     const targetLang = lang === 'en' ? 'en' : 'vi';
+    if (btn) this._setActiveBtn(btn);
 
     // Layer 1: Static pre-recorded audio
     if (opts && opts.staticPath) {
       const staticUrl = opts.staticPath.startsWith('/') ? opts.staticPath : `/assets/audio/${opts.staticPath}`;
       try {
         await this._playUrl(staticUrl, token);
+        if (token === this._playToken) this._clearActiveBtn();
         return;
       } catch (e) {
         if (token !== this._playToken) return;
       }
     }
 
-    // Layer 2: Backend /api/tts with RAM Blob URL cache + AbortController
-    if (navigator.onLine !== false && location.protocol !== 'file:') {
+    // Layer 2: Backend /api/tts with RAM Blob URL cache + AbortController (skip on local static preview)
+    const isLocalStatic = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!isLocalStatic && navigator.onLine !== false && location.protocol !== 'file:') {
       const cacheKey = `${targetLang}:${cleanText}`;
       const cachedUrl = this._ramCache.get(cacheKey);
       if (cachedUrl) {
         try {
           await this._playUrl(cachedUrl, token);
+          if (token === this._playToken) this._clearActiveBtn();
           return;
         } catch (e) {
           if (token !== this._playToken) return;
@@ -131,6 +173,7 @@ class TakamyAudioManager {
           }
           this._ramCache.set(cacheKey, blobUrl);
           await this._playUrl(blobUrl, token);
+          if (token === this._playToken) this._clearActiveBtn();
           return;
         }
       } catch (e) {
@@ -143,7 +186,7 @@ class TakamyAudioManager {
 
     // Layer 3: Browser SpeechSynthesis fallback
     if (token === this._playToken) {
-      this._speakFallback(cleanText, targetLang);
+      this._speakFallback(cleanText, targetLang, token);
     }
   }
 }

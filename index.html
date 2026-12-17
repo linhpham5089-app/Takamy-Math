@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -288,45 +288,142 @@
 <div id="app">
 
   <!-- ══════════════════════════════════════════
-       SCREEN 0A: WELCOME / LANGUAGE SELECTION
+       SCREEN 0A: WELCOME / LANGUAGE SELECTION (Modular 3D Ocean Assets)
   ══════════════════════════════════════════ -->
   <div id="screen-welcome" class="screen">
-    <div class="welcome-screen-content">
-      <div class="welcome-brand">
-        <img class="welcome-logo-img" src="assets/icons-3d/mascot-jellyfish.png" alt="" aria-hidden="true">
-        <h1 class="welcome-title">Tykamy Math</h1>
-      </div>
-      <div class="welcome-lang-actions">
-        <button type="button" class="welcome-lang-btn active" data-lang="vi" aria-pressed="true">
-          <span class="welcome-lang-illus" data-icon="lang_vi" data-size="lang" aria-hidden="true"></span>
-          <span class="welcome-lang-label">Tiếng Việt</span>
-          <span class="welcome-lang-status" data-lang-status="vi">✓ Đang chọn</span>
+    <div class="lang-scene-desktop">
+      <div class="lang-scene-stage">
+        <img class="lang-deco lang-deco-bubble-1" src="assets/icons-3d/language-screen/bubble.png" alt="" aria-hidden="true">
+        <img class="lang-deco lang-deco-bubble-2" src="assets/icons-3d/language-screen/bubble.png" alt="" aria-hidden="true">
+        <img class="lang-deco lang-deco-star-1" src="assets/icons-3d/language-screen/starfish.png" alt="" aria-hidden="true">
+
+        <div class="lang-hero-wrap">
+          <img class="lang-scene-logo-fix" src="assets/icons-3d/language-screen/logo-takamy-math.png" alt="Takamy Math">
+        </div>
+
+        <div class="lang-title-row">
+          <div class="lang-title-plank">
+            <h1 class="lang-scene-heading">
+              <span class="lang-heading-vi">CHỌN NGÔN NGỮ</span>
+              <span class="lang-heading-en">CHOOSE LANGUAGE</span>
+            </h1>
+          </div>
+          <img class="lang-scene-mascot" src="assets/icons-3d/language-screen/mascot-sailor-jellyfish.png" alt="" aria-hidden="true">
+        </div>
+
+        <div class="lang-choices-row">
+          <button type="button" class="lang-hotspot lang-hotspot-vi lang-choice-trigger" data-lang="vi" aria-label="Chọn Tiếng Việt - Xin chào">
+            <span class="lang-btn-plate" aria-hidden="true">
+              <img class="lang-btn-base-img" src="assets/icons-3d/language-screen/language-button-vi-base.png" alt="">
+              <span class="lang-btn-text-group">
+                <span class="lang-btn-label">Tiếng Việt</span>
+                <span class="lang-btn-greet">Xin chào</span>
+              </span>
+            </span>
+          </button>
+
+          <button type="button" class="lang-hotspot lang-hotspot-en lang-choice-trigger" data-lang="en" aria-label="Choose English - Hello">
+            <span class="lang-btn-plate" aria-hidden="true">
+              <img class="lang-btn-base-img" src="assets/icons-3d/language-screen/language-button-en-base.png" alt="">
+              <span class="lang-btn-text-group">
+                <span class="lang-btn-label">English</span>
+                <span class="lang-btn-greet">Hello</span>
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <button type="button" class="lang-tts-hotspot lang-tts-trigger" aria-label="Phát âm hướng dẫn chọn ngôn ngữ • Play language prompt">
+          <img class="lang-tts-icon" src="assets/icons-3d/language-screen/sound-icon.png" alt="" aria-hidden="true">
+          <span class="lang-tts-text">Hãy chọn ngôn ngữ của bạn · Please select your language</span>
         </button>
-        <button type="button" class="welcome-lang-btn" data-lang="en" aria-pressed="false">
-          <span class="welcome-lang-illus" data-icon="lang_en" data-size="lang" aria-hidden="true"></span>
-          <span class="welcome-lang-label">English</span>
-          <span class="welcome-lang-status" data-lang-status="en"></span>
-        </button>
       </div>
-      <button type="button" id="welcome-continue-btn" class="welcome-continue-btn">
-        <span id="welcome-continue-label">Tiếp tục / Continue</span>
-      </button>
     </div>
   </div>
 
   <!-- ══════════════════════════════════════════
-       SCREEN 0B: PROFILES
+       SCREEN 0B: PROFILES (3D Wooden Ocean Board)
   ══════════════════════════════════════════ -->
   <div id="screen-profiles" class="screen">
-    <header class="app-header">
-      <button type="button" class="header-back"><img class="hud-back-img" src="assets/icons-3d/hud-back.png" alt="" aria-hidden="true"><span class="back-label" data-i18n="backToTopics">Về chủ đề</span></button>
-      <span class="header-title" id="profiles-title" data-i18n="whoIsLearning">Ai đang chơi Toán?</span>
-      
-    </header>
-    <div class="home-hero">
-      <span class="home-emoji" data-icon="wave" data-size="xl"></span>
+    <div class="p2-top-bar">
+      <button type="button" class="p2-back-circle" onclick="openLanguageScreen()" aria-label="Back">
+        <img src="assets/bg2/btn-back-circle.png" alt="">
+      </button>
+      <div class="p2-title-banner">
+        <span class="p2-title-text" id="profiles-title" data-i18n="whoIsLearning">HỒ SƠ CỦA BÉ</span>
+      </div>
+      <span class="p2-top-spacer" aria-hidden="true"></span>
     </div>
-    <div id="profiles-list" class="profiles-grid"></div>
+
+    <!-- Saved players bounded list -->
+    <div id="profiles-list" class="p2-saved-row" role="list"></div>
+
+    <!-- Main Wooden Plank Board -->
+    <div class="p2-wood-board">
+      <div class="p2-avatar-hero">
+        <div class="p2-avatar-ring">
+          <img id="p2-current-avatar-img" src="assets/bg2/avatar-jelly.png" alt="">
+        </div>
+        <div class="p2-selected-name" id="p2-selected-name">Bé</div>
+        <div class="p2-avatar-caption" id="p2-mode-caption" data-i18n="currentAvatarLabel">Avatar hiện tại</div>
+      </div>
+
+      <!-- Mode switch bar (only in select mode) -->
+      <div class="p2-mode-actions" id="p2-mode-actions">
+        <button type="button" id="p2-edit-btn" class="p2-sub-btn">✏️ <span data-i18n="editProfileBtn">Sửa hồ sơ</span></button>
+        <button type="button" id="p2-new-btn" class="p2-sub-btn p2-sub-btn-add">+ <span data-i18n="addPlayer">Thêm người chơi</span></button>
+      </div>
+
+      <!-- Collapsible Editor Panel (hidden in select mode; shown in edit/create mode) -->
+      <div id="p2-editor-panel" class="p2-editor-panel" hidden>
+        <div class="p2-companion-section">
+          <div class="p2-companion-title">
+            <span aria-hidden="true">✨</span>
+            <span data-i18n="chooseCompanionLabel">Chọn Bạn Đồng Hành</span>
+            <span aria-hidden="true">✨</span>
+          </div>
+          <div class="p2-companion-row" id="p2-companion-row">
+            <button type="button" class="p2-companion-btn active" data-avatar="bg2_jelly" aria-pressed="true" aria-label="Takamy Jellyfish">
+              <img src="assets/bg2/avatar-jelly.png" alt="">
+              <span class="p2-comp-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="p2-companion-btn" data-avatar="bg2_octopus" aria-pressed="false" aria-label="Octopus">
+              <img src="assets/bg2/avatar-octopus.png" alt="">
+              <span class="p2-comp-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="p2-companion-btn" data-avatar="bg2_starfish" aria-pressed="false" aria-label="Starfish">
+              <img src="assets/bg2/avatar-starfish.png" alt="">
+              <span class="p2-comp-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="p2-companion-btn" data-avatar="bg2_turtle" aria-pressed="false" aria-label="Sea Turtle">
+              <img src="assets/bg2/avatar-turtle.png" alt="">
+              <span class="p2-comp-check" aria-hidden="true">✓</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" id="p2-upload-btn" class="p2-pill-btn p2-pill-yellow" onclick="document.getElementById('avatar-upload-input').click()">
+          <span data-i18n="uploadPhotoUpper">TẢI ẢNH CỦA BÉ</span>
+        </button>
+
+        <div class="p2-name-group">
+          <label class="p2-name-label" for="p2-name-input" data-i18n="playerNameLabel">Tên của bé:</label>
+          <div class="p2-name-input-wrap">
+            <input type="text" id="p2-name-input" class="p2-name-input" placeholder="Nhập tên của bé..." maxlength="24">
+            <span class="p2-name-pencil" aria-hidden="true">✎</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p2-primary-actions">
+        <button type="button" id="p2-cancel-btn" class="p2-sub-btn p2-cancel-btn" hidden>
+          <span data-i18n="cancel">Hủy</span>
+        </button>
+        <button type="button" id="p2-confirm-btn" class="p2-pill-btn p2-pill-green">
+          <span id="p2-confirm-label" data-i18n="confirmUpper">XÁC NHẬN</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- ══════════════════════════════════════════
@@ -461,10 +558,15 @@
        SCREEN 1B: Q4 SUB-TOPIC STATIONS (OCEAN)
   ══════════════════════════════════════════ -->
   <div id="screen-q4-topics" class="screen">
-    <header class="app-header map-header-row1">
-      <button type="button" class="header-back" onclick="goHome()"><img class="hud-back-img" src="assets/icons-3d/hud-back.png" alt="" aria-hidden="true"><span class="back-label" data-i18n="backToTopics">Về chủ đề</span></button>
-      <span class="header-title" data-i18n="q4StationsTitle">Q4 · Chọn Trạm Toán Thực Tế</span>
-      
+    <div class="q4-bg6-top">
+      <img class="q4-bg6-banner" src="assets/icons-3d/game-bg7/banner-takamy-math.png" alt="Takamy Math">
+    </div>
+    <header class="app-header map-header-row1 q4-bg6-header">
+      <button type="button" class="header-back q4-bg6-back" onclick="goHome()">
+        <span class="q4-back-arrow" aria-hidden="true">⬅</span>
+        <span class="back-label" data-i18n="backToTopics">Về chủ đề</span>
+      </button>
+      <span class="header-title q4-bg6-title" data-i18n="q4StationsTitle">Q4 · Chọn Trạm Toán Thực Tế</span>
     </header>
     <div id="q4-stations-grid" class="q4-stations-grid"></div>
   </div>
@@ -475,53 +577,78 @@
   <div id="screen-map" class="screen">
     <div class="map-sticky-header">
       <header class="app-header map-header-row1">
-        <button type="button" id="map-back-home" class="header-back"><img class="hud-back-img" src="assets/icons-3d/hud-back.png" alt="" aria-hidden="true"><span class="back-label" data-i18n="backToTopics">Về chủ đề</span></button>
-        <span class="header-title" id="map-header-title">Q1 · Tìm Quy Luật</span>
+        <button type="button" id="map-back-home" class="header-back map-bg4-back">
+          <img class="hud-back-img" src="assets/icons-3d/map-bg4/nut_back.png" alt="" aria-hidden="true">
+          <span class="back-label" data-i18n="backToTopics">Chủ đề</span>
+        </button>
+        <div class="map-brand-center">
+          <img class="map-brand-logo" src="assets/icons-3d/logo-takamy-jelly.png" alt="Takamy Math">
+          <span class="header-title map-topic-pill" id="map-header-title">Q1 · Tìm Quy Luật</span>
+        </div>
         <div class="map-header-actions">
           <button type="button" class="map-home-btn" onclick="goHome()" data-i18n="homeBtn">Trang chủ</button>
-          
         </div>
       </header>
 
-      <!-- Hàng 2: Thanh chọn 4 Cấp độ -->
-      <div class="diff-row diff-row-compact map-header-row2">
-        <button type="button" class="diff-btn-compact active" data-diff="easy" id="diff-easy" aria-pressed="true">
-          <img class="tier-btn-icon" src="assets/icons-3d/tier-1.png" alt="" aria-hidden="true">
-          <span class="tier-btn-text">
-            <span class="diff-compact-name" data-i18n="diffEasy">Bậc 1 · Nền tảng</span>
-            <span class="diff-compact-sub" data-i18n="diffEasyDesc">Lớp 2-3</span>
-          </span>
-          <span class="diff-mastery-star" data-diff-star="easy" hidden></span>
-        </button>
-        <button type="button" class="diff-btn-compact" data-diff="medium" id="diff-medium" aria-pressed="false">
-          <img class="tier-btn-icon" src="assets/icons-3d/tier-2.png" alt="" aria-hidden="true">
-          <span class="tier-btn-text">
-            <span class="diff-compact-name" data-i18n="diffMedium">Bậc 2 · Củng cố</span>
-            <span class="diff-compact-sub" data-i18n="diffMediumDesc">Lớp 4-5</span>
-          </span>
-          <span class="diff-mastery-star" data-diff-star="medium" hidden></span>
-        </button>
-        <button type="button" class="diff-btn-compact" data-diff="hard" id="diff-hard" aria-pressed="false">
-          <img class="tier-btn-icon" src="assets/icons-3d/tier-3.png" alt="" aria-hidden="true">
-          <span class="tier-btn-text">
-            <span class="diff-compact-name" data-i18n="diffHard">Bậc 3 · Nâng cao</span>
-            <span class="diff-compact-sub" data-i18n="diffHardDesc">Lớp 6</span>
-          </span>
-          <span class="diff-mastery-star" data-diff-star="hard" hidden></span>
-        </button>
-        <button type="button" class="diff-btn-compact olympic" data-diff="olympic" id="diff-olympic" aria-pressed="false">
-          <img class="tier-btn-icon" src="assets/icons-3d/tier-4.png" alt="" aria-hidden="true">
-          <span class="tier-btn-text">
-            <span class="diff-compact-name" data-i18n="diffOlympic">Bậc 4 · Thử thách</span>
-            <span class="diff-compact-sub" data-i18n="diffOlympicDesc">Thử thách</span>
-          </span>
-          <span class="diff-mastery-star" data-diff-star="olympic" hidden></span>
-        </button>
+      <!-- 3 HUD Pills (Thinking Power, Best Speed, XP Stars) -->
+      <div class="map-hud-pills" aria-label="Chỉ số học tập">
+        <div class="map-hud-pill map-hud-iq">
+          <img class="map-hud-pill-bg" src="assets/icons-3d/map-bg4/nut_tu_duy.png" alt="" aria-hidden="true">
+          <div class="map-hud-pill-content">
+            <span class="map-hud-pill-label" data-i18n="thinkingPower">Tư duy</span>
+            <span class="map-hud-pill-val" id="map-thinking-power">100</span>
+          </div>
+        </div>
+        <div class="map-hud-pill map-hud-speed">
+          <img class="map-hud-pill-bg" src="assets/icons-3d/map-bg4/nut_toc_do.png" alt="" aria-hidden="true">
+          <div class="map-hud-pill-content">
+            <span class="map-hud-pill-label" data-i18n="bestTime">Tốc độ</span>
+            <span class="map-hud-pill-val" id="map-best-time">--:--</span>
+          </div>
+        </div>
+        <div class="map-hud-pill map-hud-xp">
+          <img class="map-hud-pill-bg" src="assets/icons-3d/map-bg4/nut_sao_xp.png" alt="" aria-hidden="true">
+          <div class="map-hud-pill-content">
+            <span class="map-hud-pill-label" data-i18n="starsAndPoints">Sao XP ⭐</span>
+            <span class="map-hud-pill-val" id="map-stars-points">0 XP ⭐</span>
+            <span class="map-hud-xp-bar" aria-hidden="true"><span class="map-hud-xp-fill" id="map-xp-progress-fill" style="width:0%"></span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wooden Plank Strip: 4 Tier Buttons (1 row mobile: 1-4, vertical left column desktop) -->
+      <div class="map-tier-wood-bar">
+        <div class="diff-row diff-row-compact map-header-row2">
+          <button type="button" class="diff-btn-compact active" data-diff="easy" id="diff-easy" aria-pressed="true">
+            <span class="tier-stars" aria-hidden="true">★</span>
+            <span class="diff-compact-name" data-i18n="diffEasy">Nhập môn</span>
+            <span class="tier-lock-badge" data-tier-lock="easy" hidden aria-hidden="true"></span>
+            <span class="diff-mastery-star" data-diff-star="easy" hidden></span>
+          </button>
+          <button type="button" class="diff-btn-compact" data-diff="medium" id="diff-medium" aria-pressed="false">
+            <span class="tier-stars" aria-hidden="true">★★</span>
+            <span class="diff-compact-name" data-i18n="diffMedium">Cơ bản</span>
+            <span class="tier-lock-badge" data-tier-lock="medium" hidden aria-hidden="true"></span>
+            <span class="diff-mastery-star" data-diff-star="medium" hidden></span>
+          </button>
+          <button type="button" class="diff-btn-compact" data-diff="hard" id="diff-hard" aria-pressed="false">
+            <span class="tier-stars" aria-hidden="true">★★★</span>
+            <span class="diff-compact-name" data-i18n="diffHard">Thực tiễn</span>
+            <span class="tier-lock-badge" data-tier-lock="hard" hidden aria-hidden="true"></span>
+            <span class="diff-mastery-star" data-diff-star="hard" hidden></span>
+          </button>
+          <button type="button" class="diff-btn-compact olympic" data-diff="olympic" id="diff-olympic" aria-pressed="false">
+            <span class="tier-stars" aria-hidden="true">👑</span>
+            <span class="diff-compact-name" data-i18n="diffOlympic">Nâng cao</span>
+            <span class="tier-lock-badge" data-tier-lock="olympic" hidden aria-hidden="true"></span>
+            <span class="diff-mastery-star" data-diff-star="olympic" hidden></span>
+          </button>
+        </div>
       </div>
       <p class="tier-level-hint" data-i18n="tierLevelHint">Bậc là nhóm trình độ độc lập (kèm gợi ý lớp), Level là các chặng nhỏ trong từng Bậc.</p>
     </div>
 
-    <!-- Phần thân cuộn dọc: Hành trình Đại dương (Level 1 trên -> Level 10 dưới) -->
+    <!-- Phần thân cuộn dọc: Hành trình Đại dương 2.5D/3D -->
     <section id="level-map-section" class="level-map-section" aria-labelledby="level-map-title">
       <div class="level-map-header">
         <h2 id="level-map-title" class="level-map-title">Bậc 1 · Level 1/10 (10 câu / Level)</h2>
@@ -529,17 +656,27 @@
       </div>
       <div id="level-lock-toast" class="level-lock-toast" role="status" aria-live="polite" hidden></div>
       <div class="level-path-wrap" id="level-path-wrap">
+        <!-- Decorative 2.5D ocean props (non-interactive, clear of nodes) -->
+        <img class="map-deco-prop map-deco-palm-top" src="assets/icons-3d/map-bg4/dao_dua.png" alt="" aria-hidden="true">
+        <img class="map-deco-prop map-deco-bridge" src="assets/icons-3d/map-bg4/cau_go_day_thung.png" alt="" aria-hidden="true">
+        <img class="map-deco-prop map-deco-coral-mid" src="assets/icons-3d/map-bg4/cum_san_ho_vo_so.png" alt="" aria-hidden="true">
+        <img class="map-deco-prop map-deco-bubbles-1" src="assets/icons-3d/map-bg4/bong_bong_nuoc.png" alt="" aria-hidden="true">
+        <img class="map-deco-prop map-deco-bubbles-2" src="assets/icons-3d/map-bg4/bong_bong_nuoc.png" alt="" aria-hidden="true">
+
         <svg class="level-path-svg" id="level-path-svg" viewBox="0 0 320 1100" preserveAspectRatio="none" aria-hidden="true">
           <path id="level-path-line" d="M160 48 C 250 110, 250 170, 160 230 C 70 290, 70 350, 160 410 C 250 470, 250 530, 160 590 C 70 650, 70 710, 160 770 C 250 830, 250 890, 160 950" stroke="#FEF08A" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round" fill="none"/>
         </svg>
         <div id="takamy-swimmer" class="takamy-swimmer" aria-hidden="true"></div>
         <div id="level-map-grid" class="level-map-grid s-curve-map"></div>
       </div>
-      <svg class="ocean-decor-coral" viewBox="0 0 320 48" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 32 Q40 20 80 32 T160 32 T240 32 T320 32 V48 H0 Z" fill="rgba(255,255,255,0.16)"/>
-        <path d="M22 48 V34 C16 32 15 24 20 22 C23 26 24 30 25 34 C27 28 30 22 34 24 C36 28 33 34 29 38 V48 Z" fill="#FB7185" fill-opacity="0.7"/>
-        <path d="M286 48 V32 C280 28 282 20 287 20 C290 25 290 30 292 34 C295 27 300 22 303 25 C305 30 300 35 296 38 V48 Z" fill="#FDE047" fill-opacity="0.7"/>
-      </svg>
+
+      <!-- Guide Jellyfish + Cream Speech Bubble (bottom-right) -->
+      <div id="map-guide-widget" class="map-guide-widget">
+        <div class="map-guide-bubble" id="map-guide-bubble">
+          <span id="map-guide-text">Hoàn thành 1 Level hôm nay để giữ chuỗi nhé!</span>
+        </div>
+        <img class="map-guide-jelly" src="assets/icons-3d/map-bg4/sua_huong_dan.png" alt="" aria-hidden="true">
+      </div>
     </section>
   </div>
 
@@ -572,19 +709,19 @@
     </div>
 
     <div class="pattern-area">
-      <!-- Pattern type + Read aloud -->
-      <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap">
-        <div class="pattern-type-badge" id="p1-type"></div>
-        <button class="speak-btn" id="p1-speak-btn" type="button"><span data-icon="speaker" data-size="sm"></span><span data-i18n="readAloud">Đọc đề</span></button>
+      <!-- Sequence Board with top-left Read Aloud -->
+      <div class="sequence-board">
+        <div class="q-board-top">
+          <button class="speak-btn q-speak-corner" id="p1-speak-btn" type="button" aria-pressed="false"><span data-icon="speaker" data-size="sm"></span><span data-i18n="readAloud">Đọc đề</span></button>
+          <div class="pattern-type-badge" id="p1-type"></div>
+        </div>
+        <div class="sequence-box" id="p1-sequence"></div>
       </div>
-
-      <!-- Question -->
-      <div class="sequence-box" id="p1-sequence"></div>
 
       
       <!-- Input Area -->
-      <div id="p1-input-area" style="display:flex; justify-content:center; gap:12px; margin-bottom: 24px;">
-        <input type="number" id="p1-input" onkeypress="if(event.key==='Enter') window.PatternModule.checkInputAnswer()" placeholder="?" style="width:100px; height:50px; font-size:1.5rem; text-align:center; border-radius:14px; background:#FFFFFF; border:2px solid var(--primary); color:var(--text); font-family:inherit; font-weight:800; outline:none; transition:var(--spring); box-shadow: 0 2px 10px rgba(37,99,235,0.15);">
+      <div id="p1-input-area" class="p1-input-area">
+        <input type="text" inputmode="decimal" autocomplete="off" id="p1-input" onkeypress="if(event.key==='Enter') window.PatternModule.checkInputAnswer()" placeholder="?" aria-label="Đáp án" style="width:100px; height:50px; font-size:1.5rem; text-align:center; border-radius:14px; background:#FFFFFF; border:2px solid var(--primary); color:var(--text); font-family:inherit; font-weight:800; outline:none; transition:var(--spring); box-shadow: 0 2px 10px rgba(37,99,235,0.15);">
         <button type="button" id="p1-submit" onclick="window.PatternModule.checkInputAnswer()" style="height:50px; padding:0 24px; border-radius:999px; background:linear-gradient(135deg, var(--primary), var(--primary3)); color:#fff; border:none; font-weight:800; font-size:1.05rem; cursor:pointer; box-shadow:var(--glow-p); transition:var(--spring); display:inline-flex; align-items:center; gap:8px;"><span data-icon="check_sheet" data-size="sm"></span><span data-i18n="checkAnswer">Kiểm tra bài</span></button>
       </div>
       <!-- Hint (inline collapsible drawer, hidden by default) -->
@@ -637,10 +774,10 @@
     </div>
 
     <div class="sort-area">
-      <!-- Instruction + Read aloud -->
-      <div class="sort-instruction" id="p2-instruction">Kéo các thẻ vào đúng thứ tự</div>
-      <div style="display:flex;justify-content:center">
-        <button class="speak-btn" id="p2-speak-btn" type="button"><span data-icon="speaker" data-size="sm"></span><span data-i18n="readAloud">Đọc đề</span></button>
+      <!-- Mission card with top-left Read aloud -->
+      <div class="sort-mission-box">
+        <button class="speak-btn q-speak-corner" id="p2-speak-btn" type="button" aria-pressed="false"><span data-icon="speaker" data-size="sm"></span><span data-i18n="readAloud">Đọc đề</span></button>
+        <div class="sort-instruction" id="p2-instruction">Kéo các thẻ vào đúng thứ tự</div>
       </div>
       <div id="p2-hint-drawer" class="hint-drawer" hidden>
         <div class="hint-drawer-body" id="p2-hint-text"></div>
@@ -715,12 +852,12 @@
         <button class="shape-tab" data-shape="circle" data-i18n="shapeCircle">Hình tròn</button>
       </div>
 
-      <!-- Instruction + Read aloud -->
-      <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap">
-        <div id="p3-instruction" class="inline-icon-label" style="color:var(--text2);font-size:0.85rem;font-weight:700;text-align:center;background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:10px 16px">
+      <!-- Instruction + Read aloud (unified box) -->
+      <div class="geo-instruction-box">
+        <button class="speak-btn q-speak-corner" id="p3-speak-btn" type="button" aria-pressed="false"><span data-icon="speaker" data-size="sm"></span><span data-i18n="readAloud">Đọc đề</span></button>
+        <div id="p3-instruction" class="inline-icon-label" style="color:var(--text2);font-size:0.85rem;font-weight:700;text-align:center;">
           <span data-icon="mod_geometry" data-size="sm"></span><span data-i18n="geometryInstruction">Tìm diện tích hình dưới đây</span>
         </div>
-        <button class="speak-btn" id="p3-speak-btn" type="button"><span data-icon="speaker" data-size="sm"></span><span data-i18n="readAloud">Đọc đề</span></button>
       </div>
 
       <!-- Canvas -->
@@ -784,18 +921,10 @@
     </div>
 
     <div class="rw-area">
-      <!-- Topic selector -->
-      <div class="rw-topic-bar" id="rw-topic-bar"></div>
-
-      <!-- Topic badge -->
-      <div class="rw-topic-badge inline-icon-label" id="rw-topic-badge"><span data-icon="topic_money" data-size="sm"></span><span>Tiền</span></div>
-
       <!-- Question -->
       <div class="rw-question-card">
+        <button class="speak-btn q-speak-corner rw-speak-corner" id="rw-speak-btn" type="button" aria-pressed="false"><span data-icon="speaker" data-size="sm"></span><span data-i18n="readAloud">Đọc đề</span></button>
         <div class="rw-question-text" id="rw-question"></div>
-        <div style="margin-top:10px;display:flex;justify-content:center">
-          <button class="speak-btn" id="rw-speak-btn" type="button"><span data-icon="speaker" data-size="sm"></span><span data-i18n="readAloud">Đọc đề</span></button>
-        </div>
       </div>
 
       <div id="rw-hint-drawer" class="hint-drawer" hidden>
@@ -803,7 +932,22 @@
         <button type="button" class="hint-drawer-close" data-close-hint="rw" aria-label="Close hint"><span data-icon="close" data-size="sm"></span></button>
       </div>
 
-      <!-- Choices -->
+      <!-- Numeric Input (for arithmetic & hour-minute real-world problems) -->
+      <div id="rw-input-area" class="rw-input-area" style="display:none;">
+        <div class="rw-input-row" id="rw-input-row">
+          <input type="text" id="rw-input" class="rw-input" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Đáp án">
+          <span class="rw-unit-badge" id="rw-unit" style="display:none;"></span>
+        </div>
+        <div class="rw-hourmin-row" id="rw-hourmin-row" style="display:none;">
+          <input type="text" id="rw-input-hr" class="rw-input rw-input-hm" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Giờ">
+          <span class="rw-unit-badge" id="rw-unit-hr">giờ</span>
+          <input type="text" id="rw-input-min" class="rw-input rw-input-hm" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Phút">
+          <span class="rw-unit-badge" id="rw-unit-min">phút</span>
+        </div>
+        <button type="button" id="rw-submit" class="rw-submit-btn"><span data-icon="check_sheet" data-size="sm"></span><span data-i18n="checkAnswer">Kiểm tra bài</span></button>
+      </div>
+
+      <!-- Choices (for non-numeric answers like weekday / hour-min) -->
       <div class="rw-choices-grid" id="rw-choices"></div>
 
       <!-- Explanation -->
@@ -815,17 +959,6 @@
       <!-- Next -->
       <button class="next-btn" id="rw-next"></button>
     </div>
-
-    <!-- Confirm mid-round sub-topic switch modal -->
-    <div id="rw-switch-confirm" class="hint-modal" role="dialog" aria-modal="true" aria-labelledby="rw-switch-msg">
-      <div class="hint-modal-content" style="max-width:340px;text-align:center;">
-        <p id="rw-switch-msg" data-i18n="rwConfirmSwitch" style="margin:0 0 14px;font-weight:700;color:#0F172A;line-height:1.4;">Bé đang làm dở lượt 10 câu. Bắt đầu lượt mới với chủ đề này nhé?</p>
-        <div style="display:flex;gap:10px;justify-content:center;">
-          <button type="button" id="rw-switch-no" class="btn-secondary" data-i18n="rwConfirmNo" style="flex:1;min-height:48px;border-radius:14px;border:1.5px solid #CBD5E1;background:#F1F5F9;color:#0F172A;font-weight:800;cursor:pointer;">Làm tiếp</button>
-          <button type="button" id="rw-switch-yes" class="btn-primary" data-i18n="rwConfirmYes" style="flex:1;min-height:48px;border-radius:14px;border:none;background:#2563EB;color:#FFFFFF;font-weight:800;cursor:pointer;">Làm lượt mới</button>
-        </div>
-      </div>
-    </div>
   </div>
 
 
@@ -833,27 +966,72 @@
        SCREEN 6: RESULT
   ══════════════════════════════════════════ -->
   <div id="screen-result" class="screen">
-    <header class="app-header">
-      <button type="button" class="header-back" data-back-target="map"><img class="hud-back-img" src="assets/icons-3d/hud-back.png" alt="" aria-hidden="true"><span class="back-label" data-i18n="backToMap">Về bản đồ</span></button>
-      <span class="header-title" data-i18n="levelComplete">Hoàn thành!</span>
-      
-    </header>
+    <div class="res-bg8-wrap">
+      <!-- Hanging Wooden Banner (Title + Mascot) -->
+      <div class="res-banner-hang">
+        <div class="res-banner-wood">
+          <img class="res-mascot-img" src="assets/icons-3d/result-bg8/mascot-celebrate.png" alt="" aria-hidden="true">
+          <span class="res-banner-title" data-i18n="levelComplete">HOÀN THÀNH!</span>
+        </div>
+      </div>
 
-    <div class="result-screen-content">
-      <div class="result-trophy" id="result-trophy" data-icon="trophy" data-size="xl"></div>
-      <div class="result-title" id="result-title">Xuất sắc!</div>
-      <div class="stars-display" id="result-stars"></div>
-      <div class="result-score-big" id="result-score">0</div>
-      <div class="result-subtitle" id="result-subtitle">Điểm cuối: 0 / 100</div>
-      <div class="result-accuracy" id="result-accuracy" style="font-weight:800;color:#1D4ED8;margin:4px 0;"></div>
-      <div class="result-attempt-stats" id="result-attempt-stats" style="font-size:0.86rem;font-weight:700;color:var(--text2);margin:4px 0;"></div>
-      <div style="color:var(--text3);font-size:0.85rem;font-weight:700;" id="result-best"></div>
+      <!-- Stars -->
+      <div class="res-hero-stage">
+        <div class="result-trophy" id="result-trophy" hidden></div>
+        <div class="stars-display res-stars-row" id="result-stars"></div>
+      </div>
 
-      <div class="result-actions">
-        <button type="button" class="action-btn-primary inline-icon-label" id="result-next-level" hidden><span data-i18n="nextLevel">Level tiếp theo</span></button>
-        <button type="button" class="action-btn-primary inline-icon-label" id="result-next-diff" hidden><span data-i18n="nextDifficulty">Chuyển sang cấp độ tiếp theo</span></button>
-        <button type="button" class="action-btn-secondary" id="result-home" data-i18n="backToMap">Về cây bản đồ</button>
-        <button type="button" class="action-btn-secondary inline-icon-label" id="result-again"><span data-icon="replay" data-size="sm"></span><span data-i18n="retryLevel">Làm lại</span></button>
+      <!-- Wooden Parchment Stats Board (Topic/Level ribbon inside top of board) -->
+      <div class="res-wood-board">
+        <div class="res-banner-scroll" id="result-context-sub">Tìm Quy Luật · Level 1/10</div>
+        <div class="result-title res-board-heading" id="result-title">CHÚC MỪNG BÉ!</div>
+
+        <div class="res-stat-rows">
+          <div class="res-stat-pill">
+            <span class="res-stat-left"><span class="res-stat-ico res-ico-check" aria-hidden="true">✓</span><span id="res-lbl-correct">Đúng:</span></span>
+            <span class="res-stat-val" id="result-correct-val">10 / 10 🏆</span>
+          </div>
+          <div class="res-stat-pill">
+            <span class="res-stat-left"><span class="res-stat-ico res-ico-time" aria-hidden="true">⏱</span><span id="res-lbl-time">Thời gian:</span></span>
+            <span class="res-stat-val" id="result-time-val">00:00</span>
+          </div>
+          <div class="res-stat-pill">
+            <span class="res-stat-left"><span class="res-stat-ico res-ico-acc" aria-hidden="true">★</span><span id="res-lbl-acc">Chính xác:</span></span>
+            <span class="res-stat-val" id="result-accuracy-val">100%</span>
+          </div>
+        </div>
+
+        <div class="res-reward-row">
+          <img class="res-chest-img" src="assets/icons-3d/result-bg8/treasure-stars.png" alt="" aria-hidden="true">
+          <div class="res-reward-text">
+            <div class="result-score-big res-xp-big" id="result-score">+30 XP ⭐</div>
+            <div class="result-subtitle res-xp-sub" id="result-subtitle"></div>
+          </div>
+        </div>
+
+        <div class="result-accuracy res-extra-note" id="result-accuracy"></div>
+        <div class="result-attempt-stats res-extra-sub" id="result-attempt-stats"></div>
+        <div class="res-extra-best" id="result-best"></div>
+      </div>
+
+      <!-- Bottom 3-Button Action Bar -->
+      <div class="result-actions res-actions-bar">
+        <button type="button" class="res-circle-btn res-btn-retry" id="result-again">
+          <span class="res-circle-ico" aria-hidden="true">↻</span>
+          <span class="res-circle-lbl" data-i18n="retryLevel">Chơi lại</span>
+        </button>
+
+        <button type="button" class="res-main-btn" id="result-next-level" hidden>
+          <span data-i18n="nextLevel">TIẾP TỤC</span> <span aria-hidden="true">➜</span>
+        </button>
+        <button type="button" class="res-main-btn" id="result-next-diff" hidden>
+          <span data-i18n="nextDifficulty">CẤP TIẾP THEO</span> <span aria-hidden="true">➜</span>
+        </button>
+
+        <button type="button" class="res-circle-btn res-btn-map" id="result-home">
+          <span class="res-circle-ico" aria-hidden="true">🗺</span>
+          <span class="res-circle-lbl" data-i18n="backToMap">Bản đồ</span>
+        </button>
       </div>
     </div>
   </div>
@@ -919,7 +1097,12 @@ document.addEventListener('DOMContentLoaded', () => {
           ctx.drawImage(img, sx, sy, side, side, 0, 0, 128, 128);
           const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
           window._uploadedAvatarDataUrl = dataUrl;
-          document.querySelectorAll('.avatar-opt').forEach(opt => opt.classList.remove('active'));
+          document.querySelectorAll('.avatar-opt, .p2-companion-btn').forEach(opt => {
+            opt.classList.remove('active');
+            opt.setAttribute('aria-pressed', 'false');
+          });
+          const p2Img = document.getElementById('p2-current-avatar-img');
+          if (p2Img) p2Img.src = dataUrl;
           const prev = document.getElementById('avatar-upload-preview');
           if (prev) { prev.src = dataUrl; prev.hidden = false; }
         };

@@ -938,9 +938,16 @@ window.AppIcons = (() => {
   }
 
   function avatar(keyOrEmoji, size = 'md', className = '', title = '') {
-    if (typeof keyOrEmoji === 'string' && keyOrEmoji.startsWith('data:image/')) {
-      const sz = SIZE_PX[size] || 28;
-      return `<img src="${keyOrEmoji}" alt="" class="custom-avatar-img ${className}" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;display:inline-block;vertical-align:middle;"${title ? ` title="${title}"` : ''}>`;
+    const bg2Avatars = {
+      bg2_jelly: 'assets/bg2/avatar-jelly.png',
+      bg2_octopus: 'assets/bg2/avatar-octopus.png',
+      bg2_starfish: 'assets/bg2/avatar-starfish.png',
+      bg2_turtle: 'assets/bg2/avatar-turtle.png'
+    };
+    const avatarPx = { sm: 28, md: 36, lg: 48, xl: 64 }[size] || (typeof size === 'number' ? size : 28);
+    const imgSrc = bg2Avatars[keyOrEmoji] || (typeof keyOrEmoji === 'string' && keyOrEmoji.startsWith('data:image/') ? keyOrEmoji : '');
+    if (imgSrc) {
+      return `<img src="${imgSrc}" alt="" class="custom-avatar-img ${className}" style="width:${avatarPx}px;height:${avatarPx}px;border-radius:50%;object-fit:cover;display:inline-block;vertical-align:middle;"${title ? ` title="${title}"` : ''}>`;
     }
     const map = { cat: 'avatar_cat', dog: 'avatar_dog', rabbit: 'avatar_rabbit', fox: 'avatar_fox', tiger: 'avatar_tiger', boy: 'avatar_boy', girl: 'avatar_girl' };
     const name = map[keyOrEmoji] || resolveKey(keyOrEmoji) || 'avatar_cat';

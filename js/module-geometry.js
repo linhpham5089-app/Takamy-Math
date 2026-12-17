@@ -9,6 +9,23 @@ window.GeoModule = (() => {
 
   function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
 
+  function persistGeoResume() {
+    if (!window.saveLevelResume || !state.question) return;
+    const ansEl = document.getElementById('g-ans');
+    window.saveLevelResume('m3', state.grade, state.level || 1, {
+      currentQ: state.currentQ,
+      score: state.score,
+      correctCount: state.correctCount,
+      firstTryCorrect: state.firstTryCorrect || 0,
+      afterHintCorrect: state.afterHintCorrect || 0,
+      streak: state.streak,
+      attempts: state.attempts || 0,
+      answered: Boolean(state.answered),
+      draftValue: ansEl ? ansEl.value : '',
+      currentQuestion: state.question
+    });
+  }
+
   // --- State ---
   function start(grade, onComplete, level = 1) {
     const totalQ = 10;
@@ -23,10 +40,16 @@ window.GeoModule = (() => {
         firstTryCorrect: saved.firstTryCorrect || 0,
         afterHintCorrect: saved.afterHintCorrect || 0,
         onComplete, activeShape: 'mixed',
-        usedSigs: new Set(), attempts: 0,
+        usedSigs: new Set(),
+        attempts: saved.attempts || 0,
+        answered: Boolean(saved.answered),
         question: saved.currentQuestion
       };
-      renderQuestion(state.question);
+      renderQuestion(state.question, {
+        attempts: state.attempts,
+        answered: state.answered,
+        draftValue: saved.draftValue || ''
+      });
       return;
     }
     state = { grade, internalGrade: grade, level, streak: 0, performanceStreak: 0, totalQ, currentQ: 0, score: 0, correctCount: 0, firstTryCorrect: 0, afterHintCorrect: 0, onComplete, activeShape: 'mixed', usedSigs: new Set(), attempts: 0 };
@@ -66,18 +89,30 @@ window.GeoModule = (() => {
     const pool = filtered.length > 0 ? filtered : qList;
     const makeSig = (item) => `${item.shape}_${item.questionType}_${item.answer}_${item.w||''}_${item.h||''}_${item.b||''}_${item.s||''}`;
     state.question = pool.find(item => !state.usedSigs.has(makeSig(item))) || pool[0];
-    if (state.question) state.usedSigs.add(makeSig(state.question));
-    if (window.saveLevelResume) {
-      window.saveLevelResume('m3', state.grade, state.level || 1, {
-        currentQ: state.currentQ, score: state.score,
-        correctCount: state.correctCount, streak: state.streak, currentQuestion: state.question
-      });
+    if (!state.question) {
+      const ar = document.getElementById('p3-result');
+      const nb = document.getElementById('p3-next');
+      if (ar) {
+        ar.className = 'area-result show';
+        ar.textContent = window.currentLang === 'en' ? 'Questions are being updated. Please go back.' : 'Nội dung đang được bổ sung. Con hãy quay lại nhé!';
+      }
+      if (nb) {
+        nb.className = 'geo-next-btn show';
+        nb.textContent = t('backToMap');
+        nb.onclick = () => { if (typeof window.goMap === 'function') window.goMap(); };
+      }
+      return;
     }
+    state.usedSigs.add(makeSig(state.question));
+    state.attempts = 0;
+    state.answered = false;
+    persistGeoResume();
     renderQuestion(state.question);
   }
 
-  function renderQuestion(q) {
-    state.attempts = 0;
+  function renderQuestion(q, restore = null) {
+    state.attempts = restore ? (restore.attempts || 0) : 0;
+    state.answered = restore ? Boolean(restore.answered) : false;
     const pct = ((state.currentQ - 1) / state.totalQ) * 100;
     document.getElementById('p3-progress').style.width = pct + '%';
     document.getElementById('p3-qcount').textContent = t('questionOf', state.currentQ, state.totalQ);
@@ -94,7 +129,9 @@ window.GeoModule = (() => {
     if (instrEl) {
       const isVi = (window.currentLang || 'vi') === 'vi';
       let instrIcon = 'mod_geometry';
-      let instrText = isVi ? 'Tìm diện tích hình dưới đây' : 'Find the area of the shape below';
+      let instrText = (q.shape === 'circle' && q.questionType === 'area')
+        ? (isVi ? 'Tìm diện tích hình tròn (π ≈ 3,14)' : 'Find the circle area (π ≈ 3.14)')
+        : (isVi ? 'Tìm diện tích hình dưới đây' : 'Find the area of the shape below');
       if (q.questionType === 'find_side') {
         instrIcon = 'topic_measure';
         if (q.perimeter !== undefined) {
@@ -112,23 +149,45 @@ window.GeoModule = (() => {
         }
       } else if (q.questionType === 'perimeter') {
         instrText = isVi ? 'Tính chu vi hình dưới đây' : 'Calculate the perimeter of the shape below';
-      } else if (q.questionType === 'angle') {
+      } else if (q.questionType === 'find_radius') {
+      approach = isVi ? 'Dùng công thức diện tích hình tròn S = π × r² với π ≈ 3,14 để tính ngược r².' : 'Use circle area S = π × r² with π ≈ 3.14 to work backwards to r².';
+      apply = isVi ? 'Lấy diện tích S chia cho 3,14 để tìm r × r, rồi tìm số r phù hợp.' : 'Divide area S by 3.14 to get r × r, then find the matching radius r.';
+    } else if (q.questionType === 'angle') {
         instrText = isVi ? 'Tìm góc còn thiếu trong tam giác' : 'Find the missing angle in the triangle';
       } else if (q.questionType === 'symmetry') {
         instrText = isVi ? 'Hình này có bao nhiêu trục đối xứng?' : 'How many lines of symmetry does this shape have?';
       } else if (q.questionType === 'composite_area' || q.questionType === 'composite_area_olympiad') {
-        instrText = isVi ? 'Tìm diện tích phần tô đậm' : 'Find the area of the shaded region';
+        const needsPi = ['composite_annulus', 'composite_circle_square', 'square_corner_gaps', 'leaf_in_square', 'quarter_minus_semicircle', 'right_triangle_inscribed_circle'].includes(q.shape);
+        instrText = needsPi
+          ? (isVi ? 'Tìm diện tích phần tô đậm (lấy π ≈ 3,14)' : 'Find the area of the shaded region (use π ≈ 3.14)')
+          : (isVi ? 'Tìm diện tích phần tô đậm' : 'Find the area of the shaded region');
+      } else if (q.questionType === 'find_radius') {
+        instrIcon = 'topic_measure';
+        instrText = isVi
+          ? 'Biết diện tích hình tròn — Tìm bán kính r (π ≈ 3,14)'
+          : 'Given the circle area — Find the radius r (π ≈ 3.14)';
       } else if (q.questionType === 'multiple_choice') {
         if (q.shape === 'count_squares' || q.shape === 'count_triangles' || q.shape === 'count_cubes_3d') {
           instrIcon = 'numbers';
-          instrText = q.shape === 'count_cubes_3d'
-            ? (isVi ? 'Đếm tổng số khối lập phương 3D xếp chồng' : 'Count the total number of stacked 3D cubes')
-            : (isVi ? 'Đếm số hình trong hình vẽ dưới đây' : 'Count the shapes in the figure below');
+          if (q.shape === 'count_squares') {
+            instrText = isVi
+              ? 'Đếm tất cả hình vuông trong lưới, kể cả hình vuông ghép từ nhiều ô nhỏ.'
+              : 'Count all the squares in the grid, including squares made from several smaller cells.';
+          } else if (q.shape === 'count_triangles') {
+            instrText = isVi
+              ? 'Đếm tất cả tam giác trong hình, kể cả tam giác lớn ghép từ nhiều phần.'
+              : 'Count all the triangles in the figure, including larger triangles made from smaller parts.';
+          } else {
+            instrText = isVi
+              ? 'Đếm tổng số khối lập phương, kể cả các khối bị che khuất.'
+              : 'Count all the cubes, including cubes hidden from view.';
+          }
         } else {
           instrText = isVi ? 'Chọn đáp án đúng' : 'Choose the correct answer';
         }
       }
       instrEl.innerHTML = `${AppIcons.render(instrIcon, 'sm')}<span>${instrText}</span>`;
+      instrEl.setAttribute('aria-label', instrText);
       const speakBtn = document.getElementById('p3-speak-btn');
       if (speakBtn && window.speakMathText) {
         speakBtn.onclick = () => window.speakMathText(instrText);
@@ -147,6 +206,9 @@ window.GeoModule = (() => {
     } else if (q.questionType === 'find_side') {
       approach = isVi ? 'Tìm mối liên hệ giữa đại lượng đã biết và cạnh còn thiếu.' : 'Relate the known measurement to the missing side.';
       apply = isVi ? 'Xác định công thức của chu vi hoặc diện tích, thay số đã biết rồi dùng phép tính ngược.' : 'Choose the perimeter or area relationship, substitute known values, then use the inverse operation.';
+    } else if (q.questionType === 'find_radius') {
+      approach = isVi ? 'Dùng công thức diện tích hình tròn S = π × r² với π ≈ 3,14 để tính ngược r².' : 'Use circle area S = π × r² with π ≈ 3.14 to work backwards to r².';
+      apply = isVi ? 'Lấy diện tích S chia cho 3,14 để tìm r × r, rồi tìm số r phù hợp.' : 'Divide area S by 3.14 to get r × r, then find the matching radius r.';
     } else if (q.questionType === 'angle') {
       approach = isVi ? 'Trong tam giác, ba góc ghép lại thành một góc bẹt.' : 'The three angles in a triangle add up to a straight angle.';
       apply = isVi ? 'Cộng các góc đã biết, rồi lấy tổng ba góc trừ phần vừa cộng.' : 'Add the known angles, then subtract that sum from the total for a triangle.';
@@ -171,50 +233,49 @@ window.GeoModule = (() => {
     
     const calcBtn = document.getElementById('p3-calc');
     
-    if (q.questionType === 'multiple_choice') {
-      calcBtn.style.display = 'none';
-      grid.style.display = 'grid';
-      grid.style.gridTemplateColumns = '1fr 1fr';
-      grid.style.gap = '10px';
-      
-      q.choices.forEach(val => {
-        const btn = document.createElement('button');
-        btn.className = 'choice-btn';
-        btn.style.padding = '12px';
-        btn.style.fontSize = '1.2rem';
-        btn.textContent = val;
-        btn.onclick = () => calculate(val, btn);
-        grid.appendChild(btn);
-      });
+    if (false && q.questionType === 'multiple_choice') {
+      // Deprecated MCQ path for numeric counting questions
     } else {
       calcBtn.style.display = 'block';
       
       let inputsToRender = q.inputs;
-      if (!inputsToRender || inputsToRender.length === 0) {
+      const hasGAns = Array.isArray(inputsToRender) && inputsToRender.some(inp => inp && inp.id === 'g-ans');
+      if (!hasGAns) {
         inputsToRender = [{ id: 'g-ans', labelKey: 'yourAnswer', value: '' }];
       }
 
       const isSingle = inputsToRender.length === 1 && inputsToRender[0].id === 'g-ans';
       
       if (isSingle) {
-        // Ô nhập kết quả duy nhất – full-width, nổi bật
+        // Ô nhập kết quả duy nhất – full-width, nổi bật (kể cả đếm hình & trục đối xứng)
         grid.style.display = 'flex';
         grid.style.gridTemplateColumns = '';
         grid.style.gap = '';
         grid.style.justifyContent = 'center';
+        const unitStr = q.questionType === 'find_side' ? 'cm' : ((window.currentLang === 'vi' ? q.unitVi : q.unitEn) || q.unit || '');
+        const isDecimal = String(q.answer).includes('.');
         const wrapper = document.createElement('div');
         wrapper.className = 'input-group input-single';
         wrapper.innerHTML = `
-          <label>${t('yourAnswer')}</label>
-          <input type="number" id="g-ans" step="0.01" value="" placeholder="?" autocomplete="off"
-            style="width:160px; height:56px; font-size:1.6rem; text-align:center; border-radius:16px;
-              background:rgba(255,255,255,0.08); border:2.5px solid var(--primary);
-              color:var(--text); font-family:inherit; font-weight:800; outline:none;
-              box-shadow:0 0 16px rgba(94,92,230,0.25); transition:var(--spring);">
+          <label for="g-ans">${t('yourAnswer')}</label>
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
+            <input type="text" id="g-ans" inputmode="${isDecimal ? 'decimal' : 'numeric'}" value="" placeholder="?" autocomplete="off" aria-label="${t('yourAnswer')}"
+              style="width:160px; height:56px; font-size:1.6rem; text-align:center; border-radius:16px;
+                background:rgba(255,255,255,0.08); border:2.5px solid var(--primary);
+                color:var(--text); font-family:inherit; font-weight:800; outline:none;
+                box-shadow:0 0 16px rgba(94,92,230,0.25); transition:var(--spring);">
+            ${unitStr ? `<span class="geo-unit-badge" style="font-weight:800;font-size:1.05rem;color:#451A03;background:#FEF3C7;border:2px solid #B45309;border-radius:12px;padding:8px 12px;">${unitStr}</span>` : ''}
+          </div>
         `;
         wrapper.querySelector('input').addEventListener('keypress', e => {
           if (e.key === 'Enter') calculate();
         });
+        const inp = wrapper.querySelector('input');
+        if (inp) {
+          if (restore && restore.draftValue) inp.value = restore.draftValue;
+          inp.disabled = state.answered;
+          inp.addEventListener('input', persistGeoResume);
+        }
         grid.appendChild(wrapper);
       } else {
         // Nhiều ô (find_side) – hiển thị theo grid
@@ -284,8 +345,8 @@ window.GeoModule = (() => {
       ctx.fill();
       ctx.stroke();
 
-      // Unit square grid on Easy / Medium for counting area
-      if ((state.grade === 'easy' || state.grade === 'medium') && q.w > 1 && q.h > 1 && q.w <= 15 && q.h <= 15) {
+      // Unit square grid on Easy / Medium for counting area (hide on find_side so height isn't leaked)
+      if (q.questionType !== 'find_side' && (state.grade === 'easy' || state.grade === 'medium') && q.w > 1 && q.h > 1 && q.w <= 15 && q.h <= 15) {
         ctx.save();
         ctx.beginPath();
         ctx.rect(cx, cy, drawW, drawH);
@@ -406,8 +467,8 @@ window.GeoModule = (() => {
       ctx.fillStyle = '#047857';
       ctx.fill();
 
-      // FIX O4: Nếu là câu hỏi tìm bán kính (multiple_choice) — Ẩn nhãn r, hiện diện tích
-      if (q.questionType === 'multiple_choice') {
+      // Nếu là câu hỏi tìm bán kính (find_radius / multiple_choice) — Ẩn nhãn r, hiện diện tích
+      if (q.questionType === 'find_radius' || q.questionType === 'multiple_choice') {
         // Hiện diện tích biết trước, ẩn bán kính
         const area = parseFloat((3.14 * q.r * q.r).toFixed(2));
         labelText(`S = ${area} cm²`, W/2, H/2 - 10, '#C2410C');
@@ -857,8 +918,8 @@ window.GeoModule = (() => {
     else if (q.shape === 'leaf_in_square') {
       const s = H - pad*2 - 20;
       const cx = W/2, cy = H/2 - 10;
-      const x0 = cx - s/2, y0 = cy + s/2;
-      const x1 = cx + s/2, y1 = cy + s/2;
+      const x0 = cx - s/2, y0 = cy + s/2; // bottom-left corner
+      const x1 = cx + s/2, y1 = cy - s/2; // opposite top-right corner
       ctx.strokeStyle = '#1D4ED8';
       ctx.strokeRect(cx - s/2, cy - s/2, s, s);
       ctx.save();
@@ -869,7 +930,7 @@ window.GeoModule = (() => {
       ctx.clip();
       ctx.beginPath();
       ctx.moveTo(x1, y1);
-      ctx.arc(x1, y1, s, -Math.PI, -Math.PI/2);
+      ctx.arc(x1, y1, s, Math.PI/2, Math.PI);
       ctx.closePath();
       ctx.fillStyle = 'rgba(94, 92, 230, 0.3)';
       ctx.fill();
@@ -878,7 +939,7 @@ window.GeoModule = (() => {
       ctx.arc(x0, y0, s, 0, -Math.PI/2, true);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(x1, y1, s, -Math.PI, -Math.PI/2);
+      ctx.arc(x1, y1, s, Math.PI/2, Math.PI);
       ctx.stroke();
       labelText(`s = ${q.s} cm`, cx, cy + s/2 + 22, '#B45309');
     }
@@ -1028,6 +1089,7 @@ window.GeoModule = (() => {
   }
 
   function revealGeoSolution() {
+    state.answered = true;
     const q = state.question;
     const ar = document.getElementById('p3-result');
     const calcBtn = document.getElementById('p3-calc');
@@ -1044,10 +1106,11 @@ window.GeoModule = (() => {
     });
     if (calcBtn) calcBtn.style.display = 'none';
     if (ansEl) ansEl.disabled = true;
+    persistGeoResume();
 
     ar.className = 'area-result show';
     ar.innerHTML = `<div class="result-label">${t('solutionLabel')}</div>
-      <div class="result-value" style="color:var(--success)">${q.answer} ${q.questionType === 'find_side' ? 'cm' : (q.unit || '')}</div>
+      <div class="result-value" style="color:var(--success)">${q.answer} ${q.questionType === 'find_side' ? 'cm' : ((window.currentLang === 'vi' ? q.unitVi : q.unitEn) || q.unit || '')}</div>
       ${formulaHint ? `<div style="color:var(--text2);font-size:0.85rem;margin-top:6px">${formulaHint}</div>` : ''}
       <div style="color:var(--text2);font-size:0.85rem;margin-top:4px">${q.formulaExpr || ''}</div>`;
 
@@ -1059,19 +1122,24 @@ window.GeoModule = (() => {
   }
 
   function calculate(userChoice = null, btn = null) {
+    if (state.answered) return;
     const q = state.question;
     let userAnswer = userChoice;
 
     if (userAnswer === null) {
       const ansEl = document.getElementById('g-ans');
       if (ansEl) {
-        userAnswer = parseFloat(ansEl.value);
+        const parsed = window.parseTakamyNumber
+          ? window.parseTakamyNumber(ansEl.value, q.answer)
+          : { ok: ansEl.value.trim() !== '' && !isNaN(parseFloat(ansEl.value)), value: parseFloat(ansEl.value) };
+        if (!parsed.ok) return showInputError();
+        userAnswer = parsed.value;
       }
     }
 
     if (userAnswer === null || (typeof userAnswer === 'number' && isNaN(userAnswer))) return showInputError();
 
-    const isCorrect = typeof userAnswer === 'string' ? userAnswer === q.answer : Math.abs(userAnswer - q.answer) < 0.1;
+    const isCorrect = typeof userAnswer === 'string' ? userAnswer === q.answer : Math.abs(userAnswer - q.answer) <= 0.006;
 
     const ar = document.getElementById('p3-result');
     ar.className = 'area-result show';
@@ -1082,11 +1150,13 @@ window.GeoModule = (() => {
 
     let rKey = 'areaResult';
     if (q.questionType === 'perimeter') rKey = 'perimeter';
+    if (q.questionType === 'find_side' || q.questionType === 'find_radius') rKey = 'correctAnswer';
     if (q.questionType === 'angle') rKey = 'angle';
     if (q.questionType === 'symmetry') rKey = 'symmetry';
     if (q.questionType === 'composite_area' || q.questionType === 'composite_area_olympiad') rKey = 'shadedRegion';
 
     if (isCorrect) {
+      state.answered = true;
       if (btn) {
         btn.classList.add('correct');
         document.querySelectorAll('#p3-inputs .choice-btn').forEach(b => {
@@ -1104,10 +1174,11 @@ window.GeoModule = (() => {
       state.performanceStreak++;
       state.score += 10 + (state.streak > 2 ? 5 : 0);
       document.getElementById('p3-score').textContent = state.score;
+      persistGeoResume();
       
       ar.innerHTML = `<div class="result-label">${t(rKey)}</div>
         <div class="result-value">${q.answer}</div>
-        <div class="result-unit">${q.questionType === 'find_side' ? 'cm' : q.unit}</div>
+        <div class="result-unit">${q.questionType === 'find_side' ? 'cm' : ((window.currentLang === 'vi' ? q.unitVi : q.unitEn) || q.unit || '')}</div>
         <div style="color:var(--success);font-weight:800;margin-top:8px;font-size:1.1rem">${t('correct')}</div>
         <div style="color:var(--text2);font-size:0.85rem;margin-top:4px">${q.formulaExpr}</div>`;
       showConfetti();

@@ -21,6 +21,8 @@ window.GeoModule = (() => {
       streak: state.streak,
       attempts: state.attempts || 0,
       answered: Boolean(state.answered),
+      lastCorrect: Boolean(state.lastCorrect),
+      usedSigs: state.usedSigs ? Array.from(state.usedSigs) : [],
       draftValue: ansEl ? ansEl.value : '',
       currentQuestion: state.question
     });
@@ -40,14 +42,16 @@ window.GeoModule = (() => {
         firstTryCorrect: saved.firstTryCorrect || 0,
         afterHintCorrect: saved.afterHintCorrect || 0,
         onComplete, activeShape: 'mixed',
-        usedSigs: new Set(),
+        usedSigs: new Set(Array.isArray(saved.usedSigs) ? saved.usedSigs : []),
         attempts: saved.attempts || 0,
         answered: Boolean(saved.answered),
+        lastCorrect: Boolean(saved.lastCorrect),
         question: saved.currentQuestion
       };
       renderQuestion(state.question, {
         attempts: state.attempts,
         answered: state.answered,
+        lastCorrect: state.lastCorrect,
         draftValue: saved.draftValue || ''
       });
       return;
@@ -56,10 +60,9 @@ window.GeoModule = (() => {
     nextQuestion();
   }
 
-  function setShape(shape) {
-    state.activeShape = shape;
-    state.currentQ = Math.max(0, state.currentQ - 1);
-    nextQuestion();
+  function setShape() {
+    // Locked during active 10-question gameplay (consistent with Q4)
+    return;
   }
 
   function nextQuestion() {
@@ -113,6 +116,7 @@ window.GeoModule = (() => {
   function renderQuestion(q, restore = null) {
     state.attempts = restore ? (restore.attempts || 0) : 0;
     state.answered = restore ? Boolean(restore.answered) : false;
+    state.lastCorrect = restore ? Boolean(restore.lastCorrect) : false;
     const pct = ((state.currentQ - 1) / state.totalQ) * 100;
     document.getElementById('p3-progress').style.width = pct + '%';
     document.getElementById('p3-qcount').textContent = t('questionOf', state.currentQ, state.totalQ);
@@ -261,8 +265,8 @@ window.GeoModule = (() => {
           <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
             <input type="text" id="g-ans" inputmode="${isDecimal ? 'decimal' : 'numeric'}" value="" placeholder="?" autocomplete="off" aria-label="${t('yourAnswer')}"
               style="width:160px; height:56px; font-size:1.6rem; text-align:center; border-radius:16px;
-                background:rgba(255,255,255,0.08); border:2.5px solid var(--primary);
-                color:var(--text); font-family:inherit; font-weight:800; outline:none;
+                background:#FFFDF7; border:2.5px solid #B45309;
+                color:#0F172A; font-family:inherit; font-weight:800; outline:none;
                 box-shadow:0 0 16px rgba(94,92,230,0.25); transition:var(--spring);">
             ${unitStr ? `<span class="geo-unit-badge" style="font-weight:800;font-size:1.05rem;color:#451A03;background:#FEF3C7;border:2px solid #B45309;border-radius:12px;padding:8px 12px;">${unitStr}</span>` : ''}
           </div>
@@ -272,6 +276,7 @@ window.GeoModule = (() => {
         });
         const inp = wrapper.querySelector('input');
         if (inp) {
+          inp.setAttribute('enterkeyhint', 'done');
           if (restore && restore.draftValue) inp.value = restore.draftValue;
           inp.disabled = state.answered;
           inp.addEventListener('input', persistGeoResume);
@@ -297,15 +302,55 @@ window.GeoModule = (() => {
         });
       }
 
-      // Focus vào ô đầu tiên
-      setTimeout(() => {
-        const firstInp = grid.querySelector('input:not([readonly])');
-        if (firstInp) firstInp.focus();
-      }, 100);
+      // Focus vào ô đầu tiên (chỉ trên desktop / màn hình đủ cao)
+      if (!window.shouldAutoFocusInput || window.shouldAutoFocusInput()) {
+        setTimeout(() => {
+          const firstInp = grid.querySelector('input:not([readonly])');
+          if (firstInp) firstInp.focus();
+        }, 100);
+      }
     }
 
-    document.getElementById('p3-result').className = 'area-result';
-    document.getElementById('p3-next').className = 'geo-next-btn';
+    if (state.answered) {
+      if (state.lastCorrect) {
+        let rKey = 'areaResult';
+        if (q.questionType === 'perimeter') rKey = 'perimeter';
+        if (q.questionType === 'find_side' || q.questionType === 'find_radius') rKey = 'correctAnswer';
+        if (q.questionType === 'angle') rKey = 'angle';
+        if (q.questionType === 'symmetry') rKey = 'symmetry';
+        if (q.questionType === 'composite_area' || q.questionType === 'composite_area_olympiad') rKey = 'shadedRegion';
+        const calcBtn = document.getElementById('p3-calc');
+        if (calcBtn) calcBtn.style.display = 'none';
+        document.querySelectorAll('#p3-inputs .choice-btn').forEach(b => {
+          b.disabled = true;
+          b.classList.add('disabled');
+          const tVal = typeof q.answer === 'string' ? b.textContent : parseFloat(b.textContent);
+          if (tVal === q.answer) b.classList.add('correct');
+        });
+        const ar = document.getElementById('p3-result');
+        const nb = document.getElementById('p3-next');
+        if (ar) {
+          ar.className = 'area-result show';
+          ar.innerHTML = `<div class="result-label">${t(rKey)}</div>
+            <div class="result-value">${q.answer}</div>
+            <div class="result-unit">${q.questionType === 'find_side' ? 'cm' : ((window.currentLang === 'vi' ? q.unitVi : q.unitEn) || q.unit || '')}</div>
+            <div style="color:var(--success);font-weight:800;margin-top:8px;font-size:1.1rem">${t('correct')}</div>
+            <div style="color:var(--text2);font-size:0.85rem;margin-top:4px">${q.formulaExpr || ''}</div>`;
+        }
+        if (nb) {
+          nb.className = 'geo-next-btn show';
+          nb.innerHTML = state.currentQ >= state.totalQ
+            ? `<span class="inline-icon-label">${AppIcons.render('finish_flag', 'sm')}<span>${t('levelComplete')}</span></span>`
+            : t('next') + ' →';
+          nb.onclick = nextQuestion;
+        }
+      } else {
+        revealGeoSolution();
+      }
+    } else {
+      document.getElementById('p3-result').className = 'area-result';
+      document.getElementById('p3-next').className = 'geo-next-btn';
+    }
   }
 
   function drawShape(q) {
@@ -317,20 +362,36 @@ window.GeoModule = (() => {
     ctx.globalCompositeOperation = 'source-over';
 
     const pad = 40;
+    const padX = 58;
+    const padY = 36;
 
     function labelText(txt, x, y, color = '#B45309', align = 'center') {
       ctx.save();
-      ctx.font = 'bold 15px Inter, sans-serif';
+      ctx.font = 'bold 14px Inter, sans-serif';
       ctx.fillStyle = color;
       ctx.textAlign = align;
       ctx.shadowColor = 'rgba(255,255,255,0.85)';
       ctx.shadowBlur = 6;
-      ctx.fillText(txt, x, y);
+      const w = ctx.measureText(String(txt)).width;
+      const margin = 6;
+      let drawX = x;
+      if (align === 'left') {
+        if (drawX + w > W - margin) drawX = W - margin - w;
+        if (drawX < margin) drawX = margin;
+      } else if (align === 'right') {
+        if (drawX - w < margin) drawX = margin + w;
+        if (drawX > W - margin) drawX = W - margin;
+      } else {
+        if (drawX - w / 2 < margin) drawX = margin + w / 2;
+        if (drawX + w / 2 > W - margin) drawX = W - margin - w / 2;
+      }
+      const drawY = Math.max(15, Math.min(H - 6, y));
+      ctx.fillText(txt, drawX, drawY);
       ctx.restore();
     }
 
     if (q.shape === 'rect') {
-      const maxW = W - pad*2, maxH = H - pad*2;
+      const maxW = W - padX*2, maxH = H - padY*2;
       const ratio = q.w / q.h;
       let drawW = maxW, drawH = maxW / ratio;
       if (drawH > maxH) { drawH = maxH; drawW = maxH * ratio; }
@@ -369,8 +430,8 @@ window.GeoModule = (() => {
       const lang = window.currentLang || 'vi';
       const labelW = (isFindSide && (q.targetSide === 'g-w' || isSquare)) ? '?' : (isSquare ? `${lang === 'vi' ? 'cạnh' : 'side'} = ${q.w} cm` : `${q.w} cm`);
       const labelH = (isFindSide && q.targetSide === 'g-h' && !isSquare) ? '?' : (isSquare ? null : `${q.h} cm`);
-      labelText(labelW, cx + drawW/2, cy + drawH + 22, '#B45309');
-      if (labelH !== null) labelText(labelH, cx - 5, cy + drawH/2, '#047857', 'right');
+      labelText(labelW, cx + drawW/2, cy + drawH + 20, '#B45309');
+      if (labelH !== null) labelText(labelH, cx - 6, cy + drawH/2 + 4, '#047857', 'right');
       
       // Vẽ diện tích / chu vi trong hình cho câu hỏi tìm cạnh
       if (isFindSide && (q.area !== undefined || q.perimeter !== undefined)) {
@@ -629,37 +690,38 @@ window.GeoModule = (() => {
       labelText(`r = ${q.r} cm`, W/2 + 8, H/2 - 8, '#047857', 'left');
     }
     else if (q.shape === 'composite_rect_rect') {
+      const px = 54, py = 38;
       ctx.fillStyle = 'rgba(94, 92, 230, 0.3)';
       ctx.strokeStyle = '#1D4ED8';
-      ctx.fillRect(pad, pad, W-pad*2, H-pad*2);
-      ctx.strokeRect(pad, pad, W-pad*2, H-pad*2);
+      ctx.fillRect(px, py, W-px*2, H-py*2);
+      ctx.strokeRect(px, py, W-px*2, H-py*2);
       
       ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillRect(pad*2, pad*2, W-pad*4, H-pad*4);
+      ctx.fillRect(px+36, py+30, W-(px+36)*2, H-(py+30)*2);
       
       ctx.globalCompositeOperation = 'source-over';
       ctx.strokeStyle = '#1D4ED8';
-      ctx.strokeRect(pad*2, pad*2, W-pad*4, H-pad*4);
+      ctx.strokeRect(px+36, py+30, W-(px+36)*2, H-(py+30)*2);
       
       // Outer rect dimensions
-      labelText(`${q.w1} cm`, W/2, pad - 10, '#B45309');
-      labelText(`${q.h1} cm`, pad - 5, H/2, '#047857', 'right');
+      labelText(`${q.w1} cm`, W/2, py - 10, '#B45309');
+      labelText(`${q.h1} cm`, px - 6, H/2 + 4, '#047857', 'right');
       
       // Inner rect dimensions
-      labelText(`${q.w2} cm`, W/2, H - pad*2 - 8, '#B45309');
-      labelText(`${q.h2} cm`, W - pad*2 + 8, H/2, '#047857', 'left');
+      labelText(`${q.w2} cm`, W/2, H - (py+30) - 8, '#B45309');
+      labelText(`${q.h2} cm`, W - (px+36) + 6, H/2 + 4, '#047857', 'left');
     }
     else if (q.shape === 'composite_l_shape') {
-      const ow = W - pad * 2, oh = H - pad * 2;
+      const ow = W - padX * 2, oh = H - padY * 2;
       const cw = Math.round(ow * (q.w2 / q.w1));
       const ch = Math.round(oh * (q.h2 / q.h1));
       ctx.beginPath();
-      ctx.moveTo(pad, pad);
-      ctx.lineTo(pad + ow - cw, pad);
-      ctx.lineTo(pad + ow - cw, pad + ch);
-      ctx.lineTo(pad + ow, pad + ch);
-      ctx.lineTo(pad + ow, pad + oh);
-      ctx.lineTo(pad, pad + oh);
+      ctx.moveTo(padX, padY);
+      ctx.lineTo(padX + ow - cw, padY);
+      ctx.lineTo(padX + ow - cw, padY + ch);
+      ctx.lineTo(padX + ow, padY + ch);
+      ctx.lineTo(padX + ow, padY + oh);
+      ctx.lineTo(padX, padY + oh);
       ctx.closePath();
       ctx.fillStyle = 'rgba(37, 99, 235, 0.22)';
       ctx.fill();
@@ -670,42 +732,60 @@ window.GeoModule = (() => {
       ctx.save();
       ctx.setLineDash([5, 4]);
       ctx.strokeStyle = '#94A3B8';
-      ctx.strokeRect(pad + ow - cw, pad, cw, ch);
+      ctx.strokeRect(padX + ow - cw, padY, cw, ch);
       ctx.restore();
 
-      labelText(`${q.w1} cm`, pad + ow / 2, pad + oh + 20, '#B45309');
-      labelText(`${q.h1} cm`, pad - 6, pad + oh / 2, '#047857', 'right');
-      labelText(`${q.w2} cm`, pad + ow - cw / 2, pad - 10, '#DC2626');
-      labelText(`${q.h2} cm`, pad + ow + 8, pad + ch / 2, '#DC2626', 'left');
+      labelText(`${q.w1} cm`, padX + ow / 2, padY + oh + 20, '#B45309');
+      labelText(`${q.h1} cm`, padX - 6, padY + oh / 2 + 4, '#047857', 'right');
+      labelText(`${q.w2} cm`, padX + ow - cw / 2, padY - 10, '#DC2626');
+      labelText(`${q.h2} cm`, padX + ow + 6, padY + ch / 2 + 4, '#DC2626', 'left');
     }
     else if (q.shape === 'composite_t_shape') {
-      const topW = W - pad * 2;
+      const topW = W - padX * 2;
       const topH = 44;
       const stemW = Math.max(44, Math.round(topW * (q.w2 / q.w1)));
-      const stemH = H - pad * 2 - topH;
-      const stemX = pad + (topW - stemW) / 2;
+      const stemH = H - padY * 2 - topH;
+      const stemX = padX + (topW - stemW) / 2;
 
       ctx.beginPath();
-      ctx.rect(pad, pad, topW, topH);
-      ctx.rect(stemX, pad + topH, stemW, stemH);
+      ctx.rect(padX, padY, topW, topH);
+      ctx.rect(stemX, padY + topH, stemW, stemH);
       ctx.fillStyle = 'rgba(37, 99, 235, 0.22)';
       ctx.fill();
       ctx.strokeStyle = '#1D4ED8';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      labelText(`${q.w1} cm`, pad + topW / 2, pad - 10, '#B45309');
-      labelText(`${q.h1} cm`, pad - 6, pad + topH / 2, '#047857', 'right');
-      labelText(`${q.w2} cm`, pad + topW / 2, pad + topH + stemH + 20, '#B45309');
-      labelText(`${q.h2} cm`, stemX + stemW + 8, pad + topH + stemH / 2, '#047857', 'left');
+      labelText(`${q.w1} cm`, padX + topW / 2, padY - 10, '#B45309');
+      labelText(`${q.h1} cm`, padX - 6, padY + topH / 2 + 4, '#047857', 'right');
+      labelText(`${q.w2} cm`, padX + topW / 2, padY + topH + stemH + 20, '#B45309');
+      labelText(`${q.h2} cm`, stemX + stemW + 8, padY + topH + stemH / 2 + 4, '#047857', 'left');
     }
     else if (q.shape === 'count_cubes_3d') {
       const grid = q.cubeGrid || [[2,1],[1,1]];
       const rows = grid.length;
       const cols = grid[0].length;
-      const dx = 22, dy = 11, dz = 22;
+      let dx = 22, dy = 11, dz = 22;
+      // Compute vertical bounds with base originY = 0 to scale/center if tall (e.g. height 4)
+      let minRelY = Infinity, maxRelY = -Infinity;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const h = grid[r][c] || 0;
+          if (h <= 0) continue;
+          const relBase = -(rows - 1 - r + cols - 1 - c) * dy;
+          const relTop = relBase - (h - 1) * dz - dz - 2 * dy;
+          if (relTop < minRelY) minRelY = relTop;
+          if (relBase > maxRelY) maxRelY = relBase;
+        }
+      }
+      const totalH = maxRelY - minRelY;
+      if (totalH > H - 24) {
+        const scale = (H - 24) / totalH;
+        dx *= scale; dy *= scale; dz *= scale;
+        minRelY *= scale; maxRelY *= scale;
+      }
       const originX = W / 2 - ((cols - rows) * dx) / 2;
-      const originY = H - 36;
+      const originY = (H - (maxRelY - minRelY)) / 2 - minRelY;
 
       function drawIsoCube(x, y) {
         // Top face
@@ -758,21 +838,21 @@ window.GeoModule = (() => {
     else if (q.shape === 'composite_tri_rect') {
       ctx.fillStyle = 'rgba(94, 92, 230, 0.3)';
       ctx.strokeStyle = '#1D4ED8';
-      ctx.fillRect(pad, pad, W-pad*2, H-pad*2);
-      ctx.strokeRect(pad, pad, W-pad*2, H-pad*2);
+      ctx.fillRect(padX, padY, W-padX*2, H-padY*2);
+      ctx.strokeRect(padX, padY, W-padX*2, H-padY*2);
       
       ctx.beginPath();
-      ctx.moveTo(pad, pad);
-      ctx.lineTo(pad, H-pad);
-      ctx.lineTo(W-pad, H-pad);
+      ctx.moveTo(padX, padY);
+      ctx.lineTo(padX, H-padY);
+      ctx.lineTo(W-padX, H-padY);
       ctx.closePath();
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.fill();
       ctx.stroke();
       
       // Rect dimensions
-      labelText(`${q.w} cm`, W/2, pad - 10, '#B45309');
-      labelText(`${q.h} cm`, pad - 5, H/2, '#047857', 'right');
+      labelText(`${q.w} cm`, W/2, padY - 10, '#B45309');
+      labelText(`${q.h} cm`, padX - 6, H/2 + 4, '#047857', 'right');
     }
     else if (q.shape === 'count_squares') {
       const n = q.gridSize;
@@ -1090,6 +1170,7 @@ window.GeoModule = (() => {
 
   function revealGeoSolution() {
     state.answered = true;
+    state.lastCorrect = false;
     const q = state.question;
     const ar = document.getElementById('p3-result');
     const calcBtn = document.getElementById('p3-calc');
@@ -1157,6 +1238,7 @@ window.GeoModule = (() => {
 
     if (isCorrect) {
       state.answered = true;
+      state.lastCorrect = true;
       if (btn) {
         btn.classList.add('correct');
         document.querySelectorAll('#p3-inputs .choice-btn').forEach(b => {
@@ -1198,9 +1280,10 @@ window.GeoModule = (() => {
       state.performanceStreak--; state.streak = 0;
 
       if (state.attempts === 1) {
+        persistGeoResume();
         if (ansEl) {
           ansEl.disabled = false;
-          ansEl.focus();
+          if (!window.shouldAutoFocusInput || window.shouldAutoFocusInput()) ansEl.focus();
         }
         if (calcBtn) calcBtn.style.display = '';
         const lang = window.currentLang || 'vi';

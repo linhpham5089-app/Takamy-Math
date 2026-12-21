@@ -219,6 +219,7 @@ window.PatternModule = (() => {
       streak: state.streak,
       attempts: state.attempts || 0,
       answered: Boolean(state.answered),
+      usedSigs: state.usedSigs ? Array.from(state.usedSigs) : [],
       draftValue: p1Inp ? p1Inp.value : '',
       currentQuestion: state.currentQuestion
     });
@@ -236,7 +237,7 @@ window.PatternModule = (() => {
         afterHintCorrect: saved.afterHintCorrect || 0,
         streak: saved.streak || 0,
         performanceStreak: 0, onComplete, hintLevel: 0,
-        usedSigs: new Set(),
+        usedSigs: new Set(Array.isArray(saved.usedSigs) ? saved.usedSigs : []),
         attempts: saved.attempts || 0,
         answered: Boolean(saved.answered),
         currentQuestion: saved.currentQuestion
@@ -549,7 +550,7 @@ window.PatternModule = (() => {
       }
 
       if (state.attempts === 1) {
-        if (p1Inp) { p1Inp.disabled = false; if (p1Sub) p1Sub.disabled = false; p1Inp.focus(); }
+        if (p1Inp) { p1Inp.disabled = false; if (p1Sub) p1Sub.disabled = false; if (!window.shouldAutoFocusInput || window.shouldAutoFocusInput()) p1Inp.focus(); }
         persistPatternResume();
         fb.className = 'feedback-bar wrong-fb';
         const isVisualQ = typeof q.answer === 'string';
@@ -614,7 +615,7 @@ window.PatternModule = (() => {
           : (en ? 'Please enter a valid number!' : 'Con hãy nhập một số hợp lệ nhé!')}</span>`;
         fb.style.display = 'flex';
       }
-      p1Inp.focus();
+      if (!window.shouldAutoFocusInput || window.shouldAutoFocusInput()) p1Inp.focus();
       return;
     }
     checkAnswer(parsed.value, null);

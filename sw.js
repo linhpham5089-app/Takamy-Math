@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tykamy-math-v118';
+const CACHE_NAME = 'tykamy-math-v119';
 const ASSETS = [
   './',
   './index.html',

@@ -8,6 +8,25 @@ window.SortModule = (() => {
   let dragEl = null, dragOrigin = null;
   let touchDragEl = null, touchClone = null, touchOffX = 0, touchOffY = 0, touchStartX = 0, touchStartY = 0, touchMoved = false;
 
+  function getItemKey(it) {
+    if (!it) return '';
+    return `${it.uid || ''}|${it.nameEn || ''}|${it.nameVi || ''}|${it.num}|${it.display || ''}`;
+  }
+
+  function findSourceIndex(item) {
+    if (!item || !Array.isArray(state.items)) return -1;
+    const direct = state.items.indexOf(item);
+    if (direct !== -1) return direct;
+    if (item.uid !== undefined) {
+      const byUid = state.items.findIndex(x => x && x.uid === item.uid);
+      if (byUid !== -1) return byUid;
+    }
+    const targetKey = getItemKey(item);
+    const byKey = state.items.findIndex(x => getItemKey(x) === targetKey);
+    if (byKey !== -1) return byKey;
+    return state.items.findIndex(x => x && x.nameEn === item.nameEn && x.num === item.num && x.display === item.display);
+  }
+
   function persistSortResume() {
     if (!window.saveLevelResume || !state.currentQuestion) return;
     window.saveLevelResume('m2', state.grade, state.level || 1, {
@@ -19,6 +38,7 @@ window.SortModule = (() => {
       streak: state.streak,
       attempts: state.attempts || 0,
       answered: Boolean(state.answered),
+      usedSigs: state.usedSigs ? Array.from(state.usedSigs) : [],
       placed: Array.isArray(state.placed) ? [...state.placed] : [],
       currentQuestion: state.currentQuestion
     });
@@ -31,7 +51,20 @@ window.SortModule = (() => {
     setupTapZones();
     const saved = window.loadLevelResume ? window.loadLevelResume('m2', grade, level) : null;
     if (saved && saved.currentQ >= 1 && saved.currentQ <= totalQ && saved.currentQuestion && Array.isArray(saved.currentQuestion.items)) {
-      const savedPlaced = Array.isArray(saved.placed) ? [...saved.placed] : [];
+      const items = [...saved.currentQuestion.items];
+      const usedIndices = new Set();
+      const savedPlaced = (Array.isArray(saved.placed) ? saved.placed : []).map(p => {
+        if (!p) return p;
+        const matchIdx = items.findIndex((x, i) => !usedIndices.has(i) && (
+          (p.uid !== undefined && x && x.uid === p.uid) ||
+          (x && x.nameEn === p.nameEn && x.num === p.num && x.display === p.display)
+        ));
+        if (matchIdx !== -1) {
+          usedIndices.add(matchIdx);
+          return items[matchIdx];
+        }
+        return p;
+      });
       state = {
         grade, level, totalQ,
         currentQ: saved.currentQ, score: saved.score || 0,
@@ -39,11 +72,11 @@ window.SortModule = (() => {
         firstTryCorrect: saved.firstTryCorrect || 0,
         afterHintCorrect: saved.afterHintCorrect || 0,
         streak: saved.streak || 0,
-        onComplete, questionPool: [], usedSigs: new Set(), performanceStreak: 0, selected: null,
+        onComplete, questionPool: [], usedSigs: new Set(Array.isArray(saved.usedSigs) ? saved.usedSigs : []), performanceStreak: 0, selected: null,
         attempts: saved.attempts || 0,
         answered: Boolean(saved.answered),
         currentQuestion: saved.currentQuestion,
-        placed: savedPlaced, items: [...saved.currentQuestion.items]
+        placed: savedPlaced, items
       };
       renderRound(state.currentQuestion, {
         attempts: state.attempts,
@@ -197,11 +230,11 @@ window.SortModule = (() => {
     const restoredPlaced = restore && Array.isArray(restore.placed) ? restore.placed : [];
     const placedCounts = new Map();
     restoredPlaced.forEach(p => {
-      const k = JSON.stringify(p);
+      const k = getItemKey(p);
       placedCounts.set(k, (placedCounts.get(k) || 0) + 1);
     });
     state.items.forEach((item, idx) => {
-      const k = JSON.stringify(item);
+      const k = getItemKey(item);
       const cnt = placedCounts.get(k) || 0;
       if (cnt > 0) {
         placedCounts.set(k, cnt - 1);
@@ -269,11 +302,15 @@ window.SortModule = (() => {
       } else if (criteriaEn.includes('weight') && criteriaEn.includes('(kg)')) {
         valDisplay = item.criterionValue.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US') + ' kg';
       } else if (criteriaEn.includes('weight')) {
-        valDisplay = item.criterionValue >= 1000000
-          ? (item.criterionValue / 1000000).toFixed(1) + (lang === 'vi' ? ' tấn' : ' t')
-          : item.criterionValue >= 1000
-          ? (item.criterionValue / 1000).toFixed(1) + ' kg'
-          : item.criterionValue + ' g';
+        if (item.criterionValue >= 1000000) {
+          const val = (item.criterionValue / 1000000).toFixed(1);
+          valDisplay = (lang === 'vi' ? val.replace('.', ',') + ' tấn' : val + ' t');
+        } else if (item.criterionValue >= 1000) {
+          const val = (item.criterionValue / 1000).toFixed(1);
+          valDisplay = (lang === 'vi' ? val.replace('.', ',') : val) + ' kg';
+        } else {
+          valDisplay = item.criterionValue + ' g';
+        }
       } else if (criteriaEn.includes('relative size')) {
         valDisplay = item.criterionValue + '×';
       } else if (criteriaEn.includes('height')) {
@@ -291,11 +328,9 @@ window.SortModule = (() => {
 
     if (q && q.type === 'math') {
       card.className = 'sort-card math-card';
-      card.style.cssText += ';background:#EFF6FF!important;color:#1E3A8A!important;border-color:#3B82F6!important;';
       card.innerHTML = `<div class="mc-expr" style="color:#1E3A8A;font-weight:900;">${name}</div>`;
     } else {
       card.className = 'sort-card themed-card';
-      card.style.cssText += ';background:#FFFFFF!important;border-color:#F59E0B!important;';
       card.innerHTML = `
         <div class="tc-emoji">${AppIcons.render(item.icon || item.emoji, 'data')}</div>
         <div class="tc-name" style="color:#0F172A;font-size:0.9rem;font-weight:800;">${name}</div>
@@ -396,7 +431,7 @@ window.SortModule = (() => {
       appendToZone(state.items[idx], state.placed.length - 1, 'placed');
     } else if (targetZone === 'source' && fromZone === 'placed') {
       const item = state.placed.splice(idx, 1)[0];
-      const card = createCard(item, state.items.indexOf(item), 'source');
+      const card = createCard(item, findSourceIndex(item), 'source');
       document.getElementById('p2-source').appendChild(card);
       rebuildDropzone();
     }
@@ -515,7 +550,7 @@ window.SortModule = (() => {
     } else if (targetZone === 'source' && fromZone === 'placed') {
       const item = state.placed.splice(idx, 1)[0];
       dragEl.remove();
-      const card = createCard(item, state.items.indexOf(item), 'source');
+      const card = createCard(item, findSourceIndex(item), 'source');
       document.getElementById('p2-source').appendChild(card);
       clearSelection();
       rebuildDropzone();
@@ -529,7 +564,7 @@ window.SortModule = (() => {
   function appendToZone(item, idx, zone) {
     const dz = document.getElementById('p2-dropzone');
     removeDropZoneLabel();
-    const card = createCard(item, state.placed.indexOf(item), zone);
+    const card = createCard(item, idx, zone);
     card.classList.add('placed');
     dz.appendChild(card);
   }
@@ -638,7 +673,7 @@ window.SortModule = (() => {
       const idx = parseInt(touchDragEl.dataset.idx);
       const item = state.placed.splice(idx, 1)[0];
       touchDragEl.remove();
-      const card = createCard(item, state.items.indexOf(item), 'source');
+      const card = createCard(item, findSourceIndex(item), 'source');
       if (src) src.appendChild(card);
       rebuildDropzone();
       clearSelection();
@@ -786,7 +821,7 @@ window.SortModule = (() => {
 
     const lang = window.currentLang || 'vi';
     const dz = document.getElementById('p2-dropzone');
-    dz.innerHTML = `<span class="drop-zone-label">↓ ${lang === 'vi' ? 'Kéo vào đây' : 'Drag here'}</span>`;
+    dz.innerHTML = `<span class="drop-zone-label">↓ ${lang === 'vi' ? 'Chạm hoặc kéo thẻ vào đây' : 'Tap or drag cards here'}</span>`;
     document.getElementById('p2-feedback').style.display = 'none';
     document.getElementById('p2-next').className = 'next-btn';
     persistSortResume();

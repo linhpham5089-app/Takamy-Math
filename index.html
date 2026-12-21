@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Tykamy Math">
   <meta name="description" content="Trò chơi toán tư duy: tìm quy luật, sắp xếp số, hình học – dành cho học sinh lớp 2–6">
-  <title>Takamy Math</title>
+  <title>Tykamy Math</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/jellyfish.svg">
   <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -298,7 +298,7 @@
         <img class="lang-deco lang-deco-star-1" src="assets/icons-3d/language-screen/starfish.png" alt="" aria-hidden="true">
 
         <div class="lang-hero-wrap">
-          <img class="lang-scene-logo-fix" src="assets/icons-3d/language-screen/logo-takamy-math.png" alt="Takamy Math">
+          <img class="lang-scene-logo-fix" src="assets/icons-3d/language-screen/logo-takamy-math.png" alt="Tykamy Math">
         </div>
 
         <div class="lang-title-row">
@@ -438,7 +438,7 @@
           <span id="home-profile-name" class="home-pill-name">Người chơi 1</span>
         </button>
         <div class="home-utility-actions">
-          <button type="button" class="hud-settings-bell" aria-expanded="false" aria-controls="daily-reminder-card" title="Nhắc học" onclick="const c=document.getElementById('daily-reminder-card');const open=c.classList.toggle('is-open');this.setAttribute('aria-expanded',open);">
+          <button type="button" class="hud-settings-bell" aria-expanded="false" aria-controls="daily-reminder-card" title="Study reminder" aria-label="Study reminder" onclick="const c=document.getElementById('daily-reminder-card');const open=c.classList.toggle('is-open');this.setAttribute('aria-expanded',open);">
             <img class="hud-bell-icon" src="assets/icons-3d/hud-reminder.png" alt="" aria-hidden="true">
           </button>
           
@@ -455,21 +455,21 @@
     <!-- 3-Pill 3D Tactile HUD: Thinking Power, Best Speed, XP Stars -->
     <section class="home-hud-panel" aria-label="Learning stats and XP progress">
       <div class="hud-pills-row">
-        <button type="button" class="hud-pill hud-pill-iq">
+        <button type="button" class="hud-pill hud-pill-iq" onclick="openStatsScreen()">
           <img class="hud-chip-icon" src="assets/icons-3d/hud-iq.png" alt="" aria-hidden="true">
           <span class="hud-chip-meta">
             <span class="val" id="home-thinking-power">100</span>
             <span class="lbl" data-i18n="thinkingPower">Tư duy</span>
           </span>
         </button>
-        <button type="button" class="hud-pill hud-pill-speed">
+        <button type="button" class="hud-pill hud-pill-speed" onclick="openStatsScreen()">
           <img class="hud-chip-icon" src="assets/icons-3d/hud-speed.png" alt="" aria-hidden="true">
           <span class="hud-chip-meta">
             <span class="val" id="home-best-time">--:--</span>
             <span class="lbl" data-i18n="bestTime">Tốc độ</span>
           </span>
         </button>
-        <button type="button" class="hud-pill hud-pill-xp">
+        <button type="button" class="hud-pill hud-pill-xp" onclick="openStatsScreen()">
           <img class="hud-chip-icon" src="assets/icons-3d/hud-score.png" alt="" aria-hidden="true">
           <span class="hud-chip-meta hud-xp-meta">
             <span class="val" id="home-stars-points">0 XP ⭐</span>
@@ -559,7 +559,7 @@
   ══════════════════════════════════════════ -->
   <div id="screen-q4-topics" class="screen">
     <div class="q4-bg6-top">
-      <img class="q4-bg6-banner" src="assets/icons-3d/game-bg7/banner-takamy-math.png" alt="Takamy Math">
+      <img class="q4-bg6-banner" src="assets/icons-3d/game-bg7/banner-takamy-math.png" alt="Tykamy Math">
     </div>
     <header class="app-header map-header-row1 q4-bg6-header">
       <button type="button" class="header-back q4-bg6-back" onclick="goHome()">
@@ -582,7 +582,7 @@
           <span class="back-label" data-i18n="backToTopics">Chủ đề</span>
         </button>
         <div class="map-brand-center">
-          <img class="map-brand-logo" src="assets/icons-3d/logo-takamy-jelly.png" alt="Takamy Math">
+          <img class="map-brand-logo" src="assets/icons-3d/logo-takamy-jelly.png" alt="Tykamy Math">
           <span class="header-title map-topic-pill" id="map-header-title">Q1 · Tìm Quy Luật</span>
         </div>
         <div class="map-header-actions">
@@ -591,7 +591,7 @@
       </header>
 
       <!-- 3 HUD Pills (Thinking Power, Best Speed, XP Stars) -->
-      <div class="map-hud-pills" aria-label="Chỉ số học tập">
+      <div class="map-hud-pills" aria-label="Learning stats">
         <div class="map-hud-pill map-hud-iq">
           <img class="map-hud-pill-bg" src="assets/icons-3d/map-bg4/nut_tu_duy.png" alt="" aria-hidden="true">
           <div class="map-hud-pill-content">
@@ -721,7 +721,7 @@
       
       <!-- Input Area -->
       <div id="p1-input-area" class="p1-input-area">
-        <input type="text" inputmode="decimal" autocomplete="off" id="p1-input" onkeypress="if(event.key==='Enter') window.PatternModule.checkInputAnswer()" placeholder="?" aria-label="Đáp án" style="width:100px; height:50px; font-size:1.5rem; text-align:center; border-radius:14px; background:#FFFFFF; border:2px solid var(--primary); color:var(--text); font-family:inherit; font-weight:800; outline:none; transition:var(--spring); box-shadow: 0 2px 10px rgba(37,99,235,0.15);">
+        <input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" id="p1-input" onkeypress="if(event.key==='Enter') window.PatternModule.checkInputAnswer()" placeholder="?" aria-label="Answer" style="width:100px; height:50px; font-size:1.5rem; text-align:center; border-radius:14px; background:#FFFFFF; border:2px solid var(--primary); color:var(--text); font-family:inherit; font-weight:800; outline:none; transition:var(--spring); box-shadow: 0 2px 10px rgba(37,99,235,0.15);">
         <button type="button" id="p1-submit" onclick="window.PatternModule.checkInputAnswer()" style="height:50px; padding:0 24px; border-radius:999px; background:linear-gradient(135deg, var(--primary), var(--primary3)); color:#fff; border:none; font-weight:800; font-size:1.05rem; cursor:pointer; box-shadow:var(--glow-p); transition:var(--spring); display:inline-flex; align-items:center; gap:8px;"><span data-icon="check_sheet" data-size="sm"></span><span data-i18n="checkAnswer">Kiểm tra bài</span></button>
       </div>
       <!-- Hint (inline collapsible drawer, hidden by default) -->
@@ -844,8 +844,8 @@
     </div>
 
     <div class="geo-area">
-      <!-- Shape tabs -->
-      <div class="shape-selector">
+      <!-- Shape tabs (locked/hidden during 10-question gameplay, consistent with Q4) -->
+      <div class="shape-selector" hidden aria-hidden="true" style="display:none;">
         <button class="shape-tab active" data-shape="mixed" data-i18n="shapeMixed">Hỗn hợp</button>
         <button class="shape-tab" data-shape="rect" data-i18n="shapeRect">Tứ giác</button>
         <button class="shape-tab" data-shape="tri" data-i18n="shapeTri">Tam giác</button>
@@ -935,13 +935,13 @@
       <!-- Numeric Input (for arithmetic & hour-minute real-world problems) -->
       <div id="rw-input-area" class="rw-input-area" style="display:none;">
         <div class="rw-input-row" id="rw-input-row">
-          <input type="text" id="rw-input" class="rw-input" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Đáp án">
+          <input type="text" id="rw-input" class="rw-input" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="?" aria-label="Answer">
           <span class="rw-unit-badge" id="rw-unit" style="display:none;"></span>
         </div>
         <div class="rw-hourmin-row" id="rw-hourmin-row" style="display:none;">
-          <input type="text" id="rw-input-hr" class="rw-input rw-input-hm" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Giờ">
+          <input type="text" id="rw-input-hr" class="rw-input rw-input-hm" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="?" aria-label="Hours">
           <span class="rw-unit-badge" id="rw-unit-hr">giờ</span>
-          <input type="text" id="rw-input-min" class="rw-input rw-input-hm" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Phút">
+          <input type="text" id="rw-input-min" class="rw-input rw-input-hm" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="?" aria-label="Minutes">
           <span class="rw-unit-badge" id="rw-unit-min">phút</span>
         </div>
         <button type="button" id="rw-submit" class="rw-submit-btn"><span data-icon="check_sheet" data-size="sm"></span><span data-i18n="checkAnswer">Kiểm tra bài</span></button>
@@ -1033,6 +1033,54 @@
           <span class="res-circle-lbl" data-i18n="backToMap">Bản đồ</span>
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SCREEN STATS: MINIMALIST ACHIEVEMENTS
+  ══════════════════════════════════════════ -->
+  <div id="screen-stats" class="screen">
+    <header class="app-header stats-header">
+      <button type="button" class="header-back" onclick="goHome()" aria-label="Back to Home">
+        <span data-i18n="backHome">← Trang chủ</span>
+      </button>
+      <div class="header-title" id="stats-screen-title" data-i18n="statsTitle">Thành tích</div>
+      <div class="stats-header-spacer" aria-hidden="true"></div>
+    </header>
+    <div class="stats-body" id="stats-body">
+      <div class="stats-kpi-grid">
+        <div class="stats-kpi-card">
+          <div class="stats-kpi-val" id="stats-total-xp">0 XP ⭐</div>
+          <div class="stats-kpi-lbl" data-i18n="statsTotalXp">Tổng XP</div>
+        </div>
+        <div class="stats-kpi-card">
+          <div class="stats-kpi-val" id="stats-total-stars">0 ⭐</div>
+          <div class="stats-kpi-lbl" data-i18n="statsTotalStars">Tổng sao</div>
+        </div>
+        <div class="stats-kpi-card">
+          <div class="stats-kpi-val" id="stats-streak">0 🔥</div>
+          <div class="stats-kpi-lbl" data-i18n="statsStreak">Chuỗi ngày</div>
+        </div>
+        <div class="stats-kpi-card">
+          <div class="stats-kpi-val" id="stats-best-time">--:--</div>
+          <div class="stats-kpi-lbl" data-i18n="bestTime">Tốc độ</div>
+        </div>
+      </div>
+
+      <section class="stats-card-box">
+        <h3 class="stats-section-title" data-i18n="statsTopicProgress">Tiến độ theo chủ đề</h3>
+        <div class="stats-topic-list" id="stats-topic-list"></div>
+      </section>
+
+      <section class="stats-card-box">
+        <h3 class="stats-section-title" data-i18n="statsAccuracyTitle">Độ chính xác &amp; Tư duy</h3>
+        <div class="stats-accuracy-row" id="stats-accuracy-row"></div>
+      </section>
+
+      <section class="stats-card-box">
+        <h3 class="stats-section-title" data-i18n="statsJelliesTitle">Bộ sưu tập sứa</h3>
+        <div class="stats-jelly-row" id="stats-jelly-row"></div>
+      </section>
     </div>
   </div>
 

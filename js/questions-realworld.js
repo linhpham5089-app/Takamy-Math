@@ -160,7 +160,7 @@ window.RealWorldQuestions = (() => {
       q.push({
         topic: 'time', difficulty: 'easy',
         skill: 'time_duration', levelBand: dur <= 45 ? [1, 4] : [5, 9],
-        questionVi: `Bắt đầu lúc ${h} giờ ${m > 0 ? m + ' phút' : ''}. Kết thúc lúc ${end_h} giờ ${end_m > 0 ? end_m + ' phút' : ''}. Kéo dài bao lâu?`,
+        questionVi: `Bắt đầu lúc ${h} giờ${m > 0 ? ' ' + m + ' phút' : ''}. Kết thúc lúc ${end_h} giờ${end_m > 0 ? ' ' + end_m + ' phút' : ''}. Kéo dài bao lâu?`,
         questionEn: `Started at ${h}:${m.toString().padStart(2,'0')}. Ended at ${end_h}:${end_m.toString().padStart(2,'0')}. How long did it last?`,
         answer: dur, unitVi: 'phút', unitEn: 'min',
         choices: generateOptions(dur, [dur + 15, dur - 15, dur + 10, dur + 5, dur + 30]),
@@ -879,7 +879,7 @@ window.RealWorldQuestions = (() => {
           topic: 'money', difficulty: 'easy', skill: 'money_sum', levelBand: nextBand(),
           questionVi: `Bé mua 1 ${n1v} giá ${p1}.000đ và 1 ${n2v} giá ${p2}.000đ. Hỏi bé phải trả tất cả bao nhiêu đồng?`,
           questionEn: `A ${n1e} costs ${p1},000 VND and a ${n2e} costs ${p2},000 VND. How much in total?`,
-          answer: ans, unitVi: 'đồng', unitEn: 'VND',
+          answer: ans, unitVi: 'đ', unitEn: ' VND',
           explanationVi: `${p1}.000 + ${p2}.000 = ${ans.toLocaleString('en-US').replace(/,/g, '.')} đồng`,
           explanationEn: `${p1},000 + ${p2},000 = ${ans.toLocaleString('en-US')} VND`,
           answerType: 'numeric'
@@ -895,7 +895,7 @@ window.RealWorldQuestions = (() => {
           topic: 'money', difficulty: 'medium', skill: 'money_change', levelBand: nextBand(),
           questionVi: `Mẹ mua ${qty} quyển vở, mỗi quyển giá ${price}.000đ. Mẹ đưa cô bán hàng ${paid / 1000}.000đ. Hỏi mẹ được trả lại bao nhiêu đồng?`,
           questionEn: `Mom buys ${qty} notebooks at ${price},000 VND each and pays ${paid / 1000},000 VND. How much change does she get?`,
-          answer: change, unitVi: 'đồng', unitEn: 'VND',
+          answer: change, unitVi: 'đ', unitEn: ' VND',
           explanationVi: `Tiền hàng: ${qty} × ${price}.000 = ${total / 1000}.000đ. Tiền thừa: ${paid / 1000}.000 − ${total / 1000}.000 = ${change}đ`,
           explanationEn: `Cost: ${qty} × ${price},000 = ${total}. Change: ${paid} − ${total} = ${change} VND`,
           answerType: 'numeric'
@@ -911,7 +911,7 @@ window.RealWorldQuestions = (() => {
           topic: 'money', difficulty: 'hard', skill: 'money_discount', levelBand: nextBand(),
           questionVi: `Một chiếc áo giá ${base}.000đ đang được giảm giá ${pct}%. Hỏi giá sau khi giảm là bao nhiêu đồng?`,
           questionEn: `A shirt priced at ${base},000 VND is ${pct}% off. What is the sale price?`,
-          answer: finalP, unitVi: 'đồng', unitEn: 'VND',
+          answer: finalP, unitVi: 'đ', unitEn: ' VND',
           explanationVi: `Giảm ${pct}% còn ${100 - pct}%: ${base}.000 × ${100 - pct} ÷ 100 = ${finalP}đ`,
           explanationEn: `${100 - pct}% of ${orig} = ${finalP} VND`,
           answerType: 'numeric'
@@ -927,7 +927,7 @@ window.RealWorldQuestions = (() => {
           topic: 'money', difficulty: 'olympic', skill: 'money_promo', levelBand: nextBand(),
           questionVi: `Cửa hàng có chương trình "Mua 2 tặng 1". Mỗi hộp sữa giá ${p}.000đ. Để có ${n} hộp sữa, cần trả ít nhất bao nhiêu đồng?`,
           questionEn: `A store offers "Buy 2 Get 1 Free". Each milk pack costs ${p},000 VND. What is the minimum cost to get ${n} packs?`,
-          answer: total, unitVi: 'đồng', unitEn: 'VND',
+          answer: total, unitVi: 'đ', unitEn: ' VND',
           explanationVi: `Trong ${n} hộp có ${promo} hộp tặng, chỉ trả tiền ${payQty} hộp: ${payQty} × ${p}.000 = ${total}đ`,
           explanationEn: `With ${promo} free pack(s), pay for ${payQty}: ${payQty} × ${p},000 = ${total} VND`,
           answerType: 'numeric'

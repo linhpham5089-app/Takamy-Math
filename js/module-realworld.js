@@ -57,6 +57,8 @@ window.RealWorldModule = (() => {
       streak: state.streak,
       attempts: state.attempts || 0,
       answered: Boolean(state.answered),
+      lastCorrect: Boolean(state.lastCorrect),
+      usedSigs: state.usedSigs ? Array.from(state.usedSigs) : [],
       draftValue: rwInput ? rwInput.value : '',
       draftHr: rwHr ? rwHr.value : '',
       draftMin: rwMin ? rwMin.value : '',
@@ -81,15 +83,17 @@ window.RealWorldModule = (() => {
         firstTryCorrect: saved.firstTryCorrect || 0,
         afterHintCorrect: saved.afterHintCorrect || 0,
         streak: saved.streak || 0,
-        onComplete, activeTopic: topic, questionPool: [], usedIndices: new Set(), usedSigs: new Set(),
+        onComplete, activeTopic: topic, questionPool: [], usedIndices: new Set(), usedSigs: new Set(Array.isArray(saved.usedSigs) ? saved.usedSigs : []),
         attempts: saved.attempts || 0,
         answered: Boolean(saved.answered),
+        lastCorrect: Boolean(saved.lastCorrect),
         currentQuestion: saved.currentQuestion
       };
       refillPool();
       renderQuestion(state.currentQuestion, {
         attempts: state.attempts,
         answered: state.answered,
+        lastCorrect: state.lastCorrect,
         draftValue: saved.draftValue || '',
         draftHr: saved.draftHr || '',
         draftMin: saved.draftMin || ''
@@ -190,6 +194,7 @@ window.RealWorldModule = (() => {
     }
     state.attempts = restore ? (restore.attempts || 0) : 0;
     state.answered = restore ? Boolean(restore.answered) : false;
+    state.lastCorrect = restore ? Boolean(restore.lastCorrect) : false;
     const lang = window.currentLang || 'vi';
 
     // Progress
@@ -213,7 +218,7 @@ window.RealWorldModule = (() => {
     if (parts.length >= 2) {
       qText.innerHTML = parts.map((line, i) =>
         `<span class="rw-fact-line${i === parts.length - 1 ? ' rw-fact-question' : ''}">${line}</span>`
-      ).join('');
+      ).join(' ');
     } else {
       qText.textContent = rawQ;
     }
@@ -336,7 +341,40 @@ window.RealWorldModule = (() => {
     const exp = document.getElementById('rw-explanation');
     if (exp) exp.style.display = 'none';
     if (state.answered) {
-      revealRwSolution();
+      if (state.lastCorrect) {
+        const rwInput = document.getElementById('rw-input');
+        const rwHr = document.getElementById('rw-input-hr');
+        const rwMin = document.getElementById('rw-input-min');
+        const rwSubmit = document.getElementById('rw-submit');
+        if (rwInput) { rwInput.disabled = true; rwInput.classList.add('correct'); }
+        if (rwHr) { rwHr.disabled = true; rwHr.classList.add('correct'); }
+        if (rwMin) { rwMin.disabled = true; rwMin.classList.add('correct'); }
+        if (rwSubmit) rwSubmit.disabled = true;
+        document.querySelectorAll('#rw-choices .rw-choice-btn').forEach(b => {
+          b.disabled = true;
+          b.classList.add('disabled');
+          if (Math.abs(parseFloat(b.dataset.value) - parseFloat(q.answer)) < 0.01) b.classList.add('correct');
+        });
+        if (fb) {
+          fb.className = 'feedback-bar correct-fb';
+          fb.innerHTML = `<span>${t('correct')}</span>`;
+          fb.style.display = 'flex';
+        }
+        const expText = lang === 'vi' ? (q.explanationVi || q.explanation) : (q.explanationEn || q.explanation);
+        if (exp && expText) {
+          exp.innerHTML = `<span class="inline-icon-label">${AppIcons.render('bulb', 'sm')}<span>${expText}</span></span>`;
+          exp.style.display = 'block';
+        }
+        if (nb) {
+          nb.className = 'next-btn show';
+          nb.innerHTML = state.currentQ >= state.totalQ
+            ? `<span class="inline-icon-label">${AppIcons.render('finish_flag', 'sm')}<span>${t('levelComplete')}</span></span>`
+            : t('next') + ' →';
+          nb.onclick = nextQuestion;
+        }
+      } else {
+        revealRwSolution();
+      }
     } else if (state.attempts === 1 && fb) {
       fb.className = 'feedback-bar wrong-fb';
       fb.innerHTML = `<span>${t('wrong')}</span><span style="font-size:0.85rem;opacity:0.95">${lang === 'vi' ? 'Con đọc lại câu chuyện và thử lại nhé.' : 'Read the story again and try again.'}</span>`;
@@ -350,6 +388,7 @@ window.RealWorldModule = (() => {
 
   function revealRwSolution() {
     state.answered = true;
+    state.lastCorrect = false;
     const q = state.currentQuestion;
     const allBtns = document.querySelectorAll('#rw-choices .rw-choice-btn');
     const fb = document.getElementById('rw-feedback');
@@ -423,7 +462,7 @@ window.RealWorldModule = (() => {
             : (lang === 'vi' ? 'Con hãy nhập số giờ và phút hợp lệ nhé!' : 'Please enter valid hours and minutes!')}</span>`;
           fb.style.display = 'flex';
         }
-        (pHr.ok ? rwMin : rwHr).focus();
+        if (!window.shouldAutoFocusInput || window.shouldAutoFocusInput()) (pHr.ok ? rwMin : rwHr).focus();
         return;
       }
       if (!Number.isInteger(pHr.value) || pHr.value < 0) {
@@ -432,7 +471,7 @@ window.RealWorldModule = (() => {
           fb.innerHTML = `<span>${lang === 'vi' ? 'Số giờ cần là số nguyên không âm nhé!' : 'Hours must be a whole number (0 or greater)!'}</span>`;
           fb.style.display = 'flex';
         }
-        rwHr.focus();
+        if (!window.shouldAutoFocusInput || window.shouldAutoFocusInput()) rwHr.focus();
         return;
       }
       if (!Number.isInteger(pMin.value) || pMin.value < 0 || pMin.value >= 60) {
@@ -441,7 +480,7 @@ window.RealWorldModule = (() => {
           fb.innerHTML = `<span>${lang === 'vi' ? 'Số phút cần là số nguyên từ 0 đến 59 nhé!' : 'Minutes must be a whole number from 0 to 59!'}</span>`;
           fb.style.display = 'flex';
         }
-        rwMin.focus();
+        if (!window.shouldAutoFocusInput || window.shouldAutoFocusInput()) rwMin.focus();
         return;
       }
       checkAnswer(pHr.value * 60 + pMin.value, null);
@@ -461,7 +500,7 @@ window.RealWorldModule = (() => {
           : (lang === 'vi' ? 'Con hãy nhập một số hợp lệ nhé!' : 'Please enter a valid number!')}</span>`;
         fb.style.display = 'flex';
       }
-      rwInput.focus();
+      if (!window.shouldAutoFocusInput || window.shouldAutoFocusInput()) rwInput.focus();
       return;
     }
     checkAnswer(parsed.value, null);
@@ -481,6 +520,7 @@ window.RealWorldModule = (() => {
 
     if (isCorrect) {
       state.answered = true;
+      state.lastCorrect = true;
       if (rwInput) { rwInput.disabled = true; rwInput.classList.remove('wrong'); rwInput.classList.add('correct'); }
       const rwHr = document.getElementById('rw-input-hr');
       const rwMin = document.getElementById('rw-input-min');

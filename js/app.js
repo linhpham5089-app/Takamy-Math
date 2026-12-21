@@ -231,6 +231,11 @@ function formatDuration(sec) {
   return `${mm}:${ss}`;
 }
 
+window.shouldAutoFocusInput = function() {
+  const desktopFine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)').matches;
+  return Boolean(desktopFine && window.innerHeight > 740);
+};
+
 window.parseTakamyNumber = function(raw, expectedAnswer) {
   const trimmed = String(raw ?? '').trim().replace(/\s+/g, '');
   if (!trimmed) return { ok: false, reason: 'empty' };
@@ -455,23 +460,106 @@ function getNextUnlockInfo(mod, diff) {
   return { nextLevel: 10, currentXp: topicXp, requiredXp: 300, missingXp: 0, needPrevClear: false, reason: '' };
 }
 
-function getTotalStarsAndPoints() {
-  const xpData = getXpProgress();
+function getPlayerSummary(profileId = window.activeProfile) {
+  const pid = profileId || window.activeProfile || 'p_default';
+  const k = (suffix) => `${pid}_${suffix}`;
+  let xpData = {};
+  if (pid === window.activeProfile) {
+    xpData = getXpProgress();
+  } else {
+    try { xpData = JSON.parse(_store.get(k('xp_progress_v1')) || '{}'); } catch (e) { xpData = {}; }
+  }
+
   let totalXp = 0;
   let totalStars = 0;
+  const activeDiff = window.viewingDifficulty || window.currentDifficulty || 'easy';
+  const byModule = {
+    m1: { done: 0, total: 10, xp: 0, stars: 0 },
+    m2: { done: 0, total: 10, xp: 0, stars: 0 },
+    m3: { done: 0, total: 10, xp: 0, stars: 0 },
+    m4: { done: 0, total: 10, xp: 0, stars: 0 }
+  };
+
+  let hasXpData = false;
   ['m1', 'm2', 'm3', 'm4'].forEach(m => {
     ['easy', 'medium', 'hard', 'olympic'].forEach(d => {
       const tierMap = (xpData[m] && xpData[m][d]) || {};
       for (let lv = 1; lv <= 10; lv++) {
         const entry = tierMap[lv];
-        if (entry && entry.bestXp) {
-          totalXp += entry.bestXp;
-          totalStars += entry.bestXp >= 30 ? 3 : entry.bestXp >= 20 ? 2 : 1;
+        if (entry && (entry.bestXp || entry.completed)) {
+          hasXpData = true;
+          const xp = entry.bestXp || 0;
+          const stars = xp >= 30 ? 3 : xp >= 20 ? 2 : xp >= 12 ? 1 : 0;
+          totalXp += xp;
+          totalStars += stars;
+          byModule[m].xp += xp;
+          byModule[m].stars += stars;
+          if (d === activeDiff && (entry.completed || xp >= 12)) {
+            byModule[m].done++;
+          }
         }
       }
     });
   });
-  return { totalStars, totalPoints: totalXp, totalXp };
+
+  if (!hasXpData && pid !== window.activeProfile) {
+    ['m1', 'm2', 'm3', 'm4'].forEach(m => {
+      ['easy', 'medium', 'hard', 'olympic'].forEach(d => {
+        const s = parseInt(_store.get(k(`stars_${m}_${d}`)) || '0', 10);
+        if (s > 0) {
+          const xp = s >= 3 ? 30 : s === 2 ? 20 : 12;
+          totalStars += s;
+          totalXp += xp;
+          byModule[m].xp += xp;
+          byModule[m].stars += s;
+        }
+      });
+    });
+  }
+
+  const bestTimeRaw = parseInt(_store.get(k('best_time_overall')) || '0', 10);
+  const bestTime = bestTimeRaw > 0 ? bestTimeRaw : null;
+  const tpRaw = parseInt(_store.get(k('thinking_power')) || '100', 10);
+  const thinkingPower = isNaN(tpRaw) ? 100 : tpRaw;
+  const firstTryCorrect = parseInt(_store.get(k('stats_first_try')) || '0', 10) || 0;
+  const afterHintCorrect = parseInt(_store.get(k('stats_after_hint')) || '0', 10) || 0;
+
+  let streakCount = 0;
+  let dailyDoneToday = false;
+  try {
+    const s = JSON.parse(_store.get(k('daily_streak')) || '{}');
+    const today = getLocalDateStr();
+    const yest = new Date(); yest.setDate(yest.getDate() - 1);
+    const yesterday = getLocalDateStr(yest);
+    if (s.lastDate === today) { streakCount = s.count || 0; dailyDoneToday = true; }
+    else if (s.lastDate === yesterday) { streakCount = s.count || 0; }
+  } catch (e) {}
+
+  let unlockedJellies = [];
+  try {
+    const rawJ = _store.get(k('unlocked_jellies'));
+    if (rawJ) unlockedJellies = JSON.parse(rawJ);
+  } catch (e) {}
+
+  return {
+    profileId: pid,
+    totalXp,
+    totalStars,
+    byModule,
+    bestTime,
+    thinkingPower,
+    firstTryCorrect,
+    afterHintCorrect,
+    streakCount,
+    dailyDoneToday,
+    unlockedJellies
+  };
+}
+window.getPlayerSummary = getPlayerSummary;
+
+function getTotalStarsAndPoints() {
+  const s = getPlayerSummary();
+  return { totalStars: s.totalStars, totalPoints: s.totalXp, totalXp: s.totalXp };
 }
 
 function getLocalDateStr(d = new Date()) {
@@ -532,7 +620,9 @@ function checkDailyReminder() {
   if (hhmm >= targetTime && hhmm <= '23:00' && _store.get(getProfileKey('reminder_notified_date')) !== today) {
     _store.set(getProfileKey('reminder_notified_date'), today);
     try {
-      new Notification('Tykamy Math', { body: t('jellyReminderPout') });
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        new Notification('Tykamy Math', { body: t('jellyReminderPout') });
+      }
     } catch (e) {}
   }
 }
@@ -679,37 +769,8 @@ window.deleteProfile = function(id) {
 };
 
 function getProfileSummary(profileId) {
-  let totalXp = 0;
-  let totalStars = 0;
-  const xpRaw = _store.get(`tkm_${profileId}_xp_progress_v1`);
-  if (xpRaw) {
-    try {
-      const xpData = JSON.parse(xpRaw);
-      ['m1', 'm2', 'm3', 'm4'].forEach(m => {
-        ['easy', 'medium', 'hard', 'olympic'].forEach(d => {
-          const tierMap = (xpData[m] && xpData[m][d]) || {};
-          for (let lv = 1; lv <= 10; lv++) {
-            const entry = tierMap[lv];
-            if (entry && entry.bestXp) {
-              totalXp += entry.bestXp;
-              totalStars += entry.bestXp >= 30 ? 3 : entry.bestXp >= 20 ? 2 : 1;
-            }
-          }
-        });
-      });
-      return { totalXp, totalStars };
-    } catch (e) {}
-  }
-  ['m1', 'm2', 'm3', 'm4'].forEach(m => {
-    ['easy', 'medium', 'hard', 'olympic'].forEach(d => {
-      const s = parseInt(_store.get(`tkm_${profileId}_stars_${m}_${d}`) || '0', 10);
-      if (s > 0) {
-        totalStars += s;
-        totalXp += s >= 3 ? 30 : s === 2 ? 20 : 12;
-      }
-    });
-  });
-  return { totalXp, totalStars };
+  const s = getPlayerSummary(profileId);
+  return { totalXp: s.totalXp, totalStars: s.totalStars };
 }
 
 let _p2Mode = 'select'; // 'select' | 'edit' | 'create'
@@ -978,7 +1039,9 @@ function updateHomeUI() {
   const diff = window.viewingDifficulty || savedDiff;
   const mod = window.selectedTopic || 'm1';
 
-  // Tier 1: Topic cards active state + overall progress (X/10 Level) based on savedDiff
+  const summary = getPlayerSummary();
+
+  // Tier 1: Topic cards active state + overall progress (X/10 Level) from central summary
   ['m1','m2','m3','m4'].forEach(m => {
     const card = document.querySelector(`.module-card[data-mod="${m}"]`);
     const isSel = m === mod;
@@ -987,10 +1050,9 @@ function updateHomeUI() {
       card.classList.toggle('olympic-mode', savedDiff === 'olympic');
       card.setAttribute('aria-pressed', isSel ? 'true' : 'false');
     }
-    const mapData = getMapData(m, savedDiff);
-    const doneCount = Object.values(mapData.levels || {}).filter(x => x && x.completed).length;
+    const doneCount = summary.byModule[m] ? summary.byModule[m].done : 0;
     const progEl = document.getElementById(`prog-${m}`);
-    if (progEl) progEl.textContent = `${doneCount}/10 Level`;
+    if (progEl) progEl.textContent = `${doneCount}/10`;
   });
 
   // Tier 2: Compact Level buttons — show viewing active state + distinct Tier lock + learning dot
@@ -1030,14 +1092,14 @@ function updateHomeUI() {
     pName.textContent = activeP.name;
   }
 
-  // Achievement Cards: Thinking Power / Best Time / Stars & Points
-  const tpVal = getThinkingPower();
+  // Achievement Cards: Thinking Power / Best Time / Stars & Points from central summary
+  const tpVal = summary.thinkingPower;
   const tpEl = document.getElementById('home-thinking-power');
   if (tpEl) tpEl.textContent = tpVal;
   const mapTpEl = document.getElementById('map-thinking-power');
   if (mapTpEl) mapTpEl.textContent = tpVal;
 
-  const overallBest = getOverallBestTime();
+  const overallBest = summary.bestTime;
   const bestFormatted = overallBest ? formatDuration(overallBest) : '--:--';
   const btEl = document.getElementById('home-best-time');
   if (btEl) btEl.textContent = bestFormatted;
@@ -1045,7 +1107,7 @@ function updateHomeUI() {
   if (mapBtEl) mapBtEl.textContent = bestFormatted;
 
   const spEl = document.getElementById('home-stars-points');
-  const { totalXp } = getTotalStarsAndPoints();
+  const totalXp = summary.totalXp;
   if (spEl) {
     spEl.textContent = `${totalXp} XP ⭐`;
   }
@@ -1189,11 +1251,12 @@ function renderLevelMap(mod, diff) {
   for (let lv = 1; lv <= 10; lv++) {
     const lvEntry = tierXpMap[lv] || { bestXp: 0, completed: false };
     const bestXp = lvEntry.bestXp || 0;
+    const lvStars = bestXp >= 30 ? 3 : bestXp >= 20 ? 2 : bestXp >= 12 ? 1 : 0;
     const lockStatus = getLevelLockStatus(mod, diff, lv, xpData, topicXp);
     const isLocked = lockStatus.locked;
-    const isCompleted = !isLocked && bestXp >= 30;
-    const isReview = !isLocked && bestXp >= 12 && bestXp < 30;
-    const isCurrent = !isLocked && !isCompleted && !isReview;
+    const isCompleted = !isLocked && lvStars === 3;
+    const isReview = !isLocked && lvStars >= 1 && lvStars < 3;
+    const isCurrent = !isLocked && lvStars === 0;
     const isStageFinal = lv === 10;
 
     const stateClass = isLocked ? 'locked' : isCompleted ? 'completed' : isReview ? 'review-xp' : 'current';
@@ -1208,41 +1271,47 @@ function renderLevelMap(mod, diff) {
     let islandSvg = '';
     let statusHtml = '';
     let playBadge = '';
+    const renderMiniStars = (count) => {
+      let s = '';
+      for (let i = 1; i <= 3; i++) {
+        s += `<span class="map-mini-star ${i <= count ? 'lit' : 'empty'}" aria-hidden="true">${i <= count ? '★' : '☆'}</span>`;
+      }
+      return s;
+    };
+
     if (isStageFinal) {
       if (isCompleted) {
         islandSvg = '<img class="island-sprite-img treasure-img" src="assets/icons-3d/island-treasure.png" alt="">';
-        statusHtml = `<span class="level-node-status state-completed">✓ 30/30 XP</span>`;
+        statusHtml = `<span class="level-node-stars state-completed" aria-hidden="true">${renderMiniStars(3)}</span>`;
       } else if (isReview) {
         islandSvg = '<img class="island-sprite-img treasure-img" src="assets/icons-3d/island-treasure.png" alt="">';
-        statusHtml = `<span class="level-node-status state-review">↻ ★ ${bestXp}/30 XP</span>`;
+        statusHtml = `<span class="level-node-stars state-review" aria-hidden="true">${renderMiniStars(lvStars)}<span class="map-replay-dot">↻</span></span>`;
       } else if (isCurrent) {
         islandSvg = '<img class="island-sprite-img treasure-img" src="assets/icons-3d/island-treasure.png" alt="">';
         playBadge = `<span class="level-node-play"><svg class="island-start-flag-svg" viewBox="0 0 48 48" overflow="visible" aria-hidden="true"><use href="#island-start-flag"/></svg><span>${t('playAction')} →</span></span>`;
-        statusHtml = `<span class="level-node-status state-current">${t('levelCurrentReview')}</span>`;
       } else {
         islandSvg = '<img class="island-sprite-img treasure-img is-locked-img" src="assets/icons-3d/island-locked.png" alt="">';
-        statusHtml = `<span class="level-node-status state-locked">🔒 ${formatLevelLockShort(lockStatus, lv)}</span>`;
       }
     } else {
       if (isCompleted) {
         islandSvg = '<img class="island-sprite-img" src="assets/icons-3d/island-complete.png" alt="">';
-        statusHtml = `<span class="level-node-status state-completed">✓ 30/30 XP</span>`;
+        statusHtml = `<span class="level-node-stars state-completed" aria-hidden="true">${renderMiniStars(3)}</span>`;
       } else if (isReview) {
         islandSvg = '<img class="island-sprite-img" src="assets/icons-3d/island-complete.png" alt="">';
-        statusHtml = `<span class="level-node-status state-review">↻ ★ ${bestXp}/30 XP</span>`;
+        statusHtml = `<span class="level-node-stars state-review" aria-hidden="true">${renderMiniStars(lvStars)}<span class="map-replay-dot">↻</span></span>`;
       } else if (isCurrent) {
         islandSvg = '<img class="island-sprite-img" src="assets/icons-3d/island-current.png" alt="">';
         playBadge = `<span class="level-node-play"><svg class="island-start-flag-svg" viewBox="0 0 48 48" overflow="visible" aria-hidden="true"><use href="#island-start-flag"/></svg><span>${t('playAction')} →</span></span>`;
-        statusHtml = `<span class="level-node-status state-current">${t('levelCurrent')}</span>`;
       } else {
         islandSvg = '<img class="island-sprite-img" src="assets/icons-3d/island-locked.png" alt="">';
-        statusHtml = `<span class="level-node-status state-locked">🔒 ${formatLevelLockShort(lockStatus, lv)}</span>`;
       }
     }
 
+    const lockIconHtml = isLocked ? '<span class="level-lock-pin" aria-hidden="true">🔒</span>' : '';
     const numBadge = `<span class="level-num-badge ${stateClass}" aria-hidden="true">${lv}</span>`;
-    btn.innerHTML = `${playBadge}<span class="level-island-art" aria-hidden="true">${islandSvg}${numBadge}</span><span class="level-island-label">${statusHtml}</span>`;
-    btn.setAttribute('aria-label', `${modNames[mod]} · ${seaNames[diff]} · Level ${lv}`);
+    btn.innerHTML = `${playBadge}<span class="level-island-art" aria-hidden="true">${islandSvg}${numBadge}${lockIconHtml}</span>${statusHtml ? `<span class="level-island-label">${statusHtml}</span>` : ''}`;
+    const stateLabel = isLocked ? formatLevelLockToast(lockStatus, lv) : isCompleted ? '3/3 ★' : isReview ? `${lvStars}/3 ★` : t('levelCurrent');
+    btn.setAttribute('aria-label', `${modNames[mod]} · ${seaNames[diff]} · ${lv} (${stateLabel})`);
 
     btn.addEventListener('click', () => {
       if (isLocked) {
@@ -1271,9 +1340,11 @@ function renderLevelMap(mod, diff) {
       updateMapPathAndSwimmer(grid, currentBtnEl, activeFrontierLv, shouldSwim);
       if (_shouldScrollMap && currentBtnEl) {
         _shouldScrollMap = false;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (activeFrontierLv > 2) {
-          const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          currentBtnEl.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+          const rect = currentBtnEl.getBoundingClientRect();
+          const targetTop = Math.max(0, rect.top + window.scrollY - window.innerHeight * 0.58);
+          window.scrollTo({ top: targetTop, behavior: reduced ? 'auto' : 'smooth' });
         } else {
           window.scrollTo({ top: 0, behavior: 'auto' });
         }
@@ -1303,12 +1374,31 @@ function updateMapPathAndSwimmer(grid, currentBtnEl, unlocked, shouldSwim) {
       return { x: r.left - wrapRect.left + r.width / 2, y: r.top - wrapRect.top + r.height / 2 };
     });
     let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    let doneD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    const frontierIdx = Math.max(0, Math.min(pts.length - 1, (unlocked || 1) - 1));
     for (let i = 1; i < pts.length; i++) {
       const p0 = pts[i - 1], p1 = pts[i];
       const midY = ((p0.y + p1.y) / 2).toFixed(1);
-      d += ` C ${p0.x.toFixed(1)} ${midY}, ${p1.x.toFixed(1)} ${midY}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      const seg = ` C ${p0.x.toFixed(1)} ${midY}, ${p1.x.toFixed(1)} ${midY}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      d += seg;
+      if (i <= frontierIdx) doneD += seg;
     }
     pathEl.setAttribute('d', d);
+    pathEl.setAttribute('stroke', 'rgba(255, 255, 255, 0.42)');
+    pathEl.setAttribute('stroke-dasharray', '8 10');
+    pathEl.setAttribute('stroke-width', '4.5');
+    let donePath = document.getElementById('level-path-done');
+    if (!donePath) {
+      donePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      donePath.id = 'level-path-done';
+      donePath.setAttribute('fill', 'none');
+      donePath.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(donePath);
+    }
+    donePath.setAttribute('d', frontierIdx > 0 ? doneD : '');
+    donePath.setAttribute('stroke', '#FEF9C3');
+    donePath.setAttribute('stroke-dasharray', '2 11');
+    donePath.setAttribute('stroke-width', '6');
   }
 
   // Position single Takamy Jellyfish beside Current island (next to Play button, never overlapping)
@@ -1580,7 +1670,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
 
   const accEl = document.getElementById('result-accuracy');
   if (accEl) {
-    if (!passed) accEl.textContent = t('xpNotPassedMsg', rawXp);
+    if (!passed) accEl.textContent = lang === 'en' ? 'Need at least 12 XP (4/10) to unlock next!' : 'Cần ít nhất 12 XP (4/10 câu) để qua màn nhé!';
     else if (level === 10) accEl.textContent = t('passedFinalMsg');
     else accEl.textContent = t('passedLevelMsg', correct, level + 1);
   }
@@ -1593,7 +1683,9 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
   const bestEl = document.getElementById('result-best');
   if (bestEl) {
     const diffLabel = { easy: t('diffEasy'), medium: t('diffMedium'), hard: t('diffHard'), olympic: t('diffOlympic') }[diff] || diff;
-    const bestTimeStr = bestSec ? ` · ${t('bestTime')}: ${formatDuration(bestSec)}` : '';
+    const summary = getPlayerSummary();
+    const overallBest = summary.bestTime || bestSec;
+    const bestTimeStr = overallBest ? ` · ${t('bestTime')}: ${formatDuration(overallBest)}` : '';
     bestEl.textContent = `${t('thinkingPower')}: ${thinkingPower}${bestTimeStr} | ${diffLabel} · ${topicXp} XP ⭐`;
   }
 
@@ -1849,8 +1941,7 @@ document.addEventListener('DOMContentLoaded', () => {
         selectDifficulty('olympic', { commitProgress: true });
         openTopicMap(window.selectedTopic || 'm1');
       } else if (nav === 'stats') {
-        const modal = document.getElementById('achievements-modal');
-        if (modal) modal.classList.add('active');
+        openStatsScreen();
       }
     });
   });
@@ -1944,15 +2035,20 @@ document.addEventListener('DOMContentLoaded', () => {
         _store.set(getProfileKey('reminder_enabled'), '0');
         updateHomeUI();
       } else {
-        if ('Notification' in window && Notification.permission === 'default') {
-          Notification.requestPermission().then(() => {
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+            Notification.requestPermission().then(() => {
+              _store.set(getProfileKey('reminder_enabled'), '1');
+              updateHomeUI();
+            }).catch(() => {
+              _store.set(getProfileKey('reminder_enabled'), '1');
+              updateHomeUI();
+            });
+          } else {
             _store.set(getProfileKey('reminder_enabled'), '1');
             updateHomeUI();
-          }).catch(() => {
-            _store.set(getProfileKey('reminder_enabled'), '1');
-            updateHomeUI();
-          });
-        } else {
+          }
+        } catch (e) {
           _store.set(getProfileKey('reminder_enabled'), '1');
           updateHomeUI();
         }
@@ -1973,8 +2069,15 @@ document.addEventListener('DOMContentLoaded', () => {
     _mapResizeTimer = setTimeout(() => {
       const grid = document.getElementById('level-map-grid');
       const curr = grid ? grid.querySelector('.level-node.current') : null;
-      const mapData = getMapData(window.selectedTopic || 'm1', window.currentDifficulty || 'easy');
-      if (grid) updateMapPathAndSwimmer(grid, curr, mapData.unlockedLevel || 1, false);
+      const mod = window.selectedTopic || 'm1';
+      const diff = window.currentDifficulty || 'easy';
+      const xpData = getXpProgress();
+      const topicXp = getTopicTierXp(mod, diff);
+      let highestUnlocked = 1;
+      for (let lv = 1; lv <= 10; lv++) {
+        if (!getLevelLockStatus(mod, diff, lv, xpData, topicXp).locked) highestUnlocked = lv;
+      }
+      if (grid) updateMapPathAndSwimmer(grid, curr, highestUnlocked, false);
     }, 100);
   });
 
@@ -2066,3 +2169,64 @@ document.addEventListener('DOMContentLoaded', () => {
   _startupFlowPending = true;
   showScreen('screen-welcome');
 });
+
+function renderStatsScreen() {
+  const s = getPlayerSummary();
+  const lang = window.currentLang || 'vi';
+  const xpEl = document.getElementById('stats-total-xp');
+  const starEl = document.getElementById('stats-total-stars');
+  const streakEl = document.getElementById('stats-streak');
+  const btEl = document.getElementById('stats-best-time');
+  if (xpEl) xpEl.textContent = `${s.totalXp} XP ⭐`;
+  if (starEl) starEl.textContent = `${s.totalStars} ⭐`;
+  if (streakEl) streakEl.textContent = `${s.streakCount} 🔥`;
+  if (btEl) btEl.textContent = s.bestTime ? formatDuration(s.bestTime) : '--:--';
+
+  const topicList = document.getElementById('stats-topic-list');
+  if (topicList) {
+    const modNames = {
+      m1: t('module1Title') || 'Q1',
+      m2: t('module2Title') || 'Q2',
+      m3: t('module3Title') || 'Q3',
+      m4: t('module4Title') || 'Q4'
+    };
+    topicList.innerHTML = ['m1', 'm2', 'm3', 'm4'].map(m => {
+      const info = s.byModule[m] || { done: 0, total: 10, xp: 0 };
+      const pct = Math.min(100, Math.round((info.done / 10) * 100));
+      return `<div class="stats-topic-row">
+        <div class="stats-topic-head"><span>${modNames[m]}</span><span>${info.done}/10 · ${info.xp} XP</span></div>
+        <div class="stats-bar-track"><div class="stats-bar-fill" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  const accRow = document.getElementById('stats-accuracy-row');
+  if (accRow) {
+    const tot = s.firstTryCorrect + s.afterHintCorrect;
+    const rate = tot > 0 ? Math.round((s.firstTryCorrect / tot) * 100) : 0;
+    accRow.innerHTML = `
+      <div class="stats-acc-chip"><span>${t('firstTryLabel')}</span><strong>${s.firstTryCorrect}</strong></div>
+      <div class="stats-acc-chip"><span>${t('afterHintLabel')}</span><strong>${s.afterHintCorrect}</strong></div>
+      <div class="stats-acc-chip"><span>${lang === 'en' ? '1st-try rate' : 'Tỉ lệ lần 1'}</span><strong>${rate}%</strong></div>
+    `;
+  }
+
+  const jellyRow = document.getElementById('stats-jelly-row');
+  if (jellyRow) {
+    const jNames = window.I18N && window.I18N[lang] && window.I18N[lang].jellyNames ? window.I18N[lang].jellyNames : [];
+    const jList = Array.isArray(s.unlockedJellies) ? s.unlockedJellies : [];
+    if (jList.length === 0) {
+      jellyRow.innerHTML = `<span class="stats-empty-note">${lang === 'en' ? 'Complete islands to collect Jellyfish friends!' : 'Hoàn thành các đảo để sưu tầm bạn Sứa nhé!'}</span>`;
+    } else {
+      jellyRow.innerHTML = jList.map((idx, i) => {
+        const name = jNames[idx] || `#${idx + 1}`;
+        return `<span class="stats-jelly-badge">🪼 ${name}</span>`;
+      }).join('');
+    }
+  }
+}
+
+window.openStatsScreen = function() {
+  renderStatsScreen();
+  showScreen('screen-stats');
+};

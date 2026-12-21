@@ -296,23 +296,103 @@ window.PatternQuestions = (() => {
   const hard   = uniquePatternQuestions(buildHard());
   const olympic = uniquePatternQuestions(buildOlympic());
 
+  function fisherYates(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  const _filterStats = { fallbacks: 0, thinPools: [] };
+
+  function pickLevel10Pattern(activePool, grade, count) {
+    if (grade === 'hard' && count <= 10) {
+      const picked = [];
+      const used = new Set();
+      const take = (skill, maxN) => {
+        const items = fisherYates(activePool.filter(q => (q.skill || q.type) === skill));
+        let added = 0;
+        for (const q of items) {
+          if (!used.has(q) && added < maxN && picked.length < count) {
+            used.add(q); picked.push(q); added++;
+          }
+        }
+      };
+      take('squares', 2);
+      take('cubes', 2);
+      take('two_step', 2);
+      take('fib', 3);
+      // Fill remaining slots with non-fib first
+      for (const q of fisherYates(activePool.filter(q => (q.skill || q.type) !== 'fib'))) {
+        if (!used.has(q) && picked.length < count) { used.add(q); picked.push(q); }
+      }
+      return fisherYates(picked);
+    }
+    return pickStratifiedBySkill(activePool, Math.min(count, activePool.length), q => q.skill || q.type || q.hint, 3);
+  }
+
+  function pickStratifiedBySkill(pool, count, keyFn, maxPerSkill = 2) {
+    const buckets = new Map();
+    for (const q of pool) {
+      const k = keyFn(q) || 'general';
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(q);
+    }
+    const groups = fisherYates(Array.from(buckets.values()).map(g => fisherYates(g)));
+    const usedCounts = new Map();
+    const result = [];
+    let round = 0;
+    while (result.length < count) {
+      let added = false;
+      for (const g of groups) {
+        if (round < g.length) {
+          const cand = g[round];
+          const k = keyFn(cand) || 'general';
+          if ((usedCounts.get(k) || 0) < maxPerSkill || groups.length * maxPerSkill < count) {
+            result.push(cand);
+            usedCounts.set(k, (usedCounts.get(k) || 0) + 1);
+            added = true;
+            if (result.length >= count) break;
+          }
+        }
+      }
+      if (!added) break;
+      round++;
+    }
+    return result;
+  }
+
   function getRandom(grade, count, level = 1) {
     const rawPool = grade === 'easy' ? easy : grade === 'medium' ? medium : grade === 'hard' ? hard : olympic;
     const activePool = rawPool.filter(q => !q.isExtended);
-    let pool = activePool;
     if (level >= 1 && level <= 9) {
-      const bandPool = activePool.filter(q => q.levelBand && level >= q.levelBand[0] && level <= q.levelBand[1]);
-      if (bandPool.length >= count) pool = bandPool;
+      let pool = activePool.filter(q => Array.isArray(q.levelBand) && level >= q.levelBand[0] && level <= q.levelBand[1]);
+      if (pool.length < Math.min(count, 10)) {
+        _filterStats.fallbacks++;
+        const lo = Math.max(1, level - 1);
+        const hi = Math.min(9, level + 1);
+        const adj = activePool.filter(q => Array.isArray(q.levelBand) && ((lo >= q.levelBand[0] && lo <= q.levelBand[1]) || (hi >= q.levelBand[0] && hi <= q.levelBand[1])));
+        const seen = new Set(pool);
+        for (const q of fisherYates(adj)) {
+          if (!seen.has(q)) { seen.add(q); pool.push(q); }
+          if (pool.length >= Math.min(count, 10)) break;
+        }
+        if (pool.length < 10) _filterStats.thinPools.push({ mod: 'Q1', grade, level, count: pool.length });
+      }
+      return fisherYates(pool).slice(0, Math.min(count, pool.length));
     }
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, Math.min(count, shuffled.length));
+    return pickLevel10Pattern(activePool, grade, Math.min(count, activePool.length));
   }
+
+  function getFilterStats() { return _filterStats; }
 
   function getAll() {
     return { easy, medium, hard, olympic, total: easy.length + medium.length + hard.length + olympic.length };
   }
 
-  return { getRandom, getAll, easy, medium, hard, olympic };
+  return { getRandom, getAll, getFilterStats, easy, medium, hard, olympic };
 })();
 
 console.log('[PatternQuestions] Loaded:', PatternQuestions.getAll().total, 'cau hoi (bao gom Olympic)');

@@ -210,7 +210,11 @@ window.LANG = {
     statsStreak: "Day Streak",
     statsTopicProgress: "Progress by Topic",
     statsAccuracyTitle: "Accuracy & Thinking",
-    statsJelliesTitle: "Jellyfish Collection"
+    statsJelliesTitle: "Jellyfish Collection",
+    tierDescEasy: "Familiar numbers and shapes, single-step reasoning.",
+    tierDescMedium: "Multi-item comparisons and two-step practice.",
+    tierDescHard: "Word problems, inverses, and mixed operations.",
+    tierDescOlympic: "Logic constraints and creative multi-step challenges."
   },
   vi: {
     appName: "Tykamy Math",
@@ -420,7 +424,11 @@ window.LANG = {
     statsStreak: "Chuỗi ngày",
     statsTopicProgress: "Tiến độ theo chủ đề",
     statsAccuracyTitle: "Độ chính xác & Tư duy",
-    statsJelliesTitle: "Bộ sưu tập sứa"
+    statsJelliesTitle: "Bộ sưu tập sứa",
+    tierDescEasy: "Số và hình quen thuộc, suy luận một bước cơ bản.",
+    tierDescMedium: "So sánh nhiều dữ kiện và luyện tập hai bước.",
+    tierDescHard: "Toán có lời văn, suy luận ngược và phép tính phối hợp.",
+    tierDescOlympic: "Ràng buộc logic và thử thách tư duy nhiều bước."
   }
 };
 

@@ -153,10 +153,7 @@ window.GeoModule = (() => {
         }
       } else if (q.questionType === 'perimeter') {
         instrText = isVi ? 'Tính chu vi hình dưới đây' : 'Calculate the perimeter of the shape below';
-      } else if (q.questionType === 'find_radius') {
-      approach = isVi ? 'Dùng công thức diện tích hình tròn S = π × r² với π ≈ 3,14 để tính ngược r².' : 'Use circle area S = π × r² with π ≈ 3.14 to work backwards to r².';
-      apply = isVi ? 'Lấy diện tích S chia cho 3,14 để tìm r × r, rồi tìm số r phù hợp.' : 'Divide area S by 3.14 to get r × r, then find the matching radius r.';
-    } else if (q.questionType === 'angle') {
+      } else if (q.questionType === 'angle') {
         instrText = isVi ? 'Tìm góc còn thiếu trong tam giác' : 'Find the missing angle in the triangle';
       } else if (q.questionType === 'symmetry') {
         instrText = isVi ? 'Hình này có bao nhiêu trục đối xứng?' : 'How many lines of symmetry does this shape have?';

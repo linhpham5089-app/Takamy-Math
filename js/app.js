@@ -1120,6 +1120,7 @@ function updateHomeUI() {
     b.classList.toggle('tier-locked', lockInfo.locked);
     b.setAttribute('aria-pressed', isSel ? 'true' : 'false');
     b.setAttribute('aria-disabled', lockInfo.locked ? 'true' : 'false');
+    if (nameKeyMap[d]) b.setAttribute('aria-label', t(nameKeyMap[d]));
 
     const lockEl = b.querySelector(`[data-tier-lock="${d}"]`);
     if (lockEl) {
@@ -1512,13 +1513,14 @@ function renderQ4Stations() {
   if (!grid || !window.RealWorldModule) return;
   grid.innerHTML = '';
   const lang = window.currentLang || 'vi';
+  const rwBase = 'takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/q4_subtopics';
   const stations = [
-    { id: 'money', img: 'assets/icons-3d/q4-bg6/icon-money.png', vi: 'Tiền', en: 'Money' },
-    { id: 'time', img: 'assets/icons-3d/q4-bg6/icon-time.png', vi: 'Thời gian', en: 'Time' },
-    { id: 'calendar', img: 'assets/icons-3d/q4-bg6/icon-calendar.png', vi: 'Lịch', en: 'Calendar' },
-    { id: 'measurement', img: 'assets/icons-3d/q4-bg6/icon-measurement.png', vi: 'Đo lường', en: 'Measurement' },
-    { id: 'age', img: 'assets/icons-3d/q4-bg6/icon-age.png', vi: 'Tuổi', en: 'Age' },
-    { id: 'motion', img: 'assets/icons-3d/q4-bg6/icon-motion.png', vi: 'Chuyển động', en: 'Motion' },
+    { id: 'money', img: `${rwBase}/rw_money.webp`, vi: 'Tiền', en: 'Money' },
+    { id: 'time', img: `${rwBase}/rw_time.webp`, vi: 'Thời gian', en: 'Time' },
+    { id: 'calendar', img: `${rwBase}/rw_calendar.webp`, vi: 'Lịch', en: 'Calendar' },
+    { id: 'measurement', img: `${rwBase}/rw_measurement.webp`, vi: 'Đo lường', en: 'Measurement' },
+    { id: 'age', img: `${rwBase}/rw_age.webp`, vi: 'Tuổi', en: 'Age' },
+    { id: 'motion', img: `${rwBase}/rw_motion.webp`, vi: 'Chuyển động', en: 'Motion' },
     { id: 'all', img: 'assets/icons-3d/q4-bg6/icon-mixed.png', vi: 'Tổng hợp', en: 'Mixed' }
   ];
   const curDiff = window.currentDifficulty || 'easy';

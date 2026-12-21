@@ -37,9 +37,11 @@ window.GeoQuestions = (() => {
   function buildEasy() {
     const q = [];
 
-    // 1. HCN – Chu vi
+    // 1. HCN – Chu vi (h !== w để không trùng với hình vuông)
     for (let i = 0; i < 30; i++) {
-      const w = rnd(2, 18), h = rnd(2, 18);
+      const w = rnd(2, 18);
+      let h = rnd(2, 18);
+      if (h === w) h = w < 18 ? w + 1 : w - 1;
       const p = 2 * (w + h);
       const band = (w <= 8 && h <= 8) ? [1, 3] : [4, 6];
       q.push({
@@ -53,9 +55,11 @@ window.GeoQuestions = (() => {
       });
     }
 
-    // 2. HCN – Diện tích
+    // 2. HCN – Diện tích (h !== w để không trùng với hình vuông)
     for (let i = 0; i < 30; i++) {
-      const w = rnd(2, 15), h = rnd(2, 15);
+      const w = rnd(2, 15);
+      let h = rnd(2, 15);
+      if (h === w) h = w < 15 ? w + 1 : w - 1;
       const a = w * h;
       const band = (w <= 6 && h <= 6) ? [1, 3] : (w <= 10 ? [4, 6] : [7, 9]);
       q.push({
@@ -1061,20 +1065,75 @@ window.GeoQuestions = (() => {
   const hard    = keepUniqueCountConfigs(expandAndFinalizeGeo(buildHard(), 'hard'), 'hard');
   const olympic = keepUniqueCountConfigs(expandAndFinalizeGeo(buildOlympic(), 'olympic'), 'olympic');
 
+  function fisherYates(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  const _filterStats = { fallbacks: 0, thinPools: [] };
+
+  function pickStratifiedBySkill(pool, count, keyFn) {
+    const buckets = new Map();
+    for (const q of pool) {
+      const k = keyFn(q) || 'general';
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(q);
+    }
+    const groups = fisherYates(Array.from(buckets.values()).map(g => fisherYates(g)));
+    const usedCounts = new Map();
+    const result = [];
+    let round = 0;
+    while (result.length < count) {
+      let added = false;
+      for (const g of groups) {
+        if (round < g.length) {
+          const cand = g[round];
+          const k = keyFn(cand) || 'general';
+          if ((usedCounts.get(k) || 0) < 2 || groups.length * 2 < count) {
+            result.push(cand);
+            usedCounts.set(k, (usedCounts.get(k) || 0) + 1);
+            added = true;
+            if (result.length >= count) break;
+          }
+        }
+      }
+      if (!added) break;
+      round++;
+    }
+    return result;
+  }
+
   function getRandom(grade, count, level = 1) {
     const rawPool = grade === 'easy'   ? easy
                   : grade === 'medium' ? medium
                   : grade === 'hard'   ? hard
                   : olympic;
     const activePool = rawPool.filter(q => !q.isExtended);
-    let pool = activePool;
     if (level >= 1 && level <= 9) {
-      const bandPool = activePool.filter(q => q.levelBand && level >= q.levelBand[0] && level <= q.levelBand[1]);
-      if (bandPool.length >= Math.min(count, 5)) pool = bandPool;
+      let pool = activePool.filter(q => Array.isArray(q.levelBand) && level >= q.levelBand[0] && level <= q.levelBand[1]);
+      if (pool.length < Math.min(count, 10)) {
+        _filterStats.fallbacks++;
+        const lo = Math.max(1, level - 1);
+        const hi = Math.min(9, level + 1);
+        const adj = activePool.filter(q => Array.isArray(q.levelBand) && ((lo >= q.levelBand[0] && lo <= q.levelBand[1]) || (hi >= q.levelBand[0] && hi <= q.levelBand[1])));
+        const seen = new Set(pool);
+        for (const q of fisherYates(adj)) {
+          if (!seen.has(q)) { seen.add(q); pool.push(q); }
+          if (pool.length >= Math.min(count, 10)) break;
+        }
+        if (pool.length < 10) _filterStats.thinPools.push({ mod: 'Q3', grade, level, count: pool.length });
+      }
+      return fisherYates(pool).slice(0, Math.min(count, pool.length));
     }
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, Math.min(count, shuffled.length));
+    // Level 10: max 2 per shape:questionType pair
+    return pickStratifiedBySkill(activePool, Math.min(count, activePool.length), q => `${q.shape}:${q.questionType}`);
   }
+
+  function getFilterStats() { return _filterStats; }
 
   function getAll(grade) {
     if (grade === 'easy') return easy;
@@ -1098,7 +1157,7 @@ window.GeoQuestions = (() => {
     return { totalPlayable, totalExtended, tiers };
   }
 
-  return { getRandom, getAll, getStats };
+  return { getRandom, getAll, getStats, getFilterStats };
 })();
 
 console.log('[GeoQuestions] Loaded ✓', GeoQuestions.getStats().totalPlayable, 'playable');

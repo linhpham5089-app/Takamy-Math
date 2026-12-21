@@ -4,6 +4,24 @@
 // ============================================================
 
 // ─── Safe localStorage (Zalo/WebView thường chặn localStorage) ───
+let _storageWarned = false;
+function notifyStorageFailure() {
+  if (_storageWarned) return;
+  _storageWarned = true;
+  if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return;
+  try {
+    const en = window.currentLang === 'en';
+    const toast = document.createElement('div');
+    toast.setAttribute('role', 'alert');
+    toast.textContent = en
+      ? 'Storage is full or blocked. Progress may not be saved on this device.'
+      : 'Bộ nhớ thiết bị đầy hoặc bị chặn. Tiến độ có thể không được lưu lại.';
+    toast.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9999;background:#7F1D1D;color:#FFFFFF;padding:10px 16px;border-radius:12px;font-size:0.84rem;font-weight:700;max-width:92vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,0.3);';
+    document.body.appendChild(toast);
+    setTimeout(() => { try { toast.remove(); } catch (e) {} }, 6000);
+  } catch (e) {}
+}
+
 const _store = (() => {
   const mem = {};
   try {
@@ -11,7 +29,7 @@ const _store = (() => {
     localStorage.removeItem('__test__');
     return {
       get: k => localStorage.getItem(k),
-      set: (k, v) => { try { localStorage.setItem(k, v); } catch(e) { mem[k] = v; } },
+      set: (k, v) => { try { localStorage.setItem(k, v); } catch(e) { mem[k] = v; notifyStorageFailure(); } },
       remove: k => { try { localStorage.removeItem(k); } catch(e) { delete mem[k]; } },
       key: i => { try { return localStorage.key(i); } catch(e) { return Object.keys(mem)[i] || null; } },
       get length() { try { return localStorage.length; } catch(e) { return Object.keys(mem).length; } }
@@ -176,7 +194,17 @@ let currentDifficulty = window.currentDifficulty;
 let currentLevel = window.currentLevel;
 
 // --- Profiles ---
-window.mathProfiles = JSON.parse(_store.get('math_profiles') || '[]');
+window.mathProfiles = (() => {
+  const raw = _store.get('math_profiles');
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    _store.set('backup_corrupt_math_profiles', String(raw));
+    return [];
+  }
+})();
 window.activeProfile = _store.get('math_active_profile') || null;
 
 function saveProfiles() {
@@ -739,6 +767,7 @@ window.initProfiles = function() {
 window.selectProfile = function(id) {
   window.activeProfile = id;
   saveProfiles();
+  window.viewingDifficulty = getLastViewedDiff();
   showScreen('screen-home');
   updateHomeUI();
 };
@@ -1009,8 +1038,20 @@ function getTierLockInfo(mod, diff) {
   return { locked: false, reason: '' };
 }
 
+const VALID_TIERS = ['easy', 'medium', 'hard', 'olympic'];
+function getLastViewedDiff() {
+  const raw = _store.get(getProfileKey('last_viewed_diff'));
+  return VALID_TIERS.includes(raw) ? raw : 'easy';
+}
+function saveLastViewedDiff(diff) {
+  if (VALID_TIERS.includes(diff)) {
+    _store.set(getProfileKey('last_viewed_diff'), diff);
+  }
+}
+
 function selectDifficulty(diff, opts = {}) {
-  const lockInfo = getTierLockInfo(window.selectedTopic || 'm1', diff);
+  const safeDiff = VALID_TIERS.includes(diff) ? diff : 'easy';
+  const lockInfo = getTierLockInfo(window.selectedTopic || 'm1', safeDiff);
   if (lockInfo.locked) {
     const toast = document.getElementById('level-lock-toast');
     if (toast) {
@@ -1020,7 +1061,8 @@ function selectDifficulty(diff, opts = {}) {
     return;
   }
   // Tách bạch Bậc đang xem (viewingDifficulty) với Bậc đang học đã lưu (currentDifficulty)
-  window.viewingDifficulty = diff;
+  window.viewingDifficulty = safeDiff;
+  saveLastViewedDiff(safeDiff);
   if (opts && opts.commitProgress) {
     window.currentDifficulty = diff;
     _store.set('math_difficulty', diff);
@@ -1036,8 +1078,19 @@ function selectDifficulty(diff, opts = {}) {
 
 function updateHomeUI() {
   const savedDiff = window.currentDifficulty || 'easy';
-  const diff = window.viewingDifficulty || savedDiff;
+  const diff = VALID_TIERS.includes(window.viewingDifficulty) ? window.viewingDifficulty : getLastViewedDiff();
   const mod = window.selectedTopic || 'm1';
+
+  // Sync dynamic tier description & B2 read-only map badge (never calls selectDifficulty)
+  const descKeyMap = { easy: 'tierDescEasy', medium: 'tierDescMedium', hard: 'tierDescHard', olympic: 'tierDescOlympic' };
+  const descEl = document.getElementById('home-tier-desc');
+  if (descEl) descEl.textContent = t(descKeyMap[diff] || 'tierDescEasy');
+  const mapBadgeIcon = document.getElementById('map-active-tier-icon');
+  const mapBadgeLbl = document.getElementById('map-active-tier-label');
+  const iconMap = { easy: '★', medium: '★★', hard: '★★★', olympic: '👑' };
+  const nameKeyMap = { easy: 'diffEasy', medium: 'diffMedium', hard: 'diffHard', olympic: 'diffOlympic' };
+  if (mapBadgeIcon) mapBadgeIcon.textContent = iconMap[diff] || '★';
+  if (mapBadgeLbl) mapBadgeLbl.textContent = t(nameKeyMap[diff] || 'diffEasy');
 
   const summary = getPlayerSummary();
 
@@ -1496,7 +1549,7 @@ function openTopicMap(mod) {
     return;
   }
   selectTopic(mod);
-  window.viewingDifficulty = window.currentDifficulty || 'easy';
+  window.viewingDifficulty = VALID_TIERS.includes(window.viewingDifficulty) ? window.viewingDifficulty : getLastViewedDiff();
   _shouldScrollMap = true;
   showScreen('screen-map');
   updateHomeUI();

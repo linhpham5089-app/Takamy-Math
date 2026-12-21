@@ -514,6 +514,41 @@
       </div>
     </section>
 
+    <!-- B1: Tier 1-4 Selector moved to Topic Selection screen (above Q1-Q4 grid) -->
+    <section class="home-tier-selector" aria-label="Choose tier">
+      <div class="diff-row diff-row-compact home-tier-row">
+        <button type="button" class="diff-btn-compact active" data-diff="easy" id="diff-easy" aria-pressed="true">
+          <span class="tier-stars" aria-hidden="true">★</span>
+          <span class="diff-compact-name" data-i18n="diffEasy">Nhập môn</span>
+          <span class="tier-active-check" aria-hidden="true">✓</span>
+          <span class="tier-lock-badge" data-tier-lock="easy" hidden aria-hidden="true"></span>
+          <span class="diff-mastery-star" data-diff-star="easy" hidden></span>
+        </button>
+        <button type="button" class="diff-btn-compact" data-diff="medium" id="diff-medium" aria-pressed="false">
+          <span class="tier-stars" aria-hidden="true">★★</span>
+          <span class="diff-compact-name" data-i18n="diffMedium">Cơ bản</span>
+          <span class="tier-active-check" aria-hidden="true">✓</span>
+          <span class="tier-lock-badge" data-tier-lock="medium" hidden aria-hidden="true"></span>
+          <span class="diff-mastery-star" data-diff-star="medium" hidden></span>
+        </button>
+        <button type="button" class="diff-btn-compact" data-diff="hard" id="diff-hard" aria-pressed="false">
+          <span class="tier-stars" aria-hidden="true">★★★</span>
+          <span class="diff-compact-name" data-i18n="diffHard">Thực tiễn</span>
+          <span class="tier-active-check" aria-hidden="true">✓</span>
+          <span class="tier-lock-badge" data-tier-lock="hard" hidden aria-hidden="true"></span>
+          <span class="diff-mastery-star" data-diff-star="hard" hidden></span>
+        </button>
+        <button type="button" class="diff-btn-compact olympic" data-diff="olympic" id="diff-olympic" aria-pressed="false">
+          <span class="tier-stars" aria-hidden="true">👑</span>
+          <span class="diff-compact-name" data-i18n="diffOlympic">Nâng cao</span>
+          <span class="tier-active-check" aria-hidden="true">✓</span>
+          <span class="tier-lock-badge" data-tier-lock="olympic" hidden aria-hidden="true"></span>
+          <span class="diff-mastery-star" data-diff-star="olympic" hidden></span>
+        </button>
+      </div>
+      <p class="home-tier-desc" id="home-tier-desc" data-i18n="tierDescEasy">Số và hình quen thuộc, suy luận một bước cơ bản.</p>
+    </section>
+
     <!-- 2x2 Image-First 3D Topic Cards -->
     <div class="modules-grid home-cards-grid">
 
@@ -616,36 +651,13 @@
         </div>
       </div>
 
-      <!-- Wooden Plank Strip: 4 Tier Buttons (1 row mobile: 1-4, vertical left column desktop) -->
-      <div class="map-tier-wood-bar">
-        <div class="diff-row diff-row-compact map-header-row2">
-          <button type="button" class="diff-btn-compact active" data-diff="easy" id="diff-easy" aria-pressed="true">
-            <span class="tier-stars" aria-hidden="true">★</span>
-            <span class="diff-compact-name" data-i18n="diffEasy">Nhập môn</span>
-            <span class="tier-lock-badge" data-tier-lock="easy" hidden aria-hidden="true"></span>
-            <span class="diff-mastery-star" data-diff-star="easy" hidden></span>
-          </button>
-          <button type="button" class="diff-btn-compact" data-diff="medium" id="diff-medium" aria-pressed="false">
-            <span class="tier-stars" aria-hidden="true">★★</span>
-            <span class="diff-compact-name" data-i18n="diffMedium">Cơ bản</span>
-            <span class="tier-lock-badge" data-tier-lock="medium" hidden aria-hidden="true"></span>
-            <span class="diff-mastery-star" data-diff-star="medium" hidden></span>
-          </button>
-          <button type="button" class="diff-btn-compact" data-diff="hard" id="diff-hard" aria-pressed="false">
-            <span class="tier-stars" aria-hidden="true">★★★</span>
-            <span class="diff-compact-name" data-i18n="diffHard">Thực tiễn</span>
-            <span class="tier-lock-badge" data-tier-lock="hard" hidden aria-hidden="true"></span>
-            <span class="diff-mastery-star" data-diff-star="hard" hidden></span>
-          </button>
-          <button type="button" class="diff-btn-compact olympic" data-diff="olympic" id="diff-olympic" aria-pressed="false">
-            <span class="tier-stars" aria-hidden="true">👑</span>
-            <span class="diff-compact-name" data-i18n="diffOlympic">Nâng cao</span>
-            <span class="tier-lock-badge" data-tier-lock="olympic" hidden aria-hidden="true"></span>
-            <span class="diff-mastery-star" data-diff-star="olympic" hidden></span>
-          </button>
+      <!-- B2: Read-only active tier badge (interactive selector moved to #screen-home) -->
+      <div class="map-active-tier-wrap">
+        <div class="map-active-tier-badge" id="map-active-tier-badge" role="status" aria-live="polite">
+          <span id="map-active-tier-icon" aria-hidden="true">★</span>
+          <span id="map-active-tier-label" data-i18n="diffEasy">Nhập môn</span>
         </div>
       </div>
-      <p class="tier-level-hint" data-i18n="tierLevelHint">Bậc là nhóm trình độ độc lập (kèm gợi ý lớp), Level là các chặng nhỏ trong từng Bậc.</p>
     </div>
 
     <!-- Phần thân cuộn dọc: Hành trình Đại dương 2.5D/3D -->

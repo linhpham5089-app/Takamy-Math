@@ -36,7 +36,7 @@ window.RealWorldQuestions = (() => {
     // Easy: simple prices, change
     for (let i = 0; i < 20; i++) {
       const price = rnd(1, 9) * 1000 + rnd(0, 9) * 100;
-      const pay   = Math.ceil(price / 5000) * 5000;
+      const pay   = price % 5000 === 0 ? price + 5000 : Math.ceil(price / 5000) * 5000;
       const change = pay - price;
       const wrongChoices = [change + 500, change + 1000, change + 1500, change + 2000];
       if (change >= 500) wrongChoices.push(change - 500);
@@ -523,7 +523,7 @@ window.RealWorldQuestions = (() => {
       q.push({
         topic: 'age', difficulty: 'easy',
         skill: 'age_basic', levelBand: [1, 5],
-        questionVi: `${item.vi} sinh năm ${birthYear}. Tính đến cuối năm ${currentYear} (đã qua sinh nhật), ${item.vi.toLowerCase()} bao nhiêu tuổi?`,
+        questionVi: `${item.vi} sinh năm ${birthYear}. Tính đến cuối năm ${currentYear} (đã qua sinh nhật), ${item.vi} bao nhiêu tuổi?`,
         questionEn: `${item.en} was born in ${birthYear}. By the end of ${currentYear} (after their birthday), how old is ${item.en}?`,
         answer: item.age, unitVi: 'tuổi', unitEn: 'yrs',
         choices: generateOptions(item.age, [item.age + 1, item.age - 1, item.age + 2, item.age + 3]),
@@ -554,14 +554,17 @@ window.RealWorldQuestions = (() => {
 
     // Future age (bé 7-11 hoặc ông bà 60-75)
     for (let i = 0; i < 15; i++) {
-      const age = i % 2 === 0 ? rnd(7, 11) : rnd(60, 70);
+      const isChild = i % 2 === 0;
+      const age = isChild ? rnd(7, 11) : rnd(60, 70);
+      const whoVi = isChild ? 'Lan' : 'bà';
+      const whoEn = isChild ? 'Lan' : 'Grandma';
       const years = rnd(3, 10);
       const future = age + years;
       q.push({
         topic: 'age', difficulty: 'medium',
         skill: 'age_future', levelBand: [6, 9],
-        questionVi: `Năm nay ${age} tuổi. Sau ${years} năm nữa là bao nhiêu tuổi?`,
-        questionEn: `Currently ${age} years old. How old in ${years} years?`,
+        questionVi: `Năm nay ${whoVi} ${age} tuổi. Sau ${years} năm nữa ${whoVi} bao nhiêu tuổi?`,
+        questionEn: `${whoEn} is ${age} years old this year. How old will ${whoEn} be in ${years} years?`,
         answer: future, unitVi: 'tuổi', unitEn: 'yrs',
         choices: [future, future + 1, future - 1, future + 2].sort(() => Math.random() - 0.5),
         explanationVi: `${age} + ${years} = ${future} tuổi`,
@@ -664,7 +667,7 @@ window.RealWorldQuestions = (() => {
         topic: 'motion', difficulty: 'medium',
         questionVi: `Xe đi ${s} km với vận tốc ${v} km/h. Mất bao nhiêu giờ?`,
         questionEn: `A car travels ${s} km at ${v} km/h. How many hours does it take?`,
-        answer: t, unitVi: 'giờ', unitEn: 'hrs',
+        answer: t, unitVi: 'giờ', unitEn: 'hours',
         choices: [t, t + 1, t - 1, t + 2].filter(x => x > 0).sort(() => Math.random() - 0.5).slice(0, 4),
         explanationVi: `t = s / v = ${s} / ${v} = ${t} giờ`,
         explanationEn: `t = s / v = ${s} / ${v} = ${t} hours`,
@@ -683,7 +686,7 @@ window.RealWorldQuestions = (() => {
         skill: 'motion_meet', levelBand: [1, 9],
         questionVi: `Hai xe xuất phát cùng lúc, ngược chiều, cách nhau ${dist} km. Xe A: ${v1} km/h, xe B: ${v2} km/h. Gặp nhau sau bao lâu?`,
         questionEn: `Two cars start simultaneously, going toward each other, ${dist} km apart. Car A: ${v1} km/h, Car B: ${v2} km/h. When do they meet?`,
-        answer: t, unitVi: 'giờ', unitEn: 'hrs',
+        answer: t, unitVi: 'giờ', unitEn: 'hours',
         choices: generateOptions(t, [t + 1, t - 1, t + 2, t + 3]),
         explanationVi: `t = ${dist} ÷ (${v1} + ${v2}) = ${t} giờ`,
         explanationEn: `t = ${dist} ÷ (${v1} + ${v2}) = ${t} hours`,
@@ -724,7 +727,7 @@ window.RealWorldQuestions = (() => {
         topic: 'motion', difficulty: 'olympic',
         questionVi: `Xe A đi trước ${dist} km với vận tốc ${v1} km/h. Xe B đuổi theo cùng chiều với vận tốc ${v2} km/h. Sau bao lâu xe B đuổi kịp xe A?`,
         questionEn: `Car A is ${dist} km ahead moving at ${v1} km/h. Car B chases at ${v2} km/h. After how many hours does Car B catch Car A?`,
-        answer: t, unitVi: 'giờ', unitEn: 'hrs',
+        answer: t, unitVi: 'giờ', unitEn: 'hours',
         choices: [t, t + 1, Math.max(1, t - 1), t + 2].sort(() => Math.random() - 0.5).slice(0, 4),
         explanationVi: `t = ${dist} ÷ (${v2} - ${v1}) = ${t} giờ`,
         explanationEn: `t = ${dist} ÷ (${v2} - ${v1}) = ${t} hours`,
@@ -808,15 +811,16 @@ window.RealWorldQuestions = (() => {
       return 'money_sum';
     }
     if (q.topic === 'time') {
-      if (text.includes('qua đêm') || text.includes('hôm sau') || text.includes('đêm')) return 'time_overnight';
-      if (text.includes('bao nhiêu phút') || text.includes('đổi') || text.includes('giờ')) return 'time_duration';
+      if (text.includes('qua đêm') || text.includes('sáng hôm sau') || text.includes('ngày hôm sau')) return 'time_overnight';
       if (text.includes('sau') || text.includes('thêm')) return 'time_add_min';
+      if (text.includes('bao nhiêu phút') || text.includes('đổi') || text.includes('giờ')) return 'time_duration';
       return 'time_clock_read';
     }
     if (q.topic === 'calendar') {
       if (text.includes('nhuận')) return 'calendar_leap_year';
       if (text.includes('thứ')) return 'calendar_day_of_week';
-      if (text.includes('bao nhiêu ngày') && (text.includes('tháng') || text.includes('từ ngày'))) return 'calendar_days_in_month';
+      if (text.includes('từ ngày')) return 'calendar_date_diff';
+      if (text.includes('bao nhiêu ngày') && text.includes('tháng')) return 'calendar_days_in_month';
       return 'calendar_date_diff';
     }
     if (q.topic === 'measurement') {
@@ -1029,10 +1033,12 @@ window.RealWorldQuestions = (() => {
     }
     const months31 = [1, 3, 5, 7, 8, 10, 12];
     const months30 = [4, 6, 9, 11];
+    const variedSpans = [7, 9, 11, 13, 15, 17, 18, 20, 21, 23];
     for (const m of months31) {
       if (countCell('calendar', 'medium') >= 50) break;
       for (let d1 = 2; d1 <= 10 && countCell('calendar', 'medium') < 50; d1 += 2) {
-        const d2 = d1 + 14;
+        const span = variedSpans[(m * 3 + d1) % variedSpans.length];
+        const d2 = Math.min(31, d1 + span);
         pushQ({
           topic: 'calendar', difficulty: 'medium', skill: 'calendar_date_diff', levelBand: nextBand(),
           questionVi: `Từ ngày ${d1} tháng ${m} đến ngày ${d2} tháng ${m} là bao nhiêu ngày (số ngày đã trôi qua, không tính ngày bắt đầu)?`,
@@ -1057,15 +1063,38 @@ window.RealWorldQuestions = (() => {
       });
     }
     for (let yr = 2004; yr <= 2040 && countCell('calendar', 'olympic') < 50; yr += 4) {
-      pushQ({
-        topic: 'calendar', difficulty: 'olympic', skill: 'calendar_leap_year', levelBand: nextBand(),
-        questionVi: `Năm ${yr} là năm nhuận. Hỏi từ ngày 1/1/${yr} đến hết ngày 31/12/${yr + 1} có tất cả bao nhiêu ngày?`,
-        questionEn: `${yr} is a leap year. How many days are there in total across ${yr} and ${yr + 1}?`,
-        answer: 366 + 365, unitVi: 'ngày', unitEn: 'days',
-        explanationVi: `Năm nhuận ${yr} có 366 ngày, năm ${yr + 1} có 365 ngày → 366 + 365 = 731 ngày.`,
-        explanationEn: `Leap year ${yr} (366) + ${yr + 1} (365) = 731 days.`,
-        answerType: 'numeric'
-      });
+      const spanMode = (yr / 4) % 3;
+      if (spanMode === 0) {
+        pushQ({
+          topic: 'calendar', difficulty: 'olympic', skill: 'calendar_leap_year', levelBand: nextBand(),
+          questionVi: `Năm ${yr} là năm nhuận. Hỏi từ ngày 1/1/${yr} đến hết ngày 31/12/${yr + 1} có tất cả bao nhiêu ngày?`,
+          questionEn: `${yr} is a leap year. How many days are there in total across ${yr} and ${yr + 1}?`,
+          answer: 366 + 365, unitVi: 'ngày', unitEn: 'days',
+          explanationVi: `Năm nhuận ${yr} có 366 ngày, năm ${yr + 1} có 365 ngày → 366 + 365 = 731 ngày.`,
+          explanationEn: `Leap year ${yr} (366) + ${yr + 1} (365) = 731 days.`,
+          answerType: 'numeric'
+        });
+      } else if (spanMode === 1) {
+        pushQ({
+          topic: 'calendar', difficulty: 'olympic', skill: 'calendar_leap_year', levelBand: nextBand(),
+          questionVi: `Năm ${yr} là năm nhuận. Hỏi tổng số ngày của 3 tháng đầu năm (tháng 1, tháng 2, tháng 3) năm ${yr} là bao nhiêu?`,
+          questionEn: `${yr} is a leap year. How many days are there in total in Jan, Feb, and Mar of ${yr}?`,
+          answer: 31 + 29 + 31, unitVi: 'ngày', unitEn: 'days',
+          explanationVi: `Năm nhuận có tháng 2 gồm 29 ngày → 31 + 29 + 31 = 91 ngày.`,
+          explanationEn: `A leap year has 29 days in Feb → 31 + 29 + 31 = 91 days.`,
+          answerType: 'numeric'
+        });
+      } else {
+        pushQ({
+          topic: 'calendar', difficulty: 'olympic', skill: 'calendar_leap_year', levelBand: nextBand(),
+          questionVi: `Năm ${yr} là năm nhuận. Hỏi năm ${yr} có bao nhiêu ngày hơn năm không nhuận ${yr + 1} và tổng 5 năm từ ${yr} đến ${yr + 4} (có 2 năm nhuận) là bao nhiêu? Tính tổng số ngày 5 năm.`,
+          questionEn: `${yr} and ${yr + 4} are leap years, while the 3 years in between are non-leap years. How many total days are in the 5 years from ${yr} to ${yr + 4}?`,
+          answer: 2 * 366 + 3 * 365, unitVi: 'ngày', unitEn: 'days',
+          explanationVi: `2 × 366 + 3 × 365 = 732 + 1095 = 1827 ngày.`,
+          explanationEn: `2 × 366 + 3 × 365 = 732 + 1095 = 1827 days.`,
+          answerType: 'numeric'
+        });
+      }
       if (countCell('calendar', 'olympic') < 50) {
         const extraYrs = (yr % 8 === 0) ? 2 : 3;
         const total = 366 + extraYrs * 365;
@@ -1354,7 +1383,15 @@ window.RealWorldQuestions = (() => {
       answerType: usesDayChoices ? 'multiple_choice_dayofweek' : (usesHourMinuteInputs ? 'multiple_choice_hour_min' : 'numeric'),
       skill: skillVal,
       skillId: skillVal,
-      levelBand: q.levelBand || [1, 9],
+      levelBand: (Array.isArray(q.levelBand) && !(q.levelBand[0] === 1 && q.levelBand[1] === 9))
+        ? q.levelBand
+        : (function resolveSkillBand(sk, diff) {
+            if (/^(money_sum|money_change|time_clock_read|calendar_days_in_month|calendar_month_days|measure_length_conv|age_basic|age_diff|motion_distance)$/.test(sk)) return diff === 'olympic' ? [4, 6] : [1, 3];
+            if (/^(money_unit_price|time_hour_min|time_add_min|calendar_date_diff|calendar_duration|measure_mass_conv|measure_volume_conv|age_future|age_future_past|age_birth_year|motion_speed|motion_time)$/.test(sk)) return [4, 6];
+            if (/^(money_discount|money_profit|money_promo|time_overnight|time_schedule_fencepost|calendar_weekday|calendar_cross_month|calendar_leap_year|measure_decimal|measure_2step|age_constant_diff|age_sum_diff|age_ratio|motion_meet|motion_meet_chase)$/.test(sk)) return [7, 9];
+            if (sk === 'time_duration') return diff === 'easy' ? [1, 3] : (diff === 'medium' ? [4, 6] : [7, 9]);
+            return [4, 6];
+          })(skillVal, q.difficulty),
       explanationVi: expVi,
       explanationEn: expEn
     };
@@ -1366,16 +1403,92 @@ window.RealWorldQuestions = (() => {
     return allQ.filter(q => q.difficulty === diff);
   }
 
-  function getRandom(diff, count, topic = 'all', level = 1) {
-    let pool = getByDifficulty(diff);
-    if (topic !== 'all') pool = pool.filter(q => q.topic === topic);
-    if (level >= 1 && level <= 9) {
-      const bandPool = pool.filter(q => !q.levelBand || (level >= q.levelBand[0] && level <= q.levelBand[1]));
-      if (bandPool.length >= Math.min(count, 5)) pool = bandPool;
+  function fisherYates(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
     }
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, Math.min(count, shuffled.length));
+    return a;
   }
+
+  function pickStratifiedBySkill(pool, count, keyFn) {
+    const buckets = new Map();
+    for (const q of pool) {
+      const k = keyFn(q) || 'general';
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(q);
+    }
+    const groups = fisherYates(Array.from(buckets.values()).map(g => fisherYates(g)));
+    const result = [];
+    let round = 0;
+    while (result.length < count) {
+      let added = false;
+      for (const g of groups) {
+        if (round < g.length) {
+          result.push(g[round]);
+          added = true;
+          if (result.length >= count) break;
+        }
+      }
+      if (!added) break;
+      round++;
+    }
+    return result;
+  }
+
+  const _filterStats = { fallbacks: 0, thinPools: [] };
+
+  function pickLevel10RealWorld(basePool, diff, topic, count) {
+    if (topic === 'all' && count <= 10) {
+      const picked = [];
+      const used = new Set();
+      for (const tp of ['money', 'time', 'calendar', 'measurement', 'age', 'motion']) {
+        const cands = fisherYates(basePool.filter(q => q.topic === tp));
+        if (cands.length > 0) {
+          picked.push(cands[0]);
+          used.add(cands[0]);
+        }
+      }
+      const midHi = fisherYates(basePool.filter(q => !used.has(q) && Array.isArray(q.levelBand) && q.levelBand[1] >= 4));
+      const usedSkills = new Set(picked.map(q => q.skillId || q.skill));
+      for (const q of midHi) {
+        if (picked.length >= count) break;
+        const sk = q.skillId || q.skill;
+        if (!usedSkills.has(sk)) { used.add(q); usedSkills.add(sk); picked.push(q); }
+      }
+      for (const q of fisherYates(basePool)) {
+        if (picked.length >= count) break;
+        if (!used.has(q)) { used.add(q); picked.push(q); }
+      }
+      return fisherYates(picked);
+    }
+    return pickStratifiedBySkill(basePool, Math.min(count, basePool.length), q => q.skillId || q.skill || q.topic);
+  }
+
+  function getRandom(diff, count, topic = 'all', level = 1) {
+    let basePool = getByDifficulty(diff);
+    if (topic !== 'all') basePool = basePool.filter(q => q.topic === topic);
+    if (level >= 1 && level <= 9) {
+      let pool = basePool.filter(q => Array.isArray(q.levelBand) && level >= q.levelBand[0] && level <= q.levelBand[1]);
+      if (pool.length < Math.min(count, 10)) {
+        _filterStats.fallbacks++;
+        const lo = Math.max(1, level - 1);
+        const hi = Math.min(9, level + 1);
+        const adj = basePool.filter(q => Array.isArray(q.levelBand) && ((lo >= q.levelBand[0] && lo <= q.levelBand[1]) || (hi >= q.levelBand[0] && hi <= q.levelBand[1])));
+        const seen = new Set(pool);
+        for (const q of fisherYates(adj)) {
+          if (!seen.has(q)) { seen.add(q); pool.push(q); }
+          if (pool.length >= Math.min(count, 10)) break;
+        }
+        if (pool.length < 10) _filterStats.thinPools.push({ mod: 'Q4', diff, topic, level, count: pool.length });
+      }
+      return fisherYates(pool).slice(0, Math.min(count, pool.length));
+    }
+    return pickLevel10RealWorld(basePool, diff, topic, Math.min(count, basePool.length));
+  }
+
+  function getFilterStats() { return _filterStats; }
 
   const topics = ['money', 'time', 'calendar', 'measurement', 'age', 'motion'];
 
@@ -1390,7 +1503,7 @@ window.RealWorldQuestions = (() => {
     return { total: allQ.length, byTopic, byTier, distinctSkills: skills.size };
   }
 
-  return { getRandom, getByDifficulty, topics, allQ, getStats };
+  return { getRandom, getByDifficulty, topics, allQ, getStats, getFilterStats };
 })();
 
 console.log('[RealWorldQuestions] Loaded:', window.RealWorldQuestions.allQ.length, 'questions');

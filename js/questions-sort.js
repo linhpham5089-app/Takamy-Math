@@ -6,7 +6,14 @@
 // ============================================================
 
 window.SortQuestions = (() => {
-  function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
   function rnd(a, b)    { return Math.floor(Math.random() * (b - a + 1)) + a; }
 
   // ── THEME REGISTRY ────────────────────────────────────────────
@@ -48,8 +55,8 @@ window.SortQuestions = (() => {
         { emoji: 'item_toy', nameVi: 'Yo-yo',   nameEn: 'Yo-yo',       size: 6, weight: 3 },
         { emoji: 'item_toy', nameVi: 'Gấu bông', nameEn: 'Teddy bear', size: 22, weight: 5 },
         { emoji: 'item_planet', nameVi: 'Đĩa bay', nameEn: 'Frisbee',  size: 28, weight: 15 },
-        { emoji: 'item_vehicle', nameVi: 'Tàu hỏa', nameEn: 'Train',   size: 40, weight: 8 },
-        { emoji: 'item_toy', nameVi: 'Bắn cung', nameEn: 'Bow',        size: 65, weight: 12 },
+        { emoji: 'item_vehicle', nameVi: 'Tàu hỏa', nameEn: 'Steam train',   size: 40, weight: 8 },
+        { emoji: 'item_toy', nameVi: 'Cung tên', nameEn: 'Bow',        size: 65, weight: 12 },
       ],
       criteriaVi: 'kích cỡ (cm)', criteriaEn: 'size (cm)',
       missionVi: 'Giúp xếp đồ chơi vào tủ theo thứ tự {dir}!',
@@ -62,7 +69,7 @@ window.SortQuestions = (() => {
         { emoji: 'veh_bike', nameVi: 'Xe đạp',   nameEn: 'Bicycle',    speed: 30  },
         { emoji: 'item_vehicle', nameVi: 'Xe máy',   nameEn: 'Motorbike',  speed: 80  },
         { emoji: 'topic_motion', nameVi: 'Ô tô',     nameEn: 'Car',        speed: 120 },
-        { emoji: 'item_vehicle', nameVi: 'Tàu cao tốc','nameEn': 'Train',  speed: 300 },
+        { emoji: 'item_vehicle', nameVi: 'Tàu cao tốc','nameEn': 'High-speed train',  speed: 300 },
         { emoji: 'veh_plane', nameVi: 'Máy bay',  nameEn: 'Airplane',   speed: 900 },
         { emoji: 'veh_rocket', nameVi: 'Tên lửa',  nameEn: 'Rocket',     speed: 28000 },
       ],
@@ -124,7 +131,7 @@ window.SortQuestions = (() => {
         { emoji: 'item_food', nameVi: 'Bánh quy', nameEn: 'Cookie',  price: 5000,  layers: 1 },
         { emoji: 'topic_age', nameVi: 'Cupcake',  nameEn: 'Cupcake', price: 15000, layers: 2 },
         { emoji: 'topic_age', nameVi: 'Bánh sinh nhật','nameEn':'Birthday cake',price:150000,layers:3},
-        { emoji: 'topic_age', nameVi: 'Bánh kem', nameEn: 'Cake',    price: 200000,layers: 4 },
+        { emoji: 'item_food', nameVi: 'Bánh cupcake', nameEn: 'Cupcake',    price: 200000,layers: 4 },
         { emoji: 'food_pizza', nameVi: 'Pizza',    nameEn: 'Pizza',   price: 80000, layers: 2 },
       ],
       criteriaVi: 'giá tiền', criteriaEn: 'price',
@@ -151,8 +158,8 @@ window.SortQuestions = (() => {
         { emoji: 'item_plant', nameVi: 'Hạt giống', nameEn: 'Seed',      stage: 1 },
         { emoji: 'item_plant', nameVi: 'Mầm cây',   nameEn: 'Sprout',    stage: 2 },
         { emoji: 'item_plant', nameVi: 'Cây non',   nameEn: 'Sapling',   stage: 3 },
-        { emoji: 'item_plant', nameVi: 'Cây nhỏ',   nameEn: 'Young tree',stage: 4 },
-        { emoji: 'item_plant', nameVi: 'Cây lớn',   nameEn: 'Full tree', stage: 5 },
+        { emoji: 'item_plant', nameVi: 'Cây vừa',   nameEn: 'Young tree',stage: 4 },
+        { emoji: 'item_plant', nameVi: 'Cây lớn',   nameEn: 'Mature tree', stage: 5 },
         { emoji: 'fruit_apple', nameVi: 'Cây ra hoa kết quả', nameEn: 'Flowering & fruiting tree', stage: 6 },
       ],
       criteriaVi: 'giai đoạn sinh trưởng', criteriaEn: 'growth stage',
@@ -229,6 +236,7 @@ window.SortQuestions = (() => {
     { key: 'speed',  adjMoreVi: 'chạy nhanh hơn', adjLessVi: 'chạy chậm hơn', adjMoreEn: 'faster than', adjLessEn: 'slower than', dirAscVi: 'chậm nhất → nhanh nhất', dirAscEn: 'slowest → fastest', dirDescVi: 'nhanh nhất → chậm nhất', dirDescEn: 'fastest → slowest', icon: 'topic_motion' }
   ];
 
+  // Legacy helper kept for reference (not called by buildTierBank; superseded by makeTransitiveScenario)
   function buildTransitivePuzzle(level = 1) {
     const count = level <= 3 ? 3 : 4;
     const cast = shuffle(LOGIC_CAST).slice(0, count); // ordered ascending: cast[0] < cast[1] < cast[2] (< cast[3])
@@ -380,7 +388,7 @@ window.SortQuestions = (() => {
   }
 
   const PAIR_ATTRS = [
-    { vi: 'Áo đỏ', en: 'Red shirt' },
+    { vi: 'áo đỏ', en: 'red shirt' },
     { vi: 'Áo xanh', en: 'Blue shirt' },
     { vi: 'Áo vàng', en: 'Yellow shirt' },
     { vi: 'Áo tím', en: 'Purple shirt' }
@@ -601,7 +609,12 @@ window.SortQuestions = (() => {
       while (bank.filter(q => q.type === 'logic_constraint').length < 180 && tries < 4000) {
         tries++;
         const pType = tries % 8;
-        const band = pType <= 1 ? [1, 3] : (pType <= 4 ? [4, 6] : [7, 9]);
+        // Re-calibrated bands: simpler direct anchors (P0, P5, P7) in L1-3; paired/chained (P2, P3, P4) in L4-6; complex (P1, P6) in L7-9
+        const band = (pType === 0 || pType === 5 || pType === 7)
+          ? [1, 3]
+          : (pType === 2 || pType === 3 || pType === 4)
+            ? [4, 6]
+            : [7, 9];
         pushUnique(makeConstraintScenario(rng, pType, band));
       }
       tries = 0;
@@ -628,20 +641,72 @@ window.SortQuestions = (() => {
     olympic: buildTierBank('olympic')
   };
 
+  const _filterStats = { fallbacks: 0, thinPools: [] };
+
+  function pickStratifiedBySkill(pool, count, keyFn) {
+    const buckets = new Map();
+    for (const q of pool) {
+      const k = keyFn(q) || 'general';
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(q);
+    }
+    const groups = shuffle(Array.from(buckets.values()).map(g => shuffle(g)));
+    const usedCounts = new Map();
+    const usedItemSets = new Set();
+    const result = [];
+    let round = 0;
+    while (result.length < count) {
+      let added = false;
+      for (const g of groups) {
+        if (round < g.length) {
+          const cand = g[round];
+          const k = keyFn(cand) || 'general';
+          const invSet = (cand.items || []).map(i => `${i.nameEn}:${i.num}`).sort().join(',');
+          if ((usedCounts.get(k) || 0) < 2 && !usedItemSets.has(invSet)) {
+            result.push(cand);
+            usedCounts.set(k, (usedCounts.get(k) || 0) + 1);
+            usedItemSets.add(invSet);
+            added = true;
+            if (result.length >= count) break;
+          }
+        }
+      }
+      if (!added) break;
+      round++;
+    }
+    return result;
+  }
+
   // ── PUBLIC API ────────────────────────────────────────────────
   function getRandom(grade, count, level = 1) {
     const g = grade === 'olympic' ? 'olympic' : (BANK[grade] ? grade : 'easy');
     const rawPool = BANK[g];
-    let pool = rawPool;
+    let selected;
     if (level >= 1 && level <= 9) {
-      const bandPool = rawPool.filter(q => q.levelBand && level >= q.levelBand[0] && level <= q.levelBand[1]);
-      if (bandPool.length >= Math.min(count, 10)) pool = bandPool;
+      let pool = rawPool.filter(q => Array.isArray(q.levelBand) && level >= q.levelBand[0] && level <= q.levelBand[1]);
+      if (pool.length < Math.min(count, 10)) {
+        _filterStats.fallbacks++;
+        const lo = Math.max(1, level - 1);
+        const hi = Math.min(9, level + 1);
+        const adj = rawPool.filter(q => Array.isArray(q.levelBand) && ((lo >= q.levelBand[0] && lo <= q.levelBand[1]) || (hi >= q.levelBand[0] && hi <= q.levelBand[1])));
+        const seen = new Set(pool);
+        for (const q of shuffle(adj)) {
+          if (!seen.has(q)) { seen.add(q); pool.push(q); }
+          if (pool.length >= Math.min(count, 10)) break;
+        }
+        if (pool.length < 10) _filterStats.thinPools.push({ mod: 'Q2', grade: g, level, count: pool.length });
+      }
+      selected = shuffle(pool).slice(0, Math.min(count, pool.length));
+    } else {
+      selected = pickStratifiedBySkill(rawPool, Math.min(count, rawPool.length), q => q.skillId || q.theme || q.type);
     }
-    return shuffle(pool).slice(0, Math.min(count, pool.length)).map(q => ({
+    return selected.map(q => ({
       ...q,
       items: shuffle(q.items)
     }));
   }
+
+  function getFilterStats() { return _filterStats; }
 
   function getAll(grade) {
     if (grade && BANK[grade]) return BANK[grade];
@@ -664,7 +729,7 @@ window.SortQuestions = (() => {
     return stats;
   }
 
-  return { getRandom, getAll, getStats };
+  return { getRandom, getAll, getStats, getFilterStats };
 })();
 
 console.log('[SortQuestions] Themed sort loaded ✓', SortQuestions.getStats().total, 'scenarios');

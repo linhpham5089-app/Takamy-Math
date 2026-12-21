@@ -514,33 +514,33 @@
       </div>
     </section>
 
-    <!-- B1: Tier 1-4 Selector moved to Topic Selection screen (above Q1-Q4 grid) -->
+    <!-- B1: Tier 1-4 3D Buttons (image includes BẬC/LEVEL + stars; sr-only/aria-label preserved) -->
     <section class="home-tier-selector" aria-label="Choose tier">
       <div class="diff-row diff-row-compact home-tier-row">
-        <button type="button" class="diff-btn-compact active" data-diff="easy" id="diff-easy" aria-pressed="true">
-          <span class="tier-stars" aria-hidden="true">★</span>
-          <span class="diff-compact-name" data-i18n="diffEasy">Nhập môn</span>
+        <button type="button" class="diff-btn-compact has-3d-art active" data-diff="easy" id="diff-easy" aria-pressed="true" aria-label="Bậc 1 · Nhập môn">
+          <img class="tier-btn-img q-icon-img" src="takamy_icons/level/03_sprites_webp/btn_tier_1_easy.webp" alt="" width="256" height="128" decoding="async" draggable="false">
+          <span class="diff-compact-name sr-only" data-i18n="diffEasy">Nhập môn</span>
           <span class="tier-active-check" aria-hidden="true">✓</span>
           <span class="tier-lock-badge" data-tier-lock="easy" hidden aria-hidden="true"></span>
           <span class="diff-mastery-star" data-diff-star="easy" hidden></span>
         </button>
-        <button type="button" class="diff-btn-compact" data-diff="medium" id="diff-medium" aria-pressed="false">
-          <span class="tier-stars" aria-hidden="true">★★</span>
-          <span class="diff-compact-name" data-i18n="diffMedium">Cơ bản</span>
+        <button type="button" class="diff-btn-compact has-3d-art" data-diff="medium" id="diff-medium" aria-pressed="false" aria-label="Bậc 2 · Cơ bản">
+          <img class="tier-btn-img q-icon-img" src="takamy_icons/level/03_sprites_webp/btn_tier_2_medium.webp" alt="" width="256" height="128" decoding="async" draggable="false">
+          <span class="diff-compact-name sr-only" data-i18n="diffMedium">Cơ bản</span>
           <span class="tier-active-check" aria-hidden="true">✓</span>
           <span class="tier-lock-badge" data-tier-lock="medium" hidden aria-hidden="true"></span>
           <span class="diff-mastery-star" data-diff-star="medium" hidden></span>
         </button>
-        <button type="button" class="diff-btn-compact" data-diff="hard" id="diff-hard" aria-pressed="false">
-          <span class="tier-stars" aria-hidden="true">★★★</span>
-          <span class="diff-compact-name" data-i18n="diffHard">Thực tiễn</span>
+        <button type="button" class="diff-btn-compact has-3d-art" data-diff="hard" id="diff-hard" aria-pressed="false" aria-label="Bậc 3 · Thực tiễn">
+          <img class="tier-btn-img q-icon-img" src="takamy_icons/level/03_sprites_webp/btn_tier_3_hard.webp" alt="" width="256" height="128" decoding="async" draggable="false">
+          <span class="diff-compact-name sr-only" data-i18n="diffHard">Thực tiễn</span>
           <span class="tier-active-check" aria-hidden="true">✓</span>
           <span class="tier-lock-badge" data-tier-lock="hard" hidden aria-hidden="true"></span>
           <span class="diff-mastery-star" data-diff-star="hard" hidden></span>
         </button>
-        <button type="button" class="diff-btn-compact olympic" data-diff="olympic" id="diff-olympic" aria-pressed="false">
-          <span class="tier-stars" aria-hidden="true">👑</span>
-          <span class="diff-compact-name" data-i18n="diffOlympic">Nâng cao</span>
+        <button type="button" class="diff-btn-compact has-3d-art olympic" data-diff="olympic" id="diff-olympic" aria-pressed="false" aria-label="Bậc 4 · Nâng cao">
+          <img class="tier-btn-img q-icon-img" src="takamy_icons/level/03_sprites_webp/btn_tier_4_olympic.webp" alt="" width="256" height="128" decoding="async" draggable="false">
+          <span class="diff-compact-name sr-only" data-i18n="diffOlympic">Nâng cao</span>
           <span class="tier-active-check" aria-hidden="true">✓</span>
           <span class="tier-lock-badge" data-tier-lock="olympic" hidden aria-hidden="true"></span>
           <span class="diff-mastery-star" data-diff-star="olympic" hidden></span>
@@ -553,7 +553,7 @@
     <div class="modules-grid home-cards-grid">
 
       <button type="button" class="module-card m1 active" data-mod="m1" aria-pressed="true">
-        <span class="card-bg-svg" aria-hidden="true"><img class="topic-icon-img" src="assets/icons-3d/topic-q1.png" alt=""></span>
+        <span class="card-bg-svg" aria-hidden="true"><img class="topic-icon-img q-icon-img" src="takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/topics/topic_pattern.webp" alt="" decoding="async" draggable="false"></span>
         <span class="card-label-band module-info">
           <span class="module-name" data-i18n="module1Title">Q1: Tìm quy luật</span>
           <span class="module-progress-text" id="prog-m1">0/10 Level</span>
@@ -561,7 +561,7 @@
       </button>
 
       <button type="button" class="module-card m2" data-mod="m2" aria-pressed="false">
-        <span class="card-bg-svg" aria-hidden="true"><img class="topic-icon-img" src="assets/icons-3d/topic-q2.png" alt=""></span>
+        <span class="card-bg-svg" aria-hidden="true"><img class="topic-icon-img q-icon-img" src="takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/topics/topic_sort.webp" alt="" decoding="async" draggable="false"></span>
         <span class="card-label-band module-info">
           <span class="module-name" data-i18n="module2Title">Q2: Sắp xếp &amp; Logic</span>
           <span class="module-progress-text" id="prog-m2">0/10 Level</span>
@@ -569,7 +569,7 @@
       </button>
 
       <button type="button" class="module-card m3" data-mod="m3" aria-pressed="false">
-        <span class="card-bg-svg" aria-hidden="true"><img class="topic-icon-img" src="assets/icons-3d/topic-q3.png" alt=""></span>
+        <span class="card-bg-svg" aria-hidden="true"><img class="topic-icon-img q-icon-img" src="takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/topics/topic_geometry.webp" alt="" decoding="async" draggable="false"></span>
         <span class="card-label-band module-info">
           <span class="module-name" data-i18n="module3Title">Q3: Hình học</span>
           <span class="module-progress-text" id="prog-m3">0/10 Level</span>
@@ -577,7 +577,7 @@
       </button>
 
       <button type="button" class="module-card m4" data-mod="m4" aria-pressed="false">
-        <span class="card-bg-svg" aria-hidden="true"><img class="topic-icon-img" src="assets/icons-3d/topic-q4.png" alt=""></span>
+        <span class="card-bg-svg" aria-hidden="true"><img class="topic-icon-img q-icon-img" src="takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/topics/topic_realworld.webp" alt="" decoding="async" draggable="false"></span>
         <span class="card-label-band module-info">
           <span class="module-name" data-i18n="module4Title">Q4: Toán thực tế</span>
           <span class="module-progress-text" id="prog-m4">0/10 Level</span>

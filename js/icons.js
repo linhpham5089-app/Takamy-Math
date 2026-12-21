@@ -879,8 +879,97 @@ window.AppIcons = (() => {
     0x1F98A: 'avatar_fox', 0x1F42F: 'avatar_tiger', 0x1F466: 'avatar_boy', 0x1F467: 'avatar_girl'
   };
 
+  const Q_BASE = 'takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256';
+  const Q2_BASE = 'takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites';
+  const LV_BASE = 'takamy_icons/level/03_sprites_webp';
+  const IMAGE_ICONS = {
+    // Tier 1-4 buttons (WebP)
+    btn_tier_1_easy:    `${LV_BASE}/btn_tier_1_easy.webp`,
+    btn_tier_2_medium:  `${LV_BASE}/btn_tier_2_medium.webp`,
+    btn_tier_3_hard:    `${LV_BASE}/btn_tier_3_hard.webp`,
+    btn_tier_4_olympic: `${LV_BASE}/btn_tier_4_olympic.webp`,
+    // Topic badges (WebP)
+    topic_pattern:   `${Q_BASE}/topics/topic_pattern.webp`,
+    topic_sort:      `${Q_BASE}/topics/topic_sort.webp`,
+    topic_geometry:  `${Q_BASE}/topics/topic_geometry.webp`,
+    topic_realworld: `${Q_BASE}/topics/topic_realworld.webp`,
+    // Q1 pattern sprites (WebP)
+    pat_amber_bubble: `${Q_BASE}/q1_ocean/pat_amber_bubble.webp`,
+    pat_conch:        `${Q_BASE}/q1_ocean/pat_conch.webp`,
+    pat_pearl_clam:   `${Q_BASE}/q1_ocean/pat_pearl_clam.webp`,
+    pat_sapphire_gem: `${Q_BASE}/q1_ocean/pat_sapphire_gem.webp`,
+    pat_scallop:      `${Q_BASE}/q1_ocean/pat_scallop.webp`,
+    pat_starfish:     `${Q_BASE}/q1_ocean/pat_starfish.webp`,
+    pat_clover:       `${Q_BASE}/q1_shapes/pat_clover.webp`,
+    pat_crescent:     `${Q_BASE}/q1_shapes/pat_crescent.webp`,
+    pat_heart_gem:    `${Q_BASE}/q1_shapes/pat_heart_gem.webp`,
+    pat_raindrop:     `${Q_BASE}/q1_shapes/pat_raindrop.webp`,
+    pat_star:         `${Q_BASE}/q1_shapes/pat_star.webp`,
+    pat_strawberry:   `${Q_BASE}/q1_shapes/pat_strawberry.webp`,
+    // Q2 ocean companions (PNG, <=81 KB)
+    avatar_octopus:    `${Q2_BASE}/ocean_companions/01_coral_octopus.png`,
+    avatar_turtle:     `${Q2_BASE}/ocean_companions/02_sea_turtle.png`,
+    avatar_crab:       `${Q2_BASE}/ocean_companions/03_mint_crab.png`,
+    avatar_pufferfish: `${Q2_BASE}/ocean_companions/04_golden_pufferfish.png`,
+    avatar_dolphin:    `${Q2_BASE}/ocean_companions/05_teal_dolphin.png`,
+    avatar_jellyfish:  `${Q2_BASE}/ocean_companions/06_lavender_jellyfish.png`,
+    // Q2 sea creatures (PNG, <=103 KB; sea_dolphin separated from avatar_dolphin)
+    sea_shrimp:      `${Q2_BASE}/sea_creatures/01_shrimp.png`,
+    sea_salmon:      `${Q2_BASE}/sea_creatures/02_salmon.png`,
+    sea_dolphin:     `${Q2_BASE}/sea_creatures/03_bottlenose_dolphin.png`,
+    sea_whale_shark: `${Q2_BASE}/sea_creatures/04_whale_shark.png`,
+    sea_blue_whale:  `${Q2_BASE}/sea_creatures/05_blue_whale.png`,
+    // Q2 dinosaurs (PNG; stegosaurus & brachiosaurus >150 KB, lazy-load only)
+    dino_velociraptor:  `${Q2_BASE}/dinosaurs/01_velociraptor.png`,
+    dino_protoceratops: `${Q2_BASE}/dinosaurs/02_protoceratops.png`,
+    dino_stegosaurus:   `${Q2_BASE}/dinosaurs/03_stegosaurus.png`,
+    dino_brachiosaurus: `${Q2_BASE}/dinosaurs/04_brachiosaurus.png`,
+    // Q2 castles (PNG; iron_stronghold & sun_crystal >150 KB, lazy-load only)
+    castle_watchtower:      `${Q2_BASE}/castles_power/01_wooden_watchtower.png`,
+    castle_stone_tower:     `${Q2_BASE}/castles_power/02_stone_tower.png`,
+    castle_wind_fortress:   `${Q2_BASE}/castles_power/03_wind_fortress.png`,
+    castle_bronze:          `${Q2_BASE}/castles_power/04_bronze_castle.png`,
+    castle_iron_stronghold: `${Q2_BASE}/castles_power/05_iron_stronghold.png`,
+    castle_sun_crystal:     `${Q2_BASE}/castles_power/06_sun_crystal_citadel.png`,
+    // Q2 ocean depth diorama (873 KB — illustration/hint ONLY, never drag card)
+    scene_ocean_depth: `${Q2_BASE}/ocean_depth/01_ocean_depth_diorama.png`,
+    // Q3 2D/3D/Tools (WebP — icon/hint only, NEVER replace math SVG/Canvas)
+    geo2d_circle:       `${Q_BASE}/q3_2d/geo2d_circle.webp`,
+    geo2d_hexagon:      `${Q_BASE}/q3_2d/geo2d_hexagon.webp`,
+    geo2d_rect:         `${Q_BASE}/q3_2d/geo2d_rect.webp`,
+    geo2d_rhombus:      `${Q_BASE}/q3_2d/geo2d_rhombus.webp`,
+    geo2d_square:       `${Q_BASE}/q3_2d/geo2d_square.webp`,
+    geo2d_triangle:     `${Q_BASE}/q3_2d/geo2d_triangle.webp`,
+    geo3d_cone:         `${Q_BASE}/q3_3d/geo3d_cone.webp`,
+    geo3d_cube:         `${Q_BASE}/q3_3d/geo3d_cube.webp`,
+    geo3d_cuboid:       `${Q_BASE}/q3_3d/geo3d_cuboid.webp`,
+    geo3d_cylinder:     `${Q_BASE}/q3_3d/geo3d_cylinder.webp`,
+    geo3d_pyramid:      `${Q_BASE}/q3_3d/geo3d_pyramid.webp`,
+    geo3d_sphere:       `${Q_BASE}/q3_3d/geo3d_sphere.webp`,
+    geotool_compass:    `${Q_BASE}/q3_tools/geotool_compass.webp`,
+    geotool_protractor: `${Q_BASE}/q3_tools/geotool_protractor.webp`,
+    geotool_ruler:      `${Q_BASE}/q3_tools/geotool_ruler.webp`,
+    geotool_set_square: `${Q_BASE}/q3_tools/geotool_set_square.webp`,
+    geotool_tape:       `${Q_BASE}/q3_tools/geotool_tape.webp`,
+    geotool_unit_cubes: `${Q_BASE}/q3_tools/geotool_unit_cubes.webp`,
+    // Q4 subtopics & props (WebP)
+    rw_age:               `${Q_BASE}/q4_subtopics/rw_age.webp`,
+    rw_calendar:          `${Q_BASE}/q4_subtopics/rw_calendar.webp`,
+    rw_measurement:       `${Q_BASE}/q4_subtopics/rw_measurement.webp`,
+    rw_money:             `${Q_BASE}/q4_subtopics/rw_money.webp`,
+    rw_motion:            `${Q_BASE}/q4_subtopics/rw_motion.webp`,
+    rw_time:              `${Q_BASE}/q4_subtopics/rw_time.webp`,
+    prop_backpack:        `${Q_BASE}/q4_props/prop_backpack.webp`,
+    prop_bus:             `${Q_BASE}/q4_props/prop_bus.webp`,
+    prop_notebook_pencil: `${Q_BASE}/q4_props/prop_notebook_pencil.webp`,
+    prop_pitcher:         `${Q_BASE}/q4_props/prop_pitcher.webp`,
+    prop_stopwatch:       `${Q_BASE}/q4_props/prop_stopwatch.webp`,
+    prop_tote_bag:        `${Q_BASE}/q4_props/prop_tote_bag.webp`
+  };
+
   function resolveKey(name) {
     if (!name) return null;
+    if (IMAGE_ICONS[name]) return name;
     if (ICONS[name]) return name;
     const cp = typeof name === 'string' ? name.codePointAt(0) : 0;
     return LEGACY_CP[cp] || null;
@@ -888,11 +977,16 @@ window.AppIcons = (() => {
 
   function render(name, size = 'md', className = '', title = '') {
     const resolved = resolveKey(name);
-    const fn = resolved ? ICONS[resolved] : null;
-    if (!fn) return '';
+    if (!resolved) return '';
     const sizeCls = SIZE_TOKENS[size] || 'icon-md';
     const lang = window.currentLang || 'vi';
     const autoLabel = title || (LABELS[resolved] ? LABELS[resolved][lang] : '');
+    if (IMAGE_ICONS[resolved]) {
+      const a11yImg = title ? ` alt="${title}"` : ' alt=""';
+      return `<img src="${IMAGE_ICONS[resolved]}"${a11yImg} class="q-icon-img app-icon ${sizeCls} ${className}" decoding="async" loading="lazy" draggable="false"${title ? ` title="${title}"` : ''}>`;
+    }
+    const fn = ICONS[resolved];
+    if (!fn) return '';
     const titleTag = autoLabel ? `<title>${autoLabel}</title>` : '';
     const a11y = autoLabel ? `role="img" aria-label="${autoLabel}"` : 'aria-hidden="true"';
     const vb = resolved === 'jellyfish'
@@ -973,6 +1067,7 @@ window.AppIcons = (() => {
     avatar,
     stars,
     diffIcon,
+    IMAGE_ICONS,
     has: (name) => Boolean(resolveKey(name)),
     AVATAR_KEYS: ['cat', 'dog', 'rabbit', 'fox', 'tiger', 'boy', 'girl']
   };

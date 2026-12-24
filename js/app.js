@@ -770,6 +770,11 @@ window.selectProfile = function(id) {
   window.viewingDifficulty = getLastViewedDiff();
   showScreen('screen-home');
   updateHomeUI();
+  if (!window._takamyGreeted && window.playVoiceClip) {
+    window._takamyGreeted = true;
+    const summary = getPlayerSummary();
+    window.playVoiceClip(summary && summary.totalXp > 0 ? 'comeback' : 'welcome');
+  }
 };
 
 window.addProfile = function(name, avatar) {
@@ -1589,6 +1594,7 @@ function startGame(mod, diff, level = 1) {
   const ctxText = `${modNames[mod]} · ${diffNames[diff]} · Level ${level}/10`;
 
   startLevelTimer();
+  if (window.playVoiceClip) window.playVoiceClip('start');
   if (mod === 'm1') {
     showScreen('screen-game1');
     document.getElementById('g1-header-title').textContent = t('module1');
@@ -1671,6 +1677,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
   }
 
   const mapData = getMapData(mod, diff);
+  const prevUnlockedLevel = mapData.unlockedLevel || 1;
   const prevInfo = (mapData.levels && mapData.levels[level]) || {};
   mapData.levels[level] = {
     completed: Boolean(prevInfo.completed || passed),
@@ -1753,6 +1760,12 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
 
   const nextDiffOrder = { easy: 'medium', medium: 'hard', hard: 'olympic' };
   const nextDiff = nextDiffOrder[diff];
+  if (window.playVoiceClip) {
+    const unlockedNew = passed && (highestUnlocked > prevUnlockedLevel || (level === 10 && Boolean(nextDiff)));
+    if (stars === 3 && correct === total) window.playVoiceClip('perfect');
+    else if (unlockedNew) window.playVoiceClip('unlock');
+    else if (passed) window.playVoiceClip('complete');
+  }
   const nextDiffBtn = document.getElementById('result-next-diff');
   if (nextDiffBtn) {
     const showNextDiff = level === 10 && Boolean(nextDiff);
@@ -1935,6 +1948,7 @@ window.showProgressiveHint = function(prefix, steps, solutionAction) {
     `<div class="hint-stage"><strong>${i === 0 ? (window.currentLang === 'en' ? 'Hint 1 · Approach:' : 'Gợi ý 1 · Cách nghĩ:') : (window.currentLang === 'en' ? 'Hint 2 · Apply:' : 'Gợi ý 2 · Áp dụng:')}</strong> ${step}</div>`
   ).join('');
   window.toggleHintDrawer(prefix, true);
+  if (level === 1 && window.playVoiceClip) window.playVoiceClip('hint');
   // The second hint deliberately advances from strategy to the worked solution.
   if (level === 2 && solutionAction) solutionAction();
 };

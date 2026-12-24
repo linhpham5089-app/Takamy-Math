@@ -471,6 +471,7 @@ window.PatternModule = (() => {
 
   function revealSolution() {
     state.answered = true;
+    if (window.playVoiceClip) window.playVoiceClip('solution');
     const p1Inp = document.getElementById('p1-input');
     const p1Sub = document.getElementById('p1-submit');
     const q = state.currentQuestion;
@@ -518,6 +519,10 @@ window.PatternModule = (() => {
       allBtns.forEach(b => { b.disabled = true; b.classList.add('disabled'); });
       if (btn) btn.classList.add('correct'); else if (p1Inp) { p1Inp.classList.remove('wrong'); p1Inp.classList.add('correct'); }
       state.streak++;
+      if (window.playVoiceClip) {
+        const isStreak = state.streak === 3 || state.streak === 5 || (state.streak > 5 && state.streak % 2 === 1);
+        window.playVoiceClip(isStreak ? 'streak' : 'correct');
+      }
       state.correctCount = (state.correctCount || 0) + 1;
       if ((state.attempts || 0) === 0) state.firstTryCorrect = (state.firstTryCorrect || 0) + 1;
       else if (state.attempts === 1) state.afterHintCorrect = (state.afterHintCorrect || 0) + 1;
@@ -550,6 +555,7 @@ window.PatternModule = (() => {
       }
 
       if (state.attempts === 1) {
+        if (window.playVoiceClip) window.playVoiceClip('wrong');
         if (p1Inp) { p1Inp.disabled = false; if (p1Sub) p1Sub.disabled = false; if (!window.shouldAutoFocusInput || window.shouldAutoFocusInput()) p1Inp.focus(); }
         persistPatternResume();
         fb.className = 'feedback-bar wrong-fb';

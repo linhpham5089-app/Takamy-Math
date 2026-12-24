@@ -687,6 +687,7 @@ window.SortModule = (() => {
 
   function revealSortSolution() {
     state.answered = true;
+    if (window.playVoiceClip) window.playVoiceClip('solution');
     const lang = window.currentLang || 'vi';
     const q = state.currentQuestion;
     const sorted = [...state.items].sort((a, b) =>
@@ -754,6 +755,10 @@ window.SortModule = (() => {
       if (state.performanceStreak < 0) state.performanceStreak = 0;
       state.performanceStreak++;
       state.streak++;
+      if (window.playVoiceClip) {
+        const isStreak = state.streak === 3 || state.streak === 5 || (state.streak > 5 && state.streak % 2 === 1);
+        window.playVoiceClip(isStreak ? 'streak' : 'correct');
+      }
       state.correctCount = (state.correctCount || 0) + 1;
       if ((state.attempts || 0) === 0) state.firstTryCorrect = (state.firstTryCorrect || 0) + 1;
       else if (state.attempts === 1) state.afterHintCorrect = (state.afterHintCorrect || 0) + 1;
@@ -778,6 +783,7 @@ window.SortModule = (() => {
       state.streak = 0;
 
       if (state.attempts === 1) {
+        if (window.playVoiceClip) window.playVoiceClip('wrong');
         persistSortResume();
         const criteria = lang === 'vi' ? q.criteriaVi : q.criteriaEn;
         const dirHint = q.direction === 'asc'

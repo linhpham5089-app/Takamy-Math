@@ -1167,6 +1167,7 @@ window.GeoModule = (() => {
 
   function revealGeoSolution() {
     state.answered = true;
+    if (window.playVoiceClip) window.playVoiceClip('solution');
     state.lastCorrect = false;
     const q = state.question;
     const ar = document.getElementById('p3-result');
@@ -1247,6 +1248,10 @@ window.GeoModule = (() => {
       if (ansEl) ansEl.disabled = true;
 
       state.streak++;
+      if (window.playVoiceClip) {
+        const isStreak = state.streak === 3 || state.streak === 5 || (state.streak > 5 && state.streak % 2 === 1);
+        window.playVoiceClip(isStreak ? 'streak' : 'correct');
+      }
       state.correctCount = (state.correctCount || 0) + 1;
       if ((state.attempts || 0) === 0) state.firstTryCorrect = (state.firstTryCorrect || 0) + 1;
       else if (state.attempts === 1) state.afterHintCorrect = (state.afterHintCorrect || 0) + 1;
@@ -1277,6 +1282,7 @@ window.GeoModule = (() => {
       state.performanceStreak--; state.streak = 0;
 
       if (state.attempts === 1) {
+        if (window.playVoiceClip) window.playVoiceClip('wrong');
         persistGeoResume();
         if (ansEl) {
           ansEl.disabled = false;

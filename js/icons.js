@@ -889,10 +889,10 @@ window.AppIcons = (() => {
     btn_tier_3_hard:    `${LV_BASE}/btn_tier_3_hard.webp`,
     btn_tier_4_olympic: `${LV_BASE}/btn_tier_4_olympic.webp`,
     // Topic badges (WebP)
-    topic_pattern:   `${Q_BASE}/topics/topic_pattern.webp`,
-    topic_sort:      `${Q_BASE}/topics/topic_sort.webp`,
-    topic_geometry:  `${Q_BASE}/topics/topic_geometry.webp`,
-    topic_realworld: `${Q_BASE}/topics/topic_realworld.webp`,
+    topic_pattern:   'assets/icons-3d/topic-q1.png',
+    topic_sort:      'assets/icons-3d/topic-q2.png',
+    topic_geometry:  'assets/icons-3d/topic-q3.png',
+    topic_realworld: 'assets/icons-3d/topic-q4.png',
     // Q1 pattern sprites (WebP)
     pat_amber_bubble: `${Q_BASE}/q1_ocean/pat_amber_bubble.webp`,
     pat_conch:        `${Q_BASE}/q1_ocean/pat_conch.webp`,
@@ -922,15 +922,15 @@ window.AppIcons = (() => {
     // Q2 dinosaurs (PNG; stegosaurus & brachiosaurus >150 KB, lazy-load only)
     dino_velociraptor:  `${Q2_BASE}/dinosaurs/01_velociraptor.png`,
     dino_protoceratops: `${Q2_BASE}/dinosaurs/02_protoceratops.png`,
-    dino_stegosaurus:   `${Q2_BASE}/dinosaurs/03_stegosaurus.png`,
-    dino_brachiosaurus: `${Q2_BASE}/dinosaurs/04_brachiosaurus.png`,
+    dino_stegosaurus:   `${Q2_BASE}/dinosaurs/03_stegosaurus.webp`,
+    dino_brachiosaurus: `${Q2_BASE}/dinosaurs/04_brachiosaurus.webp`,
     // Q2 castles (PNG; iron_stronghold & sun_crystal >150 KB, lazy-load only)
     castle_watchtower:      `${Q2_BASE}/castles_power/01_wooden_watchtower.png`,
     castle_stone_tower:     `${Q2_BASE}/castles_power/02_stone_tower.png`,
     castle_wind_fortress:   `${Q2_BASE}/castles_power/03_wind_fortress.png`,
     castle_bronze:          `${Q2_BASE}/castles_power/04_bronze_castle.png`,
-    castle_iron_stronghold: `${Q2_BASE}/castles_power/05_iron_stronghold.png`,
-    castle_sun_crystal:     `${Q2_BASE}/castles_power/06_sun_crystal_citadel.png`,
+    castle_iron_stronghold: `${Q2_BASE}/castles_power/05_iron_stronghold.webp`,
+    castle_sun_crystal:     `${Q2_BASE}/castles_power/06_sun_crystal_citadel.webp`,
     // Q2 ocean depth diorama (873 KB — illustration/hint ONLY, never drag card)
     scene_ocean_depth: `${Q2_BASE}/ocean_depth/01_ocean_depth_diorama.png`,
     // Q3 2D/3D/Tools (WebP — icon/hint only, NEVER replace math SVG/Canvas)

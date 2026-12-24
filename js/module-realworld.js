@@ -544,7 +544,7 @@ window.RealWorldModule = (() => {
       persistRwResume();
 
       fb.className = 'feedback-bar correct-fb';
-      fb.innerHTML = `<span>${t('correct')}</span><span style="font-size:0.85rem;opacity:0.8">+${pts} pts</span>`;
+      fb.innerHTML = `<span>${t('correct')}</span><span style="font-size:0.85rem;opacity:0.8">+${pts} ${window.currentLang === 'en' ? 'pts' : 'điểm'}</span>`;
       fb.style.display = 'flex';
       showConfetti();
 

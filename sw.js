@@ -1,11 +1,7 @@
-const CACHE_NAME = 'tykamy-math-v125';
+const CACHE_NAME = 'tykamy-math-v126';
 const ASSETS = [
   './',
   './index.html',
-  './takamy_icons/level/03_sprites_webp/btn_tier_1_easy.webp',
-  './takamy_icons/level/03_sprites_webp/btn_tier_2_medium.webp',
-  './takamy_icons/level/03_sprites_webp/btn_tier_3_hard.webp',
-  './takamy_icons/level/03_sprites_webp/btn_tier_4_olympic.webp',
   './takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/q4_subtopics/rw_money.webp',
   './takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/q4_subtopics/rw_time.webp',
   './takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/q4_subtopics/rw_calendar.webp',

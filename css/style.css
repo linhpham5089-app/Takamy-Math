@@ -1061,6 +1061,8 @@ body::before {
   display: block;
   background: transparent;
   border: none;
+  border-radius: 0;
+  overflow: visible;
   padding: 0;
   color: inherit;
 }
@@ -1124,7 +1126,7 @@ body::before {
   background: var(--card);
   border: 1.5px solid var(--card-border);
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  padding: 10px 14px;
   font-family: inherit;
   font-weight: 800;
   font-size: 0.82rem;
@@ -2406,7 +2408,7 @@ button:active .app-icon {
   background: rgba(108, 99, 255, 0.14);
   border: 1.5px solid rgba(108, 99, 255, 0.45);
   border-radius: 14px;
-  padding: 10px 12px;
+  padding: 10px 14px;
   margin: 8px 0 12px;
   color: var(--text);
   opacity: 0;
@@ -2927,7 +2929,7 @@ button:disabled,
   .app-header {
     flex-wrap: wrap;
     gap: 8px 10px;
-    padding: 10px 12px;
+    padding: 10px 14px;
   }
   .app-header .header-title {
     font-size: 0.92rem;
@@ -3389,7 +3391,7 @@ button:disabled,
   white-space: nowrap;
 }
 .home-pill-name {
-  max-width: 60px;
+  max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3404,7 +3406,7 @@ button:disabled,
     flex-wrap: wrap;
   }
   .home-pill-name {
-    max-width: 52px;
+    max-width: 120px;
   }
 }
 .home-pill-stat {
@@ -7065,7 +7067,7 @@ body.is-welcome-active .bg-pattern {
     gap: 4px;
   }
   #screen-game3 #shapeCanvas {
-    max-height: 88px;
+    max-height: 155px;
   }
   #screen-game3 .area-result {
     max-height: 120px;
@@ -8356,7 +8358,7 @@ body.is-q4-topics-active .bg-pattern {
   background: rgba(255, 255, 255, 0.94);
   border: 2px solid #BAE6FD;
   border-radius: 16px;
-  padding: 10px 12px;
+  padding: 10px 14px;
   text-align: center;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
 }
@@ -8461,4 +8463,96 @@ body.is-q4-topics-active .bg-pattern {
     align-items: flex-start;
     margin-top: 0;
   }
+}
+
+/* ═══ v126: Bilingual 3D Tier Label, Contrast, Mobile HUD & Scrollbar Fixes ═══ */
+#screen-home .home-tier-row .diff-btn-compact.has-text-overlay {
+  position: relative;
+}
+#screen-home .home-tier-row .diff-btn-compact.has-text-overlay .tier-btn-label {
+  position: absolute;
+  left: 33%;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: center;
+  color: #FFFFFF;
+  font-weight: 900;
+  font-size: 0.78rem;
+  line-height: 1.1;
+  text-shadow: 0 1px 3px rgba(15, 23, 42, 0.9);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 481px) {
+  #screen-home .home-tier-row .diff-btn-compact.has-text-overlay .tier-btn-label {
+    left: 29%;
+    right: 4px;
+    font-size: 0.66rem;
+    letter-spacing: -0.02em;
+    white-space: normal;
+    line-height: 1.05;
+  }
+}
+@media (max-width: 480px) {
+  #screen-home .home-tier-row .diff-btn-compact.has-text-overlay .tier-btn-label {
+    font-size: 0.74rem;
+  }
+  .hud-pills-row {
+    grid-template-columns: 1fr 1fr 1.15fr;
+  }
+  .hud-chip-meta .lbl {
+    font-size: 0.62rem !important;
+    white-space: normal;
+    line-height: 1.1;
+  }
+  .hud-xp-sub {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.12;
+    font-size: 0.56rem;
+  }
+}
+.hint-drawer {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.hint-drawer-body {
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-align: left;
+}
+.hint-drawer .hint-text {
+  width: 100%;
+  max-width: 100%;
+  text-align: left;
+}
+#screen-game2 .sort-tray-title,
+#screen-game3 #p3-inputs label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #FFFFFF !important;
+  background: rgba(15, 23, 42, 0.52);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.7);
+  margin-bottom: 6px;
+}
+#screen-game2 .shuffle-btn {
+  white-space: nowrap;
+}
+#screen-map .level-map-section {
+  overflow-x: clip;
+}
+#screen-home {
+  scrollbar-width: thin;
 }

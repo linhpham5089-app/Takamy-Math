@@ -1087,6 +1087,8 @@ window.selectLanguage = function(lang) {
   window.renderProfiles();
   showScreen('screen-profiles');
   updateHomeUI();
+  const statsBack = document.getElementById('stats-back-btn');
+  if (statsBack) statsBack.setAttribute('aria-label', (window.currentLang || 'vi') === 'en' ? 'Back to Home' : 'Về trang chủ');
   if (window.updateMuteButtonsUI) window.updateMuteButtonsUI();
 };
 
@@ -1661,7 +1663,7 @@ function startGame(mod, diff, level = 1) {
 
   const modNames = { m1: t('module1'), m2: t('module2'), m3: t('module3'), m4: t('module4') };
   const diffNames = { easy: t('diffEasy'), medium: t('diffMedium'), hard: t('diffHard'), olympic: t('diffOlympic') };
-  const ctxText = `${modNames[mod]} · ${diffNames[diff]} · Level ${level}/10`;
+  const ctxText = `${diffNames[diff]} · Level ${level}/10`;
 
   startLevelTimer();
   if (window.playVoiceClip) window.playVoiceClip('start');
@@ -1702,7 +1704,7 @@ function startGame(mod, diff, level = 1) {
     const q4Label = window.currentLang === 'en' ? q4Meta.en : q4Meta.vi;
     document.getElementById('g4-header-title').textContent = t('module4');
     const cEl = document.getElementById('g4-context');
-    if (cEl) cEl.textContent = `${q4Label} · ${diffNames[diff]} · Level ${level}/10`;
+    if (cEl) cEl.textContent = `${q4Label} · ${diffNames[diff]} · L${level}/10`;
     const badge = document.getElementById('g4-diff-badge');
     if (badge) { badge.innerHTML = AppIcons.diffIcon(diff, 'sm'); badge.className = 'diff-badge' + (diff === 'olympic' ? ' olympic' : ''); }
     RealWorldModule.start(diff, (score, total, correctCount, stats) => showResult(mod, score, total, correctCount, level, stats), level, q4Topic);
@@ -2078,6 +2080,8 @@ function hydrateIcons() {
 document.addEventListener('DOMContentLoaded', () => {
   hydrateIcons();
   updateSpeakButtonsVisibility();
+  const statsBack = document.getElementById('stats-back-btn');
+  if (statsBack) statsBack.setAttribute('aria-label', (window.currentLang || 'vi') === 'en' ? 'Back to Home' : 'Về trang chủ');
   if (window.updateMuteButtonsUI) window.updateMuteButtonsUI();
   if (window.speechSynthesis && typeof window.speechSynthesis.addEventListener === 'function') {
     window.speechSynthesis.addEventListener('voiceschanged', updateSpeakButtonsVisibility);

@@ -516,33 +516,33 @@
       </div>
     </section>
 
-    <!-- B1: Tier 1-4 3D Buttons (image includes BẬC/LEVEL + stars; sr-only/aria-label preserved) -->
+    <!-- B1: Tier 1-4 3D Buttons (text-free 3D bases + dynamic VI/EN label) -->
     <section class="home-tier-selector" aria-label="Choose tier">
       <div class="diff-row diff-row-compact home-tier-row">
-        <button type="button" class="diff-btn-compact has-3d-art active" data-diff="easy" id="diff-easy" aria-pressed="true" aria-label="Bậc 1 · Nhập môn">
-          <img class="tier-btn-img q-icon-img" src="takamy_icons/level/03_sprites_webp/btn_tier_1_easy.webp" alt="" width="256" height="128" decoding="async" draggable="false">
-          <span class="diff-compact-name sr-only" data-i18n="diffEasy">Nhập môn</span>
+        <button type="button" class="diff-btn-compact has-3d-art has-text-overlay active" data-diff="easy" id="diff-easy" aria-pressed="true" aria-label="Nhập môn">
+          <img class="tier-btn-img q-icon-img" src="assets/icons-3d/map-bg4/nut_bac_1_khong_chu.png" alt="" width="256" height="96" decoding="async" draggable="false">
+          <span class="diff-compact-name tier-btn-label" data-i18n="diffEasy">Nhập môn</span>
           <span class="tier-active-check" aria-hidden="true">✓</span>
           <span class="tier-lock-badge" data-tier-lock="easy" hidden aria-hidden="true"></span>
           <span class="diff-mastery-star" data-diff-star="easy" hidden></span>
         </button>
-        <button type="button" class="diff-btn-compact has-3d-art" data-diff="medium" id="diff-medium" aria-pressed="false" aria-label="Bậc 2 · Cơ bản">
-          <img class="tier-btn-img q-icon-img" src="takamy_icons/level/03_sprites_webp/btn_tier_2_medium.webp" alt="" width="256" height="128" decoding="async" draggable="false">
-          <span class="diff-compact-name sr-only" data-i18n="diffMedium">Cơ bản</span>
+        <button type="button" class="diff-btn-compact has-3d-art has-text-overlay" data-diff="medium" id="diff-medium" aria-pressed="false" aria-label="Cơ bản">
+          <img class="tier-btn-img q-icon-img" src="assets/icons-3d/map-bg4/nut_bac_2_khong_chu.png" alt="" width="256" height="96" decoding="async" draggable="false">
+          <span class="diff-compact-name tier-btn-label" data-i18n="diffMedium">Cơ bản</span>
           <span class="tier-active-check" aria-hidden="true">✓</span>
           <span class="tier-lock-badge" data-tier-lock="medium" hidden aria-hidden="true"></span>
           <span class="diff-mastery-star" data-diff-star="medium" hidden></span>
         </button>
-        <button type="button" class="diff-btn-compact has-3d-art" data-diff="hard" id="diff-hard" aria-pressed="false" aria-label="Bậc 3 · Thực tiễn">
-          <img class="tier-btn-img q-icon-img" src="takamy_icons/level/03_sprites_webp/btn_tier_3_hard.webp" alt="" width="256" height="128" decoding="async" draggable="false">
-          <span class="diff-compact-name sr-only" data-i18n="diffHard">Thực tiễn</span>
+        <button type="button" class="diff-btn-compact has-3d-art has-text-overlay" data-diff="hard" id="diff-hard" aria-pressed="false" aria-label="Thực tiễn">
+          <img class="tier-btn-img q-icon-img" src="assets/icons-3d/map-bg4/nut_bac_3_khong_chu.png" alt="" width="256" height="96" decoding="async" draggable="false">
+          <span class="diff-compact-name tier-btn-label" data-i18n="diffHard">Thực tiễn</span>
           <span class="tier-active-check" aria-hidden="true">✓</span>
           <span class="tier-lock-badge" data-tier-lock="hard" hidden aria-hidden="true"></span>
           <span class="diff-mastery-star" data-diff-star="hard" hidden></span>
         </button>
-        <button type="button" class="diff-btn-compact has-3d-art olympic" data-diff="olympic" id="diff-olympic" aria-pressed="false" aria-label="Bậc 4 · Nâng cao">
-          <img class="tier-btn-img q-icon-img" src="takamy_icons/level/03_sprites_webp/btn_tier_4_olympic.webp" alt="" width="256" height="128" decoding="async" draggable="false">
-          <span class="diff-compact-name sr-only" data-i18n="diffOlympic">Nâng cao</span>
+        <button type="button" class="diff-btn-compact has-3d-art has-text-overlay olympic" data-diff="olympic" id="diff-olympic" aria-pressed="false" aria-label="Nâng cao">
+          <img class="tier-btn-img q-icon-img" src="assets/icons-3d/map-bg4/nut_bac_4_khong_chu.png" alt="" width="256" height="96" decoding="async" draggable="false">
+          <span class="diff-compact-name tier-btn-label" data-i18n="diffOlympic">Nâng cao</span>
           <span class="tier-active-check" aria-hidden="true">✓</span>
           <span class="tier-lock-badge" data-tier-lock="olympic" hidden aria-hidden="true"></span>
           <span class="diff-mastery-star" data-diff-star="olympic" hidden></span>
@@ -810,7 +810,7 @@
 
       <!-- Source Cards -->
       <div>
-        <div class="inline-icon-label" style="color:var(--text3);font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px">
+        <div class="inline-icon-label sort-tray-title">
           <span data-icon="cards_box" data-size="sm"></span><span data-i18n="numberCards">Thẻ số</span>
         </div>
         <div class="sort-source" id="p2-source"></div>
@@ -1055,7 +1055,7 @@
   ══════════════════════════════════════════ -->
   <div id="screen-stats" class="screen">
     <header class="app-header stats-header">
-      <button type="button" class="header-back" onclick="goHome()" aria-label="Back to Home">
+      <button type="button" id="stats-back-btn" class="header-back" onclick="goHome()" aria-label="Về trang chủ">
         <span data-i18n="backHome">← Trang chủ</span>
       </button>
       <div class="header-title" id="stats-screen-title" data-i18n="statsTitle">Thành tích</div>

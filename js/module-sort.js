@@ -767,7 +767,7 @@ window.SortModule = (() => {
       document.getElementById('p2-score').textContent = state.score;
       persistSortResume();
       fb.className = 'feedback-bar correct-fb';
-      fb.innerHTML = `<span class="inline-icon-label">${AppIcons.render('party', 'sm')}<span>${t('correct')}</span></span><span class="inline-icon-label" style="font-size:0.85rem;opacity:0.8"><span>+${pts} pts</span>${AppIcons.render('star_full', 'sm')}</span>`;
+      fb.innerHTML = `<span class="inline-icon-label">${AppIcons.render('party', 'sm')}<span>${t('correct')}</span></span><span class="inline-icon-label" style="font-size:0.85rem;opacity:0.8"><span>+${pts} ${window.currentLang === 'en' ? 'pts' : 'điểm'}</span>${AppIcons.render('star_full', 'sm')}</span>`;
       fb.style.display = 'flex';
       if (state.streak >= 2) showConfetti();
 

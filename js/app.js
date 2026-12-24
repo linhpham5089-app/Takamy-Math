@@ -1153,10 +1153,18 @@ function selectDifficulty(diff, opts = {}) {
   updateHomeUI();
 }
 
+function applyTierTheme(diff) {
+  const safeDiff = VALID_TIERS.includes(diff) ? diff : 'easy';
+  if (document.body) document.body.dataset.diff = safeDiff;
+  const appEl = document.getElementById('app');
+  if (appEl) appEl.dataset.diff = safeDiff;
+}
+
 function updateHomeUI() {
   const savedDiff = window.currentDifficulty || 'easy';
   const diff = VALID_TIERS.includes(window.viewingDifficulty) ? window.viewingDifficulty : getLastViewedDiff();
   const mod = window.selectedTopic || 'm1';
+  applyTierTheme(diff);
 
   // Sync dynamic tier description & B2 read-only map badge (never calls selectDifficulty)
   const descKeyMap = { easy: 'tierDescEasy', medium: 'tierDescMedium', hard: 'tierDescHard', olympic: 'tierDescOlympic' };
@@ -1660,6 +1668,7 @@ function startGame(mod, diff, level = 1) {
   _store.set('math_topic', mod);
   _store.set('math_difficulty', diff);
   _store.set('math_level', String(level));
+  applyTierTheme(diff);
 
   const modNames = { m1: t('module1'), m2: t('module2'), m3: t('module3'), m4: t('module4') };
   const diffNames = { easy: t('diffEasy'), medium: t('diffMedium'), hard: t('diffHard'), olympic: t('diffOlympic') };

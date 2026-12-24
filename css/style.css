@@ -8531,6 +8531,171 @@ body.is-q4-topics-active .bg-pattern {
   max-width: 100%;
   text-align: left;
 }
+
+/* ═══ v127: 4-Tier Deep Ocean Theme, Thumbnail Tier Cards & Dark Scrims ═══ */
+.bg-pattern {
+  transition: background-color 240ms ease;
+}
+body[data-diff="easy"]:not(.is-welcome-active) .bg-pattern,
+body[data-diff="easy"].is-q4-topics-active .bg-pattern {
+  background-color: #0e7490 !important;
+  background-image: url('../assets/bg/tiers/tier-1-easy.webp') !important;
+  background-size: cover !important;
+  background-position: 66% center !important;
+  background-repeat: no-repeat !important;
+}
+body[data-diff="medium"]:not(.is-welcome-active) .bg-pattern,
+body[data-diff="medium"].is-q4-topics-active .bg-pattern {
+  background-color: #0369a1 !important;
+  background-image: url('../assets/bg/tiers/tier-2-medium.webp') !important;
+  background-size: cover !important;
+  background-position: 56% center !important;
+  background-repeat: no-repeat !important;
+}
+body[data-diff="hard"]:not(.is-welcome-active) .bg-pattern,
+body[data-diff="hard"].is-q4-topics-active .bg-pattern {
+  background-color: #1e3a8a !important;
+  background-image: url('../assets/bg/tiers/tier-3-hard.webp') !important;
+  background-size: cover !important;
+  background-position: 42% center !important;
+  background-repeat: no-repeat !important;
+}
+body[data-diff="olympic"]:not(.is-welcome-active) .bg-pattern,
+body[data-diff="olympic"].is-q4-topics-active .bg-pattern {
+  background-color: #0f172a !important;
+  background-image: url('../assets/bg/tiers/tier-4-olympic.webp') !important;
+  background-size: cover !important;
+  background-position: 65% center !important;
+  background-repeat: no-repeat !important;
+}
+@media (min-width: 769px) {
+  body[data-diff]:not(.is-welcome-active) .bg-pattern {
+    background-position: center center !important;
+  }
+}
+
+/* 4-Tier Thumbnail Cards on #screen-home */
+#screen-home .home-tier-row .diff-btn-compact.has-tier-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 2px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22) !important;
+  filter: saturate(0.88) opacity(0.92);
+  overflow: hidden;
+}
+#screen-home .home-tier-row .diff-btn-compact.has-tier-card .tier-thumb-img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  object-fit: cover;
+  border-radius: 10px;
+}
+#screen-home .home-tier-row .diff-btn-compact.has-tier-card .tier-btn-label {
+  display: block;
+  width: 100%;
+  position: static;
+  transform: none;
+  color: #0F172A !important;
+  text-shadow: none;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  padding: 1px 2px 3px;
+}
+#screen-map {
+  overflow-x: clip;
+}
+#screen-home .home-tier-row .diff-btn-compact.has-tier-card.active {
+  filter: none;
+  transform: translateY(-2px) scale(1.03);
+}
+#screen-home .home-tier-row .diff-btn-compact.has-tier-card[data-diff="easy"].active {
+  border-color: #10B981 !important;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.55), 0 4px 12px rgba(15, 23, 42, 0.28) !important;
+}
+#screen-home .home-tier-row .diff-btn-compact.has-tier-card[data-diff="medium"].active {
+  border-color: #38BDF8 !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.55), 0 4px 12px rgba(15, 23, 42, 0.28) !important;
+}
+#screen-home .home-tier-row .diff-btn-compact.has-tier-card[data-diff="hard"].active {
+  border-color: #F59E0B !important;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.6), 0 4px 12px rgba(15, 23, 42, 0.35) !important;
+}
+#screen-home .home-tier-row .diff-btn-compact.has-tier-card[data-diff="olympic"].active {
+  border-color: #A855F7 !important;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.65), 0 4px 12px rgba(15, 23, 42, 0.4) !important;
+}
+@media (max-width: 480px) {
+  #screen-home .home-tier-row .diff-btn-compact.has-tier-card .tier-btn-label {
+    font-size: 0.72rem;
+  }
+}
+
+/* Tier-tinted glassmorphism header */
+body[data-diff="easy"] .app-header,
+body[data-diff="easy"] #screen-map .map-glass-header {
+  background: rgba(14, 116, 144, 0.48);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(167, 243, 208, 0.35);
+}
+body[data-diff="medium"] .app-header,
+body[data-diff="medium"] #screen-map .map-glass-header {
+  background: rgba(3, 105, 161, 0.52);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(186, 230, 253, 0.35);
+}
+body[data-diff="hard"] .app-header,
+body[data-diff="hard"] #screen-map .map-glass-header {
+  background: rgba(30, 58, 138, 0.62);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(253, 230, 138, 0.38);
+}
+body[data-diff="olympic"] .app-header,
+body[data-diff="olympic"] #screen-map .map-glass-header {
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(192, 132, 252, 0.42);
+}
+
+/* Gameplay contrast scrims (especially for dark Tier 3 & Tier 4) */
+body[data-diff="hard"] #screen-game1 .pattern-area,
+body[data-diff="hard"] #screen-game2 .sort-area,
+body[data-diff="hard"] #screen-game3 .geo-area,
+body[data-diff="hard"] #screen-game4 .rw-area,
+body[data-diff="olympic"] #screen-game1 .pattern-area,
+body[data-diff="olympic"] #screen-game2 .sort-area,
+body[data-diff="olympic"] #screen-game3 .geo-area,
+body[data-diff="olympic"] #screen-game4 .rw-area {
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 20px;
+  padding: 10px 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+body[data-diff="hard"] #screen-game1 .q-count,
+body[data-diff="hard"] #screen-game2 .q-count,
+body[data-diff="hard"] #screen-game3 .q-count,
+body[data-diff="hard"] #screen-game4 .q-count,
+body[data-diff="olympic"] #screen-game1 .q-count,
+body[data-diff="olympic"] #screen-game2 .q-count,
+body[data-diff="olympic"] #screen-game3 .q-count,
+body[data-diff="olympic"] #screen-game4 .q-count {
+  color: #F8FAFC;
+  text-shadow: 0 1px 3px rgba(15, 23, 42, 0.9);
+}
 #screen-game2 .sort-tray-title,
 #screen-game3 #p3-inputs label {
   display: inline-flex;

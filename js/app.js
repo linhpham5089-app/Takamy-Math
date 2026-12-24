@@ -24,13 +24,40 @@ function notifyStorageFailure() {
 
 const _store = (() => {
   const mem = {};
+  let _idbTimer = null;
+  function scheduleBackup() {
+    if (typeof indexedDB === 'undefined') return;
+    if (_idbTimer) clearTimeout(_idbTimer);
+    _idbTimer = setTimeout(() => {
+      try {
+        const req = indexedDB.open('tykamy_math_backup', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+        };
+        req.onsuccess = () => {
+          try {
+            const db = req.result;
+            const tx = db.transaction('kv', 'readwrite');
+            const store = tx.objectStore('kv');
+            const snap = {};
+            for (let i = 0; i < localStorage.length; i++) {
+              const key = localStorage.key(i);
+              if (key) snap[key] = localStorage.getItem(key);
+            }
+            store.put(snap, 'ls_snapshot');
+          } catch (e) {}
+        };
+      } catch (e) {}
+    }, 300);
+  }
   try {
     localStorage.setItem('__test__', '1');
     localStorage.removeItem('__test__');
     return {
       get: k => localStorage.getItem(k),
-      set: (k, v) => { try { localStorage.setItem(k, v); } catch(e) { mem[k] = v; notifyStorageFailure(); } },
-      remove: k => { try { localStorage.removeItem(k); } catch(e) { delete mem[k]; } },
+      set: (k, v) => { try { localStorage.setItem(k, v); scheduleBackup(); } catch(e) { mem[k] = v; notifyStorageFailure(); } },
+      remove: k => { try { localStorage.removeItem(k); scheduleBackup(); } catch(e) { delete mem[k]; } },
       key: i => { try { return localStorage.key(i); } catch(e) { return Object.keys(mem)[i] || null; } },
       get length() { try { return localStorage.length; } catch(e) { return Object.keys(mem).length; } }
     };
@@ -44,6 +71,48 @@ const _store = (() => {
       get length() { return Object.keys(mem).length; }
     };
   }
+})();
+
+// Request persistent storage & restore from IndexedDB mirror if localStorage was evicted
+(function initDurablePersistence() {
+  try {
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      navigator.storage.persist().catch(() => {});
+    }
+  } catch (e) {}
+  try {
+    if (typeof indexedDB !== 'undefined' && !localStorage.getItem('math_profiles')) {
+      const req = indexedDB.open('tykamy_math_backup', 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+      };
+      req.onsuccess = () => {
+        try {
+          const db = req.result;
+          const tx = db.transaction('kv', 'readonly');
+          const getReq = tx.objectStore('kv').get('ls_snapshot');
+          getReq.onsuccess = () => {
+            const snap = getReq.result;
+            if (!snap || typeof snap !== 'object' || !snap.math_profiles) return;
+            if (localStorage.getItem('math_profiles')) return;
+            Object.entries(snap).forEach(([k, v]) => {
+              if (typeof v === 'string') {
+                try { localStorage.setItem(k, v); } catch (e) {}
+              }
+            });
+            try {
+              window.mathProfiles = JSON.parse(localStorage.getItem('math_profiles') || '[]');
+              const savedActive = localStorage.getItem('math_active_profile');
+              if (savedActive) window.activeProfile = savedActive;
+              if (typeof renderProfiles === 'function') renderProfiles();
+              if (typeof updateHomeUI === 'function') updateHomeUI();
+            } catch (e) {}
+          };
+        } catch (e) {}
+      };
+    }
+  } catch (e) {}
 })();
 
 // ─── Phát hiện Zalo / In-App Browser & quản lý trạng thái banner tập trung ───
@@ -1018,6 +1087,7 @@ window.selectLanguage = function(lang) {
   window.renderProfiles();
   showScreen('screen-profiles');
   updateHomeUI();
+  if (window.updateMuteButtonsUI) window.updateMuteButtonsUI();
 };
 
 window.openLanguageScreen = function() {
@@ -1768,7 +1838,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
   }
   const nextDiffBtn = document.getElementById('result-next-diff');
   if (nextDiffBtn) {
-    const showNextDiff = level === 10 && Boolean(nextDiff);
+    const showNextDiff = passed && level === 10 && Boolean(nextDiff);
     nextDiffBtn.hidden = !showNextDiff;
     if (showNextDiff) {
       nextDiffBtn.onclick = () => {
@@ -1780,7 +1850,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
 
   const retryBtn = document.getElementById('result-again');
   if (retryBtn) {
-    retryBtn.hidden = level === 10;
+    retryBtn.hidden = false;
   }
 
   showScreen('screen-result');
@@ -1876,11 +1946,14 @@ function normalizeMathForSpeech(text, lang) {
     s = s.replace(/\b1\/2\b/g, 'một phần hai')
          .replace(/\b1\/4\b/g, 'một phần tư')
          .replace(/\b3\/4\b/g, 'ba phần tư')
-         .replace(/(\d+)\s*[×x]\s*(\d+)/g, '$1 nhân $2')
-         .replace(/(\d+)\s*[÷\/]\s*(\d+)/g, '$1 chia $2')
+         .replace(/(\d+)\s*[×x]\s*(\d+)/gi, '$1 nhân $2')
+         .replace(/(\d+)\s*÷\s*(\d+)/g, '$1 chia $2')
+         .replace(/(\d+)\s+\/\s+(\d+)/g, '$1 chia $2')
+         .replace(/(\d+)\s*[−-]\s*(\d+)/g, '$1 trừ $2')
+         .replace(/(\d+)\s*\+\s*(\d+)/g, '$1 cộng $2')
          .replace(/cm²/g, 'xăng-ti-mét vuông')
          .replace(/m²/g, 'mét vuông')
-         .replace(/(\d+)\s*đ\b/g, '$1 đồng')
+         .replace(/(\d+)\s*đ(?![a-zA-ZÀ-ỹ])/g, '$1 đồng')
          .replace(/\bVND\b/g, 'đồng')
          .replace(/\s*→\s*/g, ', tiếp theo là ')
          .replace(/\s*[|]\s*/g, ', ')
@@ -1889,8 +1962,11 @@ function normalizeMathForSpeech(text, lang) {
     s = s.replace(/\b1\/2\b/g, 'one half')
          .replace(/\b1\/4\b/g, 'one quarter')
          .replace(/\b3\/4\b/g, 'three quarters')
-         .replace(/(\d+)\s*[×x]\s*(\d+)/g, '$1 times $2')
-         .replace(/(\d+)\s*[÷\/]\s*(\d+)/g, '$1 divided by $2')
+         .replace(/(\d+)\s*[×x]\s*(\d+)/gi, '$1 times $2')
+         .replace(/(\d+)\s*÷\s*(\d+)/g, '$1 divided by $2')
+         .replace(/(\d+)\s+\/\s+(\d+)/g, '$1 divided by $2')
+         .replace(/(\d+)\s*[−-]\s*(\d+)/g, '$1 minus $2')
+         .replace(/(\d+)\s*\+\s*(\d+)/g, '$1 plus $2')
          .replace(/cm²/g, 'square centimeters')
          .replace(/m²/g, 'square meters')
          .replace(/\bVND\b/g, 'dong')
@@ -1900,6 +1976,29 @@ function normalizeMathForSpeech(text, lang) {
   }
   return s.replace(/\s+/g, ' ').trim();
 }
+
+window.updateMuteButtonsUI = function() {
+  const muted = Boolean(window.takamyAudio && window.takamyAudio.isMuted());
+  const lang = window.currentLang || 'vi';
+  const label = muted
+    ? (lang === 'en' ? 'Sound off (tap to unmute)' : 'Âm thanh đang tắt (chạm để bật)')
+    : (lang === 'en' ? 'Sound on (tap to mute)' : 'Âm thanh đang bật (chạm để tắt)');
+  const btn = document.getElementById('home-mute-btn');
+  if (btn) {
+    btn.classList.toggle('is-muted', muted);
+    btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+    const iconEl = btn.querySelector('.hud-mute-icon');
+    if (iconEl) iconEl.textContent = muted ? '🔇' : '🔊';
+  }
+};
+
+window.toggleAppMute = function() {
+  if (!window.takamyAudio) return;
+  window.takamyAudio.setMuted(!window.takamyAudio.isMuted());
+  window.updateMuteButtonsUI();
+};
 
 window.normalizeMathForSpeech = normalizeMathForSpeech;
 window.selectReadAloudVoice = selectReadAloudVoice;
@@ -1979,6 +2078,7 @@ function hydrateIcons() {
 document.addEventListener('DOMContentLoaded', () => {
   hydrateIcons();
   updateSpeakButtonsVisibility();
+  if (window.updateMuteButtonsUI) window.updateMuteButtonsUI();
   if (window.speechSynthesis && typeof window.speechSynthesis.addEventListener === 'function') {
     window.speechSynthesis.addEventListener('voiceschanged', updateSpeakButtonsVisibility);
   }
@@ -2282,7 +2382,7 @@ function renderStatsScreen() {
 
   const jellyRow = document.getElementById('stats-jelly-row');
   if (jellyRow) {
-    const jNames = window.I18N && window.I18N[lang] && window.I18N[lang].jellyNames ? window.I18N[lang].jellyNames : [];
+    const jNames = window.LANG && window.LANG[lang] && window.LANG[lang].jellyNames ? window.LANG[lang].jellyNames : [];
     const jList = Array.isArray(s.unlockedJellies) ? s.unlockedJellies : [];
     if (jList.length === 0) {
       jellyRow.innerHTML = `<span class="stats-empty-note">${lang === 'en' ? 'Complete islands to collect Jellyfish friends!' : 'Hoàn thành các đảo để sưu tầm bạn Sứa nhé!'}</span>`;

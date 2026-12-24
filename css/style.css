@@ -4282,6 +4282,14 @@ button:disabled,
   height: 24px;
   object-fit: contain;
 }
+.hud-mute-btn {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.hud-mute-btn.is-muted {
+  background: rgba(241, 245, 249, 0.88);
+  opacity: 0.78;
+}
 
 .hud-pills-row {
   display: grid;

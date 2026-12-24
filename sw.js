@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tykamy-math-v124';
+const CACHE_NAME = 'tykamy-math-v125';
 const ASSETS = [
   './',
   './index.html',
@@ -134,8 +134,10 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' })
       .then(res => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone)).catch(() => {});
+        if (res && res.status === 200 && res.type === 'basic') {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone)).catch(() => {});
+        }
         return res;
       })
       .catch(() => caches.match(e.request))

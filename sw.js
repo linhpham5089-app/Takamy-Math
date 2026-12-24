@@ -1,15 +1,7 @@
-const CACHE_NAME = 'tykamy-math-v121';
+const CACHE_NAME = 'tykamy-math-v130';
 const ASSETS = [
   './',
   './index.html',
-  './takamy_icons/level/03_sprites_webp/btn_tier_1_easy.webp',
-  './takamy_icons/level/03_sprites_webp/btn_tier_2_medium.webp',
-  './takamy_icons/level/03_sprites_webp/btn_tier_3_hard.webp',
-  './takamy_icons/level/03_sprites_webp/btn_tier_4_olympic.webp',
-  './takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/topics/topic_pattern.webp',
-  './takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/topics/topic_sort.webp',
-  './takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/topics/topic_geometry.webp',
-  './takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/topics/topic_realworld.webp',
   './takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/q4_subtopics/rw_money.webp',
   './takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/q4_subtopics/rw_time.webp',
   './takamy_icons/Q1-Q2-Q3-Q4-3D/Q1-Q3-Q4-3D/03_sprites_webp_256/q4_subtopics/rw_calendar.webp',
@@ -29,7 +21,7 @@ const ASSETS = [
   './assets/icons-3d/result-bg8/board-result.png',
   './assets/icons-3d/game-bg7/board-exercise.png',
   './assets/icons-3d/game-bg7/board-topic-header.png',
-  './assets/icons-3d/game-bg7/banner-takamy-math.png',
+  './assets/icons-3d/game-bg7/banner-tykamy-math.png',
   './assets/icons-3d/map-bg4/bach_tuoc_hoan_thanh.png',
   './assets/icons-3d/map-bg4/diem_khoa_xam.png',
   './assets/icons-3d/map-bg4/diem_sao_xanh_duong.png',
@@ -49,7 +41,6 @@ const ASSETS = [
   './assets/icons-3d/map-bg4/nut_bac_2_khong_chu.png',
   './assets/icons-3d/map-bg4/nut_bac_3_khong_chu.png',
   './assets/icons-3d/map-bg4/nut_bac_4_khong_chu.png',
-  './assets/icons-3d/language-screen/logo-takamy-math.png',
   './assets/icons-3d/language-screen/mascot-sailor-jellyfish.png',
   './assets/icons-3d/language-screen/language-title-plank.png',
   './assets/icons-3d/language-screen/language-button-vi-base.png',
@@ -108,6 +99,11 @@ const ASSETS = [
   './js/questions-sort.js',
   './js/questions-geometry.js',
   './js/questions-realworld.js',
+  './assets/audio/manifest.json',
+  './assets/audio/vi/welcome_01.mp3',
+  './assets/audio/vi/correct_01.mp3',
+  './assets/audio/vi/wrong_01.mp3',
+  './assets/audio/vi/level_complete_01.mp3',
   './manifest.json'
 ];
 
@@ -132,10 +128,12 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then(res => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone)).catch(() => {});
+        if (res && res.status === 200 && res.type === 'basic') {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone)).catch(() => {});
+        }
         return res;
       })
       .catch(() => caches.match(e.request))

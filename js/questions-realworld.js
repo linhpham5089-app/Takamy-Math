@@ -1353,6 +1353,260 @@ window.RealWorldQuestions = (() => {
       });
     }
 
+    // ── Fill remaining thin Q4 cells so every playable (diff, topic, level 1..9) has >= 10 questions ──
+    const easyMeasMid = [
+      { n: 2, unitFrom: 'kg', unitTo: 'g', mul: 1000, itemVi: 'túi gạo', itemEn: 'a bag of rice' },
+      { n: 4, unitFrom: 'kg', unitTo: 'g', mul: 1000, itemVi: 'quả dưa hấu', itemEn: 'a watermelon' },
+      { n: 7, unitFrom: 'kg', unitTo: 'g', mul: 1000, itemVi: 'thùng táo', itemEn: 'a crate of apples' },
+      { n: 3, unitFrom: 'lít', unitEnFrom: 'liters', unitTo: 'ml', mul: 1000, itemVi: 'bình nước', itemEn: 'a water jug' }
+    ];
+    for (const em of easyMeasMid) {
+      const ans = em.n * em.mul;
+      const uEn = em.unitEnFrom || em.unitFrom;
+      pushQ({
+        topic: 'measurement', difficulty: 'easy', skill: 'measure_mass_conv', levelBand: [4, 6],
+        questionVi: `Một ${em.itemVi} nặng hoặc chứa ${em.n} ${em.unitFrom}. Đổi ra ${em.unitTo} là bao nhiêu?`,
+        questionEn: `If ${em.itemEn} measures ${em.n} ${uEn}, how many ${em.unitTo} is that?`,
+        answer: ans, unitVi: em.unitTo, unitEn: em.unitTo,
+        explanationVi: `${em.n} ${em.unitFrom} = ${em.n} × ${em.mul} = ${ans} ${em.unitTo}.`,
+        explanationEn: `${em.n} ${uEn} = ${em.n} × ${em.mul} = ${ans} ${em.unitTo}.`,
+        answerType: 'numeric'
+      });
+    }
+
+    const easyMeasHi = [
+      { total: 140, cut: 55, itemVi: 'sợi dây ruy-băng', itemEn: 'ribbon' },
+      { total: 200, cut: 75, itemVi: 'cuộn dây thừng', itemEn: 'rope' },
+      { total: 165, cut: 80, itemVi: 'thanh gỗ', itemEn: 'wooden strip' },
+      { total: 185, cut: 95, itemVi: 'dải vải', itemEn: 'cloth strip' }
+    ];
+    for (const eh of easyMeasHi) {
+      const ans = eh.total - eh.cut;
+      pushQ({
+        topic: 'measurement', difficulty: 'easy', skill: 'measure_2step', levelBand: [7, 9],
+        questionVi: `Một ${eh.itemVi} dài ${eh.total} cm. Bé cắt đi ${eh.cut} cm để gói quà. Phần còn lại dài bao nhiêu cm?`,
+        questionEn: `A ${eh.itemEn} is ${eh.total} cm long. You cut off ${eh.cut} cm for wrapping. How many cm are left?`,
+        answer: ans, unitVi: 'cm', unitEn: 'cm',
+        explanationVi: `${eh.total} - ${eh.cut} = ${ans} cm.`,
+        explanationEn: `${eh.total} - ${eh.cut} = ${ans} cm.`,
+        answerType: 'numeric'
+      });
+    }
+
+    const easyMoneyHi = [
+      { a: 12000, b: 8000, pay: 50000, itemVi: 'quyển truyện và hộp màu', itemEn: 'a storybook and crayons' },
+      { a: 15000, b: 14000, pay: 50000, itemVi: 'bút máy và thước kẻ', itemEn: 'a pen and a ruler' },
+      { a: 18000, b: 7000, pay: 50000, itemVi: 'túi bánh và hộp sữa', itemEn: 'snacks and milk' },
+      { a: 22000, b: 13000, pay: 50000, itemVi: 'quyển vở và compa', itemEn: 'a notebook and compass' },
+      { a: 26000, b: 14000, pay: 100000, itemVi: 'ba lô nhỏ và nhãn vở', itemEn: 'a pouch and stickers' },
+      { a: 35000, b: 25000, pay: 100000, itemVi: 'áo mưa và mũ vải', itemEn: 'a raincoat and cap' }
+    ];
+    for (const emh of easyMoneyHi) {
+      const sum = emh.a + emh.b;
+      const ans = emh.pay - sum;
+      pushQ({
+        topic: 'money', difficulty: 'easy', skill: 'money_change', levelBand: [7, 9],
+        questionVi: `Mua ${emh.itemVi} hết lần lượt ${emh.a.toLocaleString('vi-VN')}đ và ${emh.b.toLocaleString('vi-VN')}đ. Đưa cô bán hàng ${emh.pay.toLocaleString('vi-VN')}đ thì được thối lại bao nhiêu đồng?`,
+        questionEn: `Buying ${emh.itemEn} costs ${emh.a.toLocaleString('en-US')} VND and ${emh.b.toLocaleString('en-US')} VND. If you pay ${emh.pay.toLocaleString('en-US')} VND, how many VND change do you get?`,
+        answer: ans, unitVi: 'đ', unitEn: ' VND',
+        explanationVi: `Tổng: ${sum.toLocaleString('vi-VN')}đ. Tiền thừa: ${emh.pay.toLocaleString('vi-VN')}đ - ${sum.toLocaleString('vi-VN')}đ = ${ans.toLocaleString('vi-VN')}đ.`,
+        explanationEn: `Total: ${sum.toLocaleString('en-US')} VND. Change: ${emh.pay.toLocaleString('en-US')} - ${sum.toLocaleString('en-US')} = ${ans.toLocaleString('en-US')} VND.`,
+        answerType: 'numeric'
+      });
+    }
+
+    const medMotionLo = [
+      { v: 12, t: 3, vehVi: 'xe đạp', vehEn: 'bicycle' },
+      { v: 15, t: 4, vehVi: 'xe đạp điện', vehEn: 'e-bike' },
+      { v: 35, t: 2, vehVi: 'xe máy', vehEn: 'motorbike' },
+      { v: 55, t: 3, vehVi: 'xe buýt', vehEn: 'bus' },
+      { v: 4, t: 3, vehVi: 'bạn nhỏ đi bộ', vehEn: 'walker' }
+    ];
+    for (const mml of medMotionLo) {
+      const ans = mml.v * mml.t;
+      pushQ({
+        topic: 'motion', difficulty: 'medium', skill: 'motion_distance', levelBand: [1, 3],
+        questionVi: `Một ${mml.vehVi} đi với vận tốc ${mml.v} km/giờ trong ${mml.t} giờ. Quãng đường đi được là bao nhiêu km?`,
+        questionEn: `A ${mml.vehEn} travels at ${mml.v} km/h for ${mml.t} hours. How many km does it cover?`,
+        answer: ans, unitVi: 'km', unitEn: 'km',
+        explanationVi: `Quãng đường = ${mml.v} × ${mml.t} = ${ans} km.`,
+        explanationEn: `Distance = ${mml.v} × ${mml.t} = ${ans} km.`,
+        answerType: 'numeric'
+      });
+    }
+
+    const medMotionHi = [
+      { s: 120, v: 40, mode: 'time' },
+      { s: 180, v: 45, mode: 'time' },
+      { s: 150, t: 3, mode: 'speed' },
+      { s: 240, t: 4, mode: 'speed' }
+    ];
+    for (const mmh of medMotionHi) {
+      if (mmh.mode === 'time') {
+        const ans = mmh.s / mmh.v;
+        pushQ({
+          topic: 'motion', difficulty: 'medium', skill: 'motion_time', levelBand: [7, 9],
+          questionVi: `Một ô tô đi quãng đường ${mmh.s} km với vận tốc ${mmh.v} km/giờ. Hỏi ô tô đi hết bao nhiêu giờ?`,
+          questionEn: `A car travels ${mmh.s} km at ${mmh.v} km/h. How many hours does the trip take?`,
+          answer: ans, unitVi: 'giờ', unitEn: 'hours',
+          explanationVi: `Thời gian = ${mmh.s} ÷ ${mmh.v} = ${ans} giờ.`,
+          explanationEn: `Time = ${mmh.s} ÷ ${mmh.v} = ${ans} hours.`,
+          answerType: 'numeric'
+        });
+      } else {
+        const ans = mmh.s / mmh.t;
+        pushQ({
+          topic: 'motion', difficulty: 'medium', skill: 'motion_speed', levelBand: [7, 9],
+          questionVi: `Một đoàn tàu đi quãng đường ${mmh.s} km hết ${mmh.t} giờ. Vận tốc của đoàn tàu là bao nhiêu km/giờ?`,
+          questionEn: `A train covers ${mmh.s} km in ${mmh.t} hours. What is its speed in km/h?`,
+          answer: ans, unitVi: 'km/giờ', unitEn: 'km/h',
+          explanationVi: `Vận tốc = ${mmh.s} ÷ ${mmh.t} = ${ans} km/giờ.`,
+          explanationEn: `Speed = ${mmh.s} ÷ ${mmh.t} = ${ans} km/h.`,
+          answerType: 'numeric'
+        });
+      }
+    }
+
+    const olyMoneyLo = [
+      { price: 20000, buy: 4, free: 1, itemVi: 'quyển vở', itemEn: 'notebooks' },
+      { price: 15000, buy: 3, free: 1, itemVi: 'cây bút', itemEn: 'pens' },
+      { price: 25000, buy: 2, free: 1, itemVi: 'hộp sữa', itemEn: 'milk cartons' },
+      { price: 30000, buy: 3, free: 1, itemVi: 'vé trò chơi', itemEn: 'game tickets' },
+      { price: 12000, buy: 5, free: 1, itemVi: 'gói bánh', itemEn: 'snack packs' }
+    ];
+    for (const oml of olyMoneyLo) {
+      const totalItems = oml.buy + oml.free;
+      const ans = oml.price * oml.buy;
+      pushQ({
+        topic: 'money', difficulty: 'olympic', skill: 'money_promo', levelBand: [1, 3],
+        questionVi: `Cửa hàng khuyến mãi mua ${oml.buy} tặng ${oml.free}. Mỗi ${oml.itemVi} giá ${oml.price.toLocaleString('vi-VN')}đ. Muốn có ${totalItems} ${oml.itemVi} thì phải trả ít nhất bao nhiêu đồng?`,
+        questionEn: `A store offers "buy ${oml.buy} get ${oml.free} free". Each item costs ${oml.price.toLocaleString('en-US')} VND. What is the minimum cost for ${totalItems} ${oml.itemEn}?`,
+        answer: ans, unitVi: 'đ', unitEn: ' VND',
+        explanationVi: `Chỉ cần trả tiền ${oml.buy} món: ${oml.buy} × ${oml.price.toLocaleString('vi-VN')}đ = ${ans.toLocaleString('vi-VN')}đ.`,
+        explanationEn: `Pay for ${oml.buy} items: ${oml.buy} × ${oml.price.toLocaleString('en-US')} = ${ans.toLocaleString('en-US')} VND.`,
+        answerType: 'numeric'
+      });
+    }
+
+    const olyMoneyMid = [
+      { p1: 80000, d1: 25, p2: 70000, itemVi: 'chiếc cặp', itemEn: 'backpack' },
+      { p1: 120000, d1: 20, p2: 105000, itemVi: 'đôi giày', itemEn: 'shoes' },
+      { p1: 60000, d1: 10, p2: 50000, itemVi: 'bộ cờ', itemEn: 'chess set' },
+      { p1: 100000, d1: 30, p2: 78000, itemVi: 'hộp lắp ghép', itemEn: 'building kit' },
+      { p1: 90000, d1: 20, p2: 80000, itemVi: 'bộ đồ bơi', itemEn: 'swimsuit' }
+    ];
+    for (const omm of olyMoneyMid) {
+      const discounted = Math.round(omm.p1 * (1 - omm.d1 / 100));
+      const ans = Math.abs(omm.p2 - discounted);
+      pushQ({
+        topic: 'money', difficulty: 'olympic', skill: 'money_discount', levelBand: [4, 6],
+        questionVi: `Cửa hàng A bán ${omm.itemVi} giá ${omm.p1.toLocaleString('vi-VN')}đ và giảm ${omm.d1}%. Cửa hàng B bán đúng món đó giá ${omm.p2.toLocaleString('vi-VN')}đ. Hai cửa hàng chênh lệch nhau bao nhiêu đồng?`,
+        questionEn: `Shop A sells a ${omm.itemEn} for ${omm.p1.toLocaleString('en-US')} VND with ${omm.d1}% off. Shop B sells it for ${omm.p2.toLocaleString('en-US')} VND. What is the price difference in VND?`,
+        answer: ans, unitVi: 'đ', unitEn: ' VND',
+        explanationVi: `Giá ở cửa hàng A: ${discounted.toLocaleString('vi-VN')}đ. Chênh lệch: ${ans.toLocaleString('vi-VN')}đ.`,
+        explanationEn: `Shop A price: ${discounted.toLocaleString('en-US')} VND. Difference: ${ans.toLocaleString('en-US')} VND.`,
+        answerType: 'numeric'
+      });
+    }
+
+    const olyTimeLo = [
+      { h: 1, m: 25, actVi: 'đọc sách', actEn: 'reading' },
+      { h: 1, m: 40, actVi: 'luyện đàn', actEn: 'piano practice' },
+      { h: 2, m: 15, actVi: 'làm bài tập', actEn: 'homework' },
+      { h: 2, m: 35, actVi: 'đi dã ngoại', actEn: 'a picnic' },
+      { h: 3, m: 10, actVi: 'đi tàu hỏa', actEn: 'a train ride' },
+      { h: 1, m: 50, actVi: 'chơi thể thao', actEn: 'sports' },
+      { h: 2, m: 45, actVi: 'xem phim', actEn: 'watching a movie' },
+      { h: 3, m: 20, actVi: 'vẽ tranh', actEn: 'painting' },
+      { h: 4, m: 15, actVi: 'tham quan bảo tàng', actEn: 'visiting a museum' }
+    ];
+    for (const otl of olyTimeLo) {
+      const ans = otl.h * 60 + otl.m;
+      pushQ({
+        topic: 'time', difficulty: 'olympic', skill: 'time_duration', levelBand: [1, 3],
+        questionVi: `Minh dành ${otl.h} giờ ${otl.m} phút để ${otl.actVi}. Tổng thời gian đó bằng bao nhiêu phút?`,
+        questionEn: `Minh spends ${otl.h} hours ${otl.m} minutes on ${otl.actEn}. How many minutes is that in total?`,
+        answer: ans, unitVi: 'phút', unitEn: 'minutes',
+        explanationVi: `${otl.h} × 60 + ${otl.m} = ${ans} phút.`,
+        explanationEn: `${otl.h} × 60 + ${otl.m} = ${ans} minutes.`,
+        answerType: 'numeric'
+      });
+    }
+
+    const olyMeasLo = [
+      { a: 3, b: 45, u1: 'm', u2: 'cm', mul: 100 },
+      { a: 5, b: 8, u1: 'm', u2: 'cm', mul: 100 },
+      { a: 2, b: 350, u1: 'kg', u2: 'g', mul: 1000 }
+    ];
+    for (const oml of olyMeasLo) {
+      const ans = oml.a * oml.mul + oml.b;
+      pushQ({
+        topic: 'measurement', difficulty: 'olympic', skill: 'measure_length_conv', levelBand: [1, 3],
+        questionVi: `Đổi ${oml.a} ${oml.u1} ${oml.b} ${oml.u2} ra đơn vị ${oml.u2}.`,
+        questionEn: `Convert ${oml.a} ${oml.u1} ${oml.b} ${oml.u2} into ${oml.u2}.`,
+        answer: ans, unitVi: oml.u2, unitEn: oml.u2,
+        explanationVi: `${oml.a} × ${oml.mul} + ${oml.b} = ${ans} ${oml.u2}.`,
+        explanationEn: `${oml.a} × ${oml.mul} + ${oml.b} = ${ans} ${oml.u2}.`,
+        answerType: 'numeric'
+      });
+    }
+
+    const olyMeasHi = [
+      { l: 2, mlAdd: 750, pour: 450 },
+      { l: 3, mlAdd: 500, pour: 850 },
+      { l: 4, mlAdd: 250, pour: 1200 }
+    ];
+    for (const omh of olyMeasHi) {
+      const ans = omh.l * 1000 + omh.mlAdd - omh.pour;
+      pushQ({
+        topic: 'measurement', difficulty: 'olympic', skill: 'measure_2step', levelBand: [7, 9],
+        questionVi: `Bình có ${omh.l} lít nước, đổ thêm ${omh.mlAdd} ml rồi rót ra ${omh.pour} ml. Trong bình còn lại bao nhiêu ml nước?`,
+        questionEn: `A tank has ${omh.l} liters of water, ${omh.mlAdd} ml is added, and ${omh.pour} ml is poured out. How many ml remain?`,
+        answer: ans, unitVi: 'ml', unitEn: 'ml',
+        explanationVi: `${omh.l * 1000} + ${omh.mlAdd} - ${omh.pour} = ${ans} ml.`,
+        explanationEn: `${omh.l * 1000} + ${omh.mlAdd} - ${omh.pour} = ${ans} ml.`,
+        answerType: 'numeric'
+      });
+    }
+
+    const olyMotionLo = [
+      { v1: 50, t1: 2, v2: 12, t2: 1 },
+      { v1: 45, t1: 2, v2: 5, t2: 2 },
+      { v1: 60, t1: 3, v2: 15, t2: 2 },
+      { v1: 40, t1: 3, v2: 6, t2: 2 }
+    ];
+    for (const omt of olyMotionLo) {
+      const ans = omt.v1 * omt.t1 + omt.v2 * omt.t2;
+      pushQ({
+        topic: 'motion', difficulty: 'olympic', skill: 'motion_distance', levelBand: [1, 3],
+        questionVi: `Chặng đầu đi ô tô ${omt.v1} km/giờ trong ${omt.t1} giờ, chặng sau đi chậm ${omt.v2} km/giờ trong ${omt.t2} giờ. Tổng quãng đường là bao nhiêu km?`,
+        questionEn: `First leg by car at ${omt.v1} km/h for ${omt.t1} hours, second leg at ${omt.v2} km/h for ${omt.t2} hours. What is the total distance in km?`,
+        answer: ans, unitVi: 'km', unitEn: 'km',
+        explanationVi: `${omt.v1}×${omt.t1} + ${omt.v2}×${omt.t2} = ${ans} km.`,
+        explanationEn: `${omt.v1}×${omt.t1} + ${omt.v2}×${omt.t2} = ${ans} km.`,
+        answerType: 'numeric'
+      });
+    }
+
+    const olyMotionMid = [
+      { v1: 38, v2: 42, t: 3 },
+      { v1: 45, v2: 55, t: 2 },
+      { v1: 32, v2: 48, t: 4 },
+      { v1: 52, v2: 38, t: 3 }
+    ];
+    for (const omm of olyMotionMid) {
+      const ans = (omm.v1 + omm.v2) * omm.t;
+      pushQ({
+        topic: 'motion', difficulty: 'olympic', skill: 'motion_meet_chase', levelBand: [4, 6],
+        questionVi: `Hai xe xuất phát cùng lúc từ hai đầu quãng đường, đi ngược chiều nhau với vận tốc ${omm.v1} km/giờ và ${omm.v2} km/giờ. Sau ${omm.t} giờ hai xe gặp nhau. Quãng đường dài bao nhiêu km?`,
+        questionEn: `Two vehicles start at the same time from opposite ends at ${omm.v1} km/h and ${omm.v2} km/h, meeting after ${omm.t} hours. How long is the road in km?`,
+        answer: ans, unitVi: 'km', unitEn: 'km',
+        explanationVi: `(${omm.v1} + ${omm.v2}) × ${omm.t} = ${ans} km.`,
+        explanationEn: `(${omm.v1} + ${omm.v2}) × ${omm.t} = ${ans} km.`,
+        answerType: 'numeric'
+      });
+    }
+
     return out;
   }
 

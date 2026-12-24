@@ -1,9 +1,52 @@
 // ============================================================
 // audio.js – Hybrid 3-Layer TTS Controller (TakamyAudioManager)
-// Layer 1: Static pre-recorded audio (/assets/audio/...)
+// Layer 1: Static pre-recorded audio (assets/audio/{lang}/{key}.mp3)
 // Layer 2: Vercel /api/tts (Azure Speech) + RAM Blob cache + AbortController
 // Layer 3: Browser window.speechSynthesis offline/error fallback
 // ============================================================
+
+const VOICE_GROUPS = {
+  correct:  ['correct_01', 'correct_02', 'correct_03', 'correct_04', 'correct_05', 'correct_06'],
+  streak:   ['streak_01', 'streak_02', 'streak_03'],
+  wrong:    ['wrong_01', 'wrong_02', 'wrong_03', 'wrong_04'],
+  hint:     ['hint_01', 'hint_02'],
+  solution: ['solution_01'],
+  welcome:  ['welcome_01'],
+  start:    ['start_level_01'],
+  complete: ['level_complete_01', 'level_complete_02', 'level_complete_03'],
+  perfect:  ['perfect_score_01'],
+  unlock:   ['unlock_tier_01'],
+  comeback: ['comeback_01']
+};
+
+const VOICE_TEXTS_FALLBACK = {
+  vi: {
+    correct_01: 'Giỏi quá! Đúng rồi nè!',
+    streak_01: 'Ôi chà, ba câu đúng liên tiếp rồi!',
+    wrong_01: 'Chưa đúng rồi, mình thử lại nhé!',
+    hint_01: 'Cần giúp một chút không? Mình mở gợi ý nhé!',
+    solution_01: 'Mình cùng xem cách giải để nhớ lâu hơn nhé!',
+    welcome_01: 'Chào mừng bạn đến với Tykamy Math! Cùng khám phá đại dương toán học nhé!',
+    start_level_01: 'Sẵn sàng chưa? Bắt đầu thử thách thôi nào!',
+    level_complete_01: 'Chúc mừng bạn đã vượt qua màn chơi này!',
+    perfect_score_01: 'Đạt điểm tuyệt đối luôn! Bạn xứng đáng nhận cả ba ngôi sao!',
+    unlock_tier_01: 'Chúc mừng! Bạn đã mở khóa thử thách mới rồi!',
+    comeback_01: 'Mừng bạn quay lại! Hôm nay mình cùng chinh phục mấy câu nào?'
+  },
+  en: {
+    correct_01: "Awesome! That's right!",
+    streak_01: 'Whoa! Three in a row!',
+    wrong_01: "Not quite! Let's try again!",
+    hint_01: "Need a little help? Let's check a hint!",
+    solution_01: "Let's walk through the solution together!",
+    welcome_01: "Welcome to Tykamy Math! Let's explore the ocean of math together!",
+    start_level_01: "Ready? Let's start the challenge!",
+    level_complete_01: 'Congratulations on completing this level!',
+    perfect_score_01: 'Perfect score! You earned all three stars!',
+    unlock_tier_01: 'Congratulations! You unlocked a new challenge!',
+    comeback_01: 'Welcome back! Ready to conquer more puzzles today?'
+  }
+};
 
 class TakamyAudioManager {
   constructor() {
@@ -13,6 +56,77 @@ class TakamyAudioManager {
     this._abortCtrl = null;
     this._playToken = 0;
     this._activeBtn = null;
+    this._unlocked = false;
+    this._lastClipByGroup = Object.create(null);
+    this._groups = VOICE_GROUPS;
+    this._manifest = null;
+    this._muted = false;
+    try {
+      this._muted = window.localStorage && window.localStorage.getItem('takamy_voice_muted') === '1';
+    } catch (e) {}
+    this._bindUnlock();
+    this._loadManifest();
+  }
+
+  _bindUnlock() {
+    if (typeof document === 'undefined') return;
+    const unlock = () => {
+      if (this._unlocked) return;
+      this._unlocked = true;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          const ctx = new AC();
+          if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+            ctx.resume().catch(() => {});
+          }
+          try {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            gain.gain.value = 0;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(0);
+            osc.stop(ctx.currentTime + 0.01);
+          } catch (e) {}
+        }
+      } catch (e) {}
+    };
+    ['pointerdown', 'touchstart', 'keydown'].forEach(evt => {
+      document.addEventListener(evt, unlock, { once: true, passive: true, capture: true });
+    });
+  }
+
+  _loadManifest() {
+    if (typeof fetch !== 'function' || location.protocol === 'file:') return;
+    fetch('assets/audio/manifest.json')
+      .then(res => (res && res.ok ? res.json() : null))
+      .then(data => {
+        if (!data || typeof data !== 'object') return;
+        this._manifest = data;
+        if (data.groups && typeof data.groups === 'object') {
+          this._groups = Object.assign({}, VOICE_GROUPS, data.groups);
+        }
+      })
+      .catch(() => {});
+  }
+
+  isMuted() {
+    return Boolean(this._muted || window.soundEnabled === false);
+  }
+
+  setMuted(muted) {
+    this._muted = Boolean(muted);
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem('takamy_voice_muted', this._muted ? '1' : '0');
+      }
+    } catch (e) {}
+    if (this._muted) this.stop();
+  }
+
+  isEnabled() {
+    return !this.isMuted();
   }
 
   _setActiveBtn(btn) {
@@ -30,10 +144,12 @@ class TakamyAudioManager {
       this._activeBtn.setAttribute('aria-pressed', 'false');
     }
     this._activeBtn = null;
-    document.querySelectorAll('.speak-btn.is-speaking').forEach(b => {
-      b.classList.remove('is-speaking');
-      b.setAttribute('aria-pressed', 'false');
-    });
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll('.speak-btn.is-speaking').forEach(b => {
+        b.classList.remove('is-speaking');
+        b.setAttribute('aria-pressed', 'false');
+      });
+    }
   }
 
   stop() {
@@ -45,6 +161,8 @@ class TakamyAudioManager {
     }
     if (this._audio) {
       try {
+        this._audio.onended = null;
+        this._audio.onerror = null;
         this._audio.pause();
         this._audio.currentTime = 0;
       } catch (e) {}
@@ -65,7 +183,13 @@ class TakamyAudioManager {
   _playUrl(url, token) {
     return new Promise((resolve, reject) => {
       if (token !== this._playToken) return reject(new Error('aborted'));
-      const audio = new Audio(url);
+      let audio;
+      try {
+        audio = new Audio(url);
+        audio.preload = 'auto';
+      } catch (e) {
+        return reject(e);
+      }
       this._audio = audio;
       audio.onended = () => {
         if (this._audio === audio) this._audio = null;
@@ -75,25 +199,32 @@ class TakamyAudioManager {
         if (this._audio === audio) this._audio = null;
         reject(new Error('audio_error'));
       };
-      const p = audio.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(err => {
-          if (this._audio === audio) this._audio = null;
-          reject(err);
-        });
+      try {
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(err => {
+            if (this._audio === audio) this._audio = null;
+            reject(err);
+          });
+        }
+      } catch (err) {
+        if (this._audio === audio) this._audio = null;
+        reject(err);
       }
     });
   }
 
   _speakFallback(text, lang, token) {
     const synth = window.speechSynthesis;
-    if (!synth) {
+    if (!synth || !text) {
       this._clearActiveBtn();
       return;
     }
     const prefix = lang === 'en' ? 'en' : 'vi';
     const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
-    const voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
+    const voice = typeof window.selectReadAloudVoice === 'function'
+      ? window.selectReadAloudVoice(voices, lang)
+      : voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
     const utter = new SpeechSynthesisUtterance(this._normalizeSpeech(text, lang));
     if (voice) {
       utter.voice = voice;
@@ -108,11 +239,76 @@ class TakamyAudioManager {
     utter.onerror = () => {
       if (token === this._playToken) this._clearActiveBtn();
     };
-    synth.cancel();
-    synth.speak(utter);
+    try {
+      synth.cancel();
+      synth.speak(utter);
+    } catch (e) {
+      if (token === this._playToken) this._clearActiveBtn();
+    }
+  }
+
+  _pickClipKey(groupOrKey) {
+    const pool = this._groups[groupOrKey];
+    if (Array.isArray(pool) && pool.length > 0) {
+      if (pool.length === 1) return pool[0];
+      const last = this._lastClipByGroup[groupOrKey];
+      const candidates = last ? pool.filter(k => k !== last) : pool;
+      const list = candidates.length > 0 ? candidates : pool;
+      const picked = list[Math.floor(Math.random() * list.length)];
+      this._lastClipByGroup[groupOrKey] = picked;
+      return picked;
+    }
+    return String(groupOrKey || '').replace(/\.mp3$/i, '');
+  }
+
+  _getClipMeta(key, lang) {
+    const targetLang = lang === 'en' ? 'en' : 'vi';
+    const mEntry = this._manifest && this._manifest[targetLang] && this._manifest[targetLang][key];
+    if (mEntry && mEntry.src) {
+      return { src: mEntry.src, text: mEntry.text || '' };
+    }
+    const fbLang = VOICE_TEXTS_FALLBACK[targetLang] || VOICE_TEXTS_FALLBACK.vi;
+    const prefix = key.replace(/_\d+$/, '_01');
+    return {
+      src: `assets/audio/${targetLang}/${key}.mp3`,
+      text: fbLang[key] || fbLang[prefix] || ''
+    };
+  }
+
+  async playClip(groupOrKey, lang, opts = {}) {
+    if (!this.isEnabled() || !groupOrKey) return false;
+    const targetLang = (lang || window.currentLang || 'vi') === 'en' ? 'en' : 'vi';
+    const key = this._pickClipKey(groupOrKey);
+    if (!key) return false;
+
+    const meta = this._getClipMeta(key, targetLang);
+    const fallbackText = (opts && opts.fallbackText) || meta.text;
+
+    this.stop();
+    const token = this._playToken;
+
+    // Layer 1: Static pre-recorded MP3 clip
+    try {
+      await this._playUrl(meta.src, token);
+      return true;
+    } catch (e) {
+      if (token !== this._playToken) return false;
+      // If autoplay was blocked by browser policy, do not trigger noisy fallback retries
+      if (e && (e.name === 'NotAllowedError' || e.message === 'aborted')) return false;
+    }
+
+    // Layer 2 & 3 fallback via speak() using manifest text if static file failed
+    if (fallbackText && token === this._playToken) {
+      try {
+        await this.speak(fallbackText, targetLang, { skipStatic: true });
+        return true;
+      } catch (e) {}
+    }
+    return false;
   }
 
   async speak(text, lang = 'vi', opts = {}) {
+    if (!this.isEnabled()) return;
     const cleanText = String(text || '').trim();
     if (!cleanText) return;
 
@@ -128,14 +324,20 @@ class TakamyAudioManager {
     if (btn) this._setActiveBtn(btn);
 
     // Layer 1: Static pre-recorded audio
-    if (opts && opts.staticPath) {
-      const staticUrl = opts.staticPath.startsWith('/') ? opts.staticPath : `/assets/audio/${opts.staticPath}`;
+    if (opts && opts.staticPath && !opts.skipStatic) {
+      const staticUrl = opts.staticPath.startsWith('/') || opts.staticPath.startsWith('assets/')
+        ? opts.staticPath
+        : `assets/audio/${opts.staticPath}`;
       try {
         await this._playUrl(staticUrl, token);
         if (token === this._playToken) this._clearActiveBtn();
         return;
       } catch (e) {
         if (token !== this._playToken) return;
+        if (e && e.name === 'NotAllowedError') {
+          this._clearActiveBtn();
+          return;
+        }
       }
     }
 
@@ -193,3 +395,7 @@ class TakamyAudioManager {
 
 window.TakamyAudioManager = TakamyAudioManager;
 window.takamyAudio = new TakamyAudioManager();
+window.playVoiceClip = function(groupOrKey, opts = {}) {
+  if (!window.takamyAudio || !window.takamyAudio.isEnabled()) return;
+  window.takamyAudio.playClip(groupOrKey, window.currentLang || 'vi', opts);
+};

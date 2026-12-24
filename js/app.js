@@ -24,13 +24,40 @@ function notifyStorageFailure() {
 
 const _store = (() => {
   const mem = {};
+  let _idbTimer = null;
+  function scheduleBackup() {
+    if (typeof indexedDB === 'undefined') return;
+    if (_idbTimer) clearTimeout(_idbTimer);
+    _idbTimer = setTimeout(() => {
+      try {
+        const req = indexedDB.open('tykamy_math_backup', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+        };
+        req.onsuccess = () => {
+          try {
+            const db = req.result;
+            const tx = db.transaction('kv', 'readwrite');
+            const store = tx.objectStore('kv');
+            const snap = {};
+            for (let i = 0; i < localStorage.length; i++) {
+              const key = localStorage.key(i);
+              if (key) snap[key] = localStorage.getItem(key);
+            }
+            store.put(snap, 'ls_snapshot');
+          } catch (e) {}
+        };
+      } catch (e) {}
+    }, 300);
+  }
   try {
     localStorage.setItem('__test__', '1');
     localStorage.removeItem('__test__');
     return {
       get: k => localStorage.getItem(k),
-      set: (k, v) => { try { localStorage.setItem(k, v); } catch(e) { mem[k] = v; notifyStorageFailure(); } },
-      remove: k => { try { localStorage.removeItem(k); } catch(e) { delete mem[k]; } },
+      set: (k, v) => { try { localStorage.setItem(k, v); scheduleBackup(); } catch(e) { mem[k] = v; notifyStorageFailure(); } },
+      remove: k => { try { localStorage.removeItem(k); scheduleBackup(); } catch(e) { delete mem[k]; } },
       key: i => { try { return localStorage.key(i); } catch(e) { return Object.keys(mem)[i] || null; } },
       get length() { try { return localStorage.length; } catch(e) { return Object.keys(mem).length; } }
     };
@@ -44,6 +71,48 @@ const _store = (() => {
       get length() { return Object.keys(mem).length; }
     };
   }
+})();
+
+// Request persistent storage & restore from IndexedDB mirror if localStorage was evicted
+(function initDurablePersistence() {
+  try {
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      navigator.storage.persist().catch(() => {});
+    }
+  } catch (e) {}
+  try {
+    if (typeof indexedDB !== 'undefined' && !localStorage.getItem('math_profiles')) {
+      const req = indexedDB.open('tykamy_math_backup', 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+      };
+      req.onsuccess = () => {
+        try {
+          const db = req.result;
+          const tx = db.transaction('kv', 'readonly');
+          const getReq = tx.objectStore('kv').get('ls_snapshot');
+          getReq.onsuccess = () => {
+            const snap = getReq.result;
+            if (!snap || typeof snap !== 'object' || !snap.math_profiles) return;
+            if (localStorage.getItem('math_profiles')) return;
+            Object.entries(snap).forEach(([k, v]) => {
+              if (typeof v === 'string') {
+                try { localStorage.setItem(k, v); } catch (e) {}
+              }
+            });
+            try {
+              window.mathProfiles = JSON.parse(localStorage.getItem('math_profiles') || '[]');
+              const savedActive = localStorage.getItem('math_active_profile');
+              if (savedActive) window.activeProfile = savedActive;
+              if (typeof renderProfiles === 'function') renderProfiles();
+              if (typeof updateHomeUI === 'function') updateHomeUI();
+            } catch (e) {}
+          };
+        } catch (e) {}
+      };
+    }
+  } catch (e) {}
 })();
 
 // ─── Phát hiện Zalo / In-App Browser & quản lý trạng thái banner tập trung ───
@@ -770,6 +839,11 @@ window.selectProfile = function(id) {
   window.viewingDifficulty = getLastViewedDiff();
   showScreen('screen-home');
   updateHomeUI();
+  if (!window._takamyGreeted && window.playVoiceClip) {
+    window._takamyGreeted = true;
+    const summary = getPlayerSummary();
+    window.playVoiceClip(summary && summary.totalXp > 0 ? 'comeback' : 'welcome');
+  }
 };
 
 window.addProfile = function(name, avatar) {
@@ -960,6 +1034,7 @@ function showScreen(id) {
   document.body.classList.toggle('is-q4-topics-active', id === 'screen-q4-topics');
   document.body.classList.toggle('is-gameplay-active', ['screen-game1', 'screen-game2', 'screen-game3', 'screen-game4'].includes(id));
   document.body.classList.toggle('is-map-active', id === 'screen-map');
+  document.body.classList.toggle('is-result-active', id === 'screen-result');
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const el = document.getElementById(id);
   if (el) { el.classList.add('active'); el.scrollTop = 0; }
@@ -1013,6 +1088,9 @@ window.selectLanguage = function(lang) {
   window.renderProfiles();
   showScreen('screen-profiles');
   updateHomeUI();
+  const statsBack = document.getElementById('stats-back-btn');
+  if (statsBack) statsBack.setAttribute('aria-label', (window.currentLang || 'vi') === 'en' ? 'Back to Home' : 'Về trang chủ');
+  if (window.updateMuteButtonsUI) window.updateMuteButtonsUI();
 };
 
 window.openLanguageScreen = function() {
@@ -1076,10 +1154,18 @@ function selectDifficulty(diff, opts = {}) {
   updateHomeUI();
 }
 
+function applyTierTheme(diff) {
+  const safeDiff = VALID_TIERS.includes(diff) ? diff : 'easy';
+  if (document.body) document.body.dataset.diff = safeDiff;
+  const appEl = document.getElementById('app');
+  if (appEl) appEl.dataset.diff = safeDiff;
+}
+
 function updateHomeUI() {
   const savedDiff = window.currentDifficulty || 'easy';
   const diff = VALID_TIERS.includes(window.viewingDifficulty) ? window.viewingDifficulty : getLastViewedDiff();
   const mod = window.selectedTopic || 'm1';
+  applyTierTheme(diff);
 
   // Sync dynamic tier description & B2 read-only map badge (never calls selectDifficulty)
   const descKeyMap = { easy: 'tierDescEasy', medium: 'tierDescMedium', hard: 'tierDescHard', olympic: 'tierDescOlympic' };
@@ -1523,7 +1609,7 @@ function renderQ4Stations() {
     { id: 'motion', img: `${rwBase}/rw_motion.webp`, vi: 'Chuyển động', en: 'Motion' },
     { id: 'all', img: 'assets/icons-3d/q4-bg6/icon-mixed.png', vi: 'Tổng hợp', en: 'Mixed' }
   ];
-  const curDiff = window.currentDifficulty || 'easy';
+  const curDiff = VALID_TIERS.includes(window.viewingDifficulty) ? window.viewingDifficulty : getLastViewedDiff();
   stations.forEach(st => {
     const avail = (window.RealWorldQuestions && window.RealWorldQuestions.getRandom)
       ? (window.RealWorldQuestions.getRandom(curDiff, 10, st.id, 1) || []).length
@@ -1537,7 +1623,7 @@ function renderQ4Stations() {
     btn.onclick = () => {
       if (isShort) return;
       window.selectedQ4Topic = st.id;
-      window.viewingDifficulty = window.currentDifficulty || 'easy';
+      window.viewingDifficulty = curDiff;
       _shouldScrollMap = true;
       showScreen('screen-map');
       updateHomeUI();
@@ -1583,12 +1669,14 @@ function startGame(mod, diff, level = 1) {
   _store.set('math_topic', mod);
   _store.set('math_difficulty', diff);
   _store.set('math_level', String(level));
+  applyTierTheme(diff);
 
   const modNames = { m1: t('module1'), m2: t('module2'), m3: t('module3'), m4: t('module4') };
   const diffNames = { easy: t('diffEasy'), medium: t('diffMedium'), hard: t('diffHard'), olympic: t('diffOlympic') };
-  const ctxText = `${modNames[mod]} · ${diffNames[diff]} · Level ${level}/10`;
+  const ctxText = `${diffNames[diff]} · Level ${level}/10`;
 
   startLevelTimer();
+  if (window.playVoiceClip) window.playVoiceClip('start');
   if (mod === 'm1') {
     showScreen('screen-game1');
     document.getElementById('g1-header-title').textContent = t('module1');
@@ -1626,7 +1714,7 @@ function startGame(mod, diff, level = 1) {
     const q4Label = window.currentLang === 'en' ? q4Meta.en : q4Meta.vi;
     document.getElementById('g4-header-title').textContent = t('module4');
     const cEl = document.getElementById('g4-context');
-    if (cEl) cEl.textContent = `${q4Label} · ${diffNames[diff]} · Level ${level}/10`;
+    if (cEl) cEl.textContent = `${q4Label} · ${diffNames[diff]} · L${level}/10`;
     const badge = document.getElementById('g4-diff-badge');
     if (badge) { badge.innerHTML = AppIcons.diffIcon(diff, 'sm'); badge.className = 'diff-badge' + (diff === 'olympic' ? ' olympic' : ''); }
     RealWorldModule.start(diff, (score, total, correctCount, stats) => showResult(mod, score, total, correctCount, level, stats), level, q4Topic);
@@ -1671,6 +1759,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
   }
 
   const mapData = getMapData(mod, diff);
+  const prevUnlockedLevel = mapData.unlockedLevel || 1;
   const prevInfo = (mapData.levels && mapData.levels[level]) || {};
   mapData.levels[level] = {
     completed: Boolean(prevInfo.completed || passed),
@@ -1732,7 +1821,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
 
   const attemptStatsEl = document.getElementById('result-attempt-stats');
   if (attemptStatsEl) {
-    attemptStatsEl.textContent = `${t('firstTryLabel')}: ${firstTry}/${total} · ${t('afterHintLabel')}: ${afterHint} · ⏱ ${formatDuration(elapsedSec)} · 🔥 ${streak.count}`;
+    attemptStatsEl.innerHTML = `<span class="res-meta-chip">${t('firstTryLabel')}: ${firstTry}/${total}</span><span class="res-meta-chip">${t('afterHintLabel')}: ${afterHint}</span><span class="res-meta-chip">⏱ ${formatDuration(elapsedSec)} · 🔥 ${streak.count}</span>`;
   }
 
   const bestEl = document.getElementById('result-best');
@@ -1741,7 +1830,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
     const summary = getPlayerSummary();
     const overallBest = summary.bestTime || bestSec;
     const bestTimeStr = overallBest ? ` · ${t('bestTime')}: ${formatDuration(overallBest)}` : '';
-    bestEl.textContent = `${t('thinkingPower')}: ${thinkingPower}${bestTimeStr} | ${diffLabel} · ${topicXp} XP ⭐`;
+    bestEl.innerHTML = `<span class="res-meta-chip">${t('thinkingPower')}: ${thinkingPower}${bestTimeStr}</span><span class="res-meta-chip">${diffLabel} · ${topicXp} XP ⭐</span>`;
   }
 
   const nextBtn = document.getElementById('result-next-level');
@@ -1753,9 +1842,15 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
 
   const nextDiffOrder = { easy: 'medium', medium: 'hard', hard: 'olympic' };
   const nextDiff = nextDiffOrder[diff];
+  if (window.playVoiceClip) {
+    const unlockedNew = passed && (highestUnlocked > prevUnlockedLevel || (level === 10 && Boolean(nextDiff)));
+    if (stars === 3 && correct === total) window.playVoiceClip('perfect');
+    else if (unlockedNew) window.playVoiceClip('unlock');
+    else if (passed) window.playVoiceClip('complete');
+  }
   const nextDiffBtn = document.getElementById('result-next-diff');
   if (nextDiffBtn) {
-    const showNextDiff = level === 10 && Boolean(nextDiff);
+    const showNextDiff = passed && level === 10 && Boolean(nextDiff);
     nextDiffBtn.hidden = !showNextDiff;
     if (showNextDiff) {
       nextDiffBtn.onclick = () => {
@@ -1767,7 +1862,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
 
   const retryBtn = document.getElementById('result-again');
   if (retryBtn) {
-    retryBtn.hidden = level === 10;
+    retryBtn.hidden = false;
   }
 
   showScreen('screen-result');
@@ -1863,11 +1958,14 @@ function normalizeMathForSpeech(text, lang) {
     s = s.replace(/\b1\/2\b/g, 'một phần hai')
          .replace(/\b1\/4\b/g, 'một phần tư')
          .replace(/\b3\/4\b/g, 'ba phần tư')
-         .replace(/(\d+)\s*[×x]\s*(\d+)/g, '$1 nhân $2')
-         .replace(/(\d+)\s*[÷\/]\s*(\d+)/g, '$1 chia $2')
+         .replace(/(\d+)\s*[×x]\s*(\d+)/gi, '$1 nhân $2')
+         .replace(/(\d+)\s*÷\s*(\d+)/g, '$1 chia $2')
+         .replace(/(\d+)\s+\/\s+(\d+)/g, '$1 chia $2')
+         .replace(/(\d+)\s*[−-]\s*(\d+)/g, '$1 trừ $2')
+         .replace(/(\d+)\s*\+\s*(\d+)/g, '$1 cộng $2')
          .replace(/cm²/g, 'xăng-ti-mét vuông')
          .replace(/m²/g, 'mét vuông')
-         .replace(/(\d+)\s*đ\b/g, '$1 đồng')
+         .replace(/(\d+)\s*đ(?![a-zA-ZÀ-ỹ])/g, '$1 đồng')
          .replace(/\bVND\b/g, 'đồng')
          .replace(/\s*→\s*/g, ', tiếp theo là ')
          .replace(/\s*[|]\s*/g, ', ')
@@ -1876,8 +1974,11 @@ function normalizeMathForSpeech(text, lang) {
     s = s.replace(/\b1\/2\b/g, 'one half')
          .replace(/\b1\/4\b/g, 'one quarter')
          .replace(/\b3\/4\b/g, 'three quarters')
-         .replace(/(\d+)\s*[×x]\s*(\d+)/g, '$1 times $2')
-         .replace(/(\d+)\s*[÷\/]\s*(\d+)/g, '$1 divided by $2')
+         .replace(/(\d+)\s*[×x]\s*(\d+)/gi, '$1 times $2')
+         .replace(/(\d+)\s*÷\s*(\d+)/g, '$1 divided by $2')
+         .replace(/(\d+)\s+\/\s+(\d+)/g, '$1 divided by $2')
+         .replace(/(\d+)\s*[−-]\s*(\d+)/g, '$1 minus $2')
+         .replace(/(\d+)\s*\+\s*(\d+)/g, '$1 plus $2')
          .replace(/cm²/g, 'square centimeters')
          .replace(/m²/g, 'square meters')
          .replace(/\bVND\b/g, 'dong')
@@ -1887,6 +1988,29 @@ function normalizeMathForSpeech(text, lang) {
   }
   return s.replace(/\s+/g, ' ').trim();
 }
+
+window.updateMuteButtonsUI = function() {
+  const muted = Boolean(window.takamyAudio && window.takamyAudio.isMuted());
+  const lang = window.currentLang || 'vi';
+  const label = muted
+    ? (lang === 'en' ? 'Sound off (tap to unmute)' : 'Âm thanh đang tắt (chạm để bật)')
+    : (lang === 'en' ? 'Sound on (tap to mute)' : 'Âm thanh đang bật (chạm để tắt)');
+  const btn = document.getElementById('home-mute-btn');
+  if (btn) {
+    btn.classList.toggle('is-muted', muted);
+    btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+    const iconEl = btn.querySelector('.hud-mute-icon');
+    if (iconEl) iconEl.textContent = muted ? '🔇' : '🔊';
+  }
+};
+
+window.toggleAppMute = function() {
+  if (!window.takamyAudio) return;
+  window.takamyAudio.setMuted(!window.takamyAudio.isMuted());
+  window.updateMuteButtonsUI();
+};
 
 window.normalizeMathForSpeech = normalizeMathForSpeech;
 window.selectReadAloudVoice = selectReadAloudVoice;
@@ -1935,6 +2059,7 @@ window.showProgressiveHint = function(prefix, steps, solutionAction) {
     `<div class="hint-stage"><strong>${i === 0 ? (window.currentLang === 'en' ? 'Hint 1 · Approach:' : 'Gợi ý 1 · Cách nghĩ:') : (window.currentLang === 'en' ? 'Hint 2 · Apply:' : 'Gợi ý 2 · Áp dụng:')}</strong> ${step}</div>`
   ).join('');
   window.toggleHintDrawer(prefix, true);
+  if (level === 1 && window.playVoiceClip) window.playVoiceClip('hint');
   // The second hint deliberately advances from strategy to the worked solution.
   if (level === 2 && solutionAction) solutionAction();
 };
@@ -1965,6 +2090,9 @@ function hydrateIcons() {
 document.addEventListener('DOMContentLoaded', () => {
   hydrateIcons();
   updateSpeakButtonsVisibility();
+  const statsBack = document.getElementById('stats-back-btn');
+  if (statsBack) statsBack.setAttribute('aria-label', (window.currentLang || 'vi') === 'en' ? 'Back to Home' : 'Về trang chủ');
+  if (window.updateMuteButtonsUI) window.updateMuteButtonsUI();
   if (window.speechSynthesis && typeof window.speechSynthesis.addEventListener === 'function') {
     window.speechSynthesis.addEventListener('voiceschanged', updateSpeakButtonsVisibility);
   }
@@ -2268,7 +2396,7 @@ function renderStatsScreen() {
 
   const jellyRow = document.getElementById('stats-jelly-row');
   if (jellyRow) {
-    const jNames = window.I18N && window.I18N[lang] && window.I18N[lang].jellyNames ? window.I18N[lang].jellyNames : [];
+    const jNames = window.LANG && window.LANG[lang] && window.LANG[lang].jellyNames ? window.LANG[lang].jellyNames : [];
     const jList = Array.isArray(s.unlockedJellies) ? s.unlockedJellies : [];
     if (jList.length === 0) {
       jellyRow.innerHTML = `<span class="stats-empty-note">${lang === 'en' ? 'Complete islands to collect Jellyfish friends!' : 'Hoàn thành các đảo để sưu tầm bạn Sứa nhé!'}</span>`;

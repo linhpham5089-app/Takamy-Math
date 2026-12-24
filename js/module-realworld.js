@@ -388,6 +388,7 @@ window.RealWorldModule = (() => {
 
   function revealRwSolution() {
     state.answered = true;
+    if (window.playVoiceClip) window.playVoiceClip('solution');
     state.lastCorrect = false;
     const q = state.currentQuestion;
     const allBtns = document.querySelectorAll('#rw-choices .rw-choice-btn');
@@ -530,6 +531,10 @@ window.RealWorldModule = (() => {
       allBtns.forEach(b => { b.disabled = true; b.classList.add('disabled'); });
       if (btn) btn.classList.add('correct');
       state.streak++;
+      if (window.playVoiceClip) {
+        const isStreak = state.streak === 3 || state.streak === 5 || (state.streak > 5 && state.streak % 2 === 1);
+        window.playVoiceClip(isStreak ? 'streak' : 'correct');
+      }
       state.correctCount = (state.correctCount || 0) + 1;
       if ((state.attempts || 0) === 0) state.firstTryCorrect = (state.firstTryCorrect || 0) + 1;
       else if (state.attempts === 1) state.afterHintCorrect = (state.afterHintCorrect || 0) + 1;
@@ -539,7 +544,7 @@ window.RealWorldModule = (() => {
       persistRwResume();
 
       fb.className = 'feedback-bar correct-fb';
-      fb.innerHTML = `<span>${t('correct')}</span><span style="font-size:0.85rem;opacity:0.8">+${pts} pts</span>`;
+      fb.innerHTML = `<span>${t('correct')}</span><span style="font-size:0.85rem;opacity:0.8">+${pts} ${window.currentLang === 'en' ? 'pts' : 'điểm'}</span>`;
       fb.style.display = 'flex';
       showConfetti();
 
@@ -569,6 +574,7 @@ window.RealWorldModule = (() => {
       state.streak = 0;
 
       if (state.attempts === 1) {
+        if (window.playVoiceClip) window.playVoiceClip('wrong');
         if (rwInput) { rwInput.disabled = false; }
         const rwHr = document.getElementById('rw-input-hr');
         const rwMin = document.getElementById('rw-input-min');

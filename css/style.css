@@ -8536,32 +8536,40 @@ body.is-q4-topics-active .bg-pattern {
 .bg-pattern {
   transition: background-color 240ms ease;
 }
-body[data-diff="easy"]:not(.is-welcome-active) .bg-pattern,
-body[data-diff="easy"].is-q4-topics-active .bg-pattern {
+body[data-diff="easy"].is-map-active .bg-pattern,
+body[data-diff="easy"].is-gameplay-active .bg-pattern,
+body[data-diff="easy"].is-q4-topics-active .bg-pattern,
+body[data-diff="easy"].is-result-active .bg-pattern {
   background-color: #0e7490 !important;
   background-image: url('../assets/bg/tiers/tier-1-easy.webp') !important;
   background-size: cover !important;
   background-position: 66% center !important;
   background-repeat: no-repeat !important;
 }
-body[data-diff="medium"]:not(.is-welcome-active) .bg-pattern,
-body[data-diff="medium"].is-q4-topics-active .bg-pattern {
+body[data-diff="medium"].is-map-active .bg-pattern,
+body[data-diff="medium"].is-gameplay-active .bg-pattern,
+body[data-diff="medium"].is-q4-topics-active .bg-pattern,
+body[data-diff="medium"].is-result-active .bg-pattern {
   background-color: #0369a1 !important;
   background-image: url('../assets/bg/tiers/tier-2-medium.webp') !important;
   background-size: cover !important;
   background-position: 56% center !important;
   background-repeat: no-repeat !important;
 }
-body[data-diff="hard"]:not(.is-welcome-active) .bg-pattern,
-body[data-diff="hard"].is-q4-topics-active .bg-pattern {
+body[data-diff="hard"].is-map-active .bg-pattern,
+body[data-diff="hard"].is-gameplay-active .bg-pattern,
+body[data-diff="hard"].is-q4-topics-active .bg-pattern,
+body[data-diff="hard"].is-result-active .bg-pattern {
   background-color: #1e3a8a !important;
   background-image: url('../assets/bg/tiers/tier-3-hard.webp') !important;
   background-size: cover !important;
   background-position: 42% center !important;
   background-repeat: no-repeat !important;
 }
-body[data-diff="olympic"]:not(.is-welcome-active) .bg-pattern,
-body[data-diff="olympic"].is-q4-topics-active .bg-pattern {
+body[data-diff="olympic"].is-map-active .bg-pattern,
+body[data-diff="olympic"].is-gameplay-active .bg-pattern,
+body[data-diff="olympic"].is-q4-topics-active .bg-pattern,
+body[data-diff="olympic"].is-result-active .bg-pattern {
   background-color: #0f172a !important;
   background-image: url('../assets/bg/tiers/tier-4-olympic.webp') !important;
   background-size: cover !important;
@@ -8569,7 +8577,10 @@ body[data-diff="olympic"].is-q4-topics-active .bg-pattern {
   background-repeat: no-repeat !important;
 }
 @media (min-width: 769px) {
-  body[data-diff]:not(.is-welcome-active) .bg-pattern {
+  body[data-diff].is-map-active .bg-pattern,
+  body[data-diff].is-gameplay-active .bg-pattern,
+  body[data-diff].is-q4-topics-active .bg-pattern,
+  body[data-diff].is-result-active .bg-pattern {
     background-position: center center !important;
   }
 }
@@ -8695,6 +8706,17 @@ body[data-diff="olympic"] #screen-game3 .q-count,
 body[data-diff="olympic"] #screen-game4 .q-count {
   color: #F8FAFC;
   text-shadow: 0 1px 3px rgba(15, 23, 42, 0.9);
+}
+#result-attempt-stats,
+#result-best {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+}
+.res-meta-chip {
+  white-space: nowrap;
 }
 #screen-game2 .sort-tray-title,
 #screen-game3 #p3-inputs label {

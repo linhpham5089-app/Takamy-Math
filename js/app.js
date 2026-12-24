@@ -1034,6 +1034,7 @@ function showScreen(id) {
   document.body.classList.toggle('is-q4-topics-active', id === 'screen-q4-topics');
   document.body.classList.toggle('is-gameplay-active', ['screen-game1', 'screen-game2', 'screen-game3', 'screen-game4'].includes(id));
   document.body.classList.toggle('is-map-active', id === 'screen-map');
+  document.body.classList.toggle('is-result-active', id === 'screen-result');
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const el = document.getElementById(id);
   if (el) { el.classList.add('active'); el.scrollTop = 0; }
@@ -1608,7 +1609,7 @@ function renderQ4Stations() {
     { id: 'motion', img: `${rwBase}/rw_motion.webp`, vi: 'Chuyển động', en: 'Motion' },
     { id: 'all', img: 'assets/icons-3d/q4-bg6/icon-mixed.png', vi: 'Tổng hợp', en: 'Mixed' }
   ];
-  const curDiff = window.currentDifficulty || 'easy';
+  const curDiff = VALID_TIERS.includes(window.viewingDifficulty) ? window.viewingDifficulty : getLastViewedDiff();
   stations.forEach(st => {
     const avail = (window.RealWorldQuestions && window.RealWorldQuestions.getRandom)
       ? (window.RealWorldQuestions.getRandom(curDiff, 10, st.id, 1) || []).length
@@ -1622,7 +1623,7 @@ function renderQ4Stations() {
     btn.onclick = () => {
       if (isShort) return;
       window.selectedQ4Topic = st.id;
-      window.viewingDifficulty = window.currentDifficulty || 'easy';
+      window.viewingDifficulty = curDiff;
       _shouldScrollMap = true;
       showScreen('screen-map');
       updateHomeUI();
@@ -1820,7 +1821,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
 
   const attemptStatsEl = document.getElementById('result-attempt-stats');
   if (attemptStatsEl) {
-    attemptStatsEl.textContent = `${t('firstTryLabel')}: ${firstTry}/${total} · ${t('afterHintLabel')}: ${afterHint} · ⏱ ${formatDuration(elapsedSec)} · 🔥 ${streak.count}`;
+    attemptStatsEl.innerHTML = `<span class="res-meta-chip">${t('firstTryLabel')}: ${firstTry}/${total}</span><span class="res-meta-chip">${t('afterHintLabel')}: ${afterHint}</span><span class="res-meta-chip">⏱ ${formatDuration(elapsedSec)} · 🔥 ${streak.count}</span>`;
   }
 
   const bestEl = document.getElementById('result-best');
@@ -1829,7 +1830,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
     const summary = getPlayerSummary();
     const overallBest = summary.bestTime || bestSec;
     const bestTimeStr = overallBest ? ` · ${t('bestTime')}: ${formatDuration(overallBest)}` : '';
-    bestEl.textContent = `${t('thinkingPower')}: ${thinkingPower}${bestTimeStr} | ${diffLabel} · ${topicXp} XP ⭐`;
+    bestEl.innerHTML = `<span class="res-meta-chip">${t('thinkingPower')}: ${thinkingPower}${bestTimeStr}</span><span class="res-meta-chip">${diffLabel} · ${topicXp} XP ⭐</span>`;
   }
 
   const nextBtn = document.getElementById('result-next-level');

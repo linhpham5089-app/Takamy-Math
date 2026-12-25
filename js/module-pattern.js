@@ -359,39 +359,6 @@ window.PatternModule = (() => {
     // Type badge
     document.getElementById('p1-type').textContent = t('patternTypes.' + q.type) || q.type;
 
-    // Read aloud button
-    const speakBtn = document.getElementById('p1-speak-btn');
-    if (speakBtn && window.speakMathText) {
-      const lang = window.currentLang || 'vi';
-      const isVisualQ = typeof q.answer === 'string';
-      const shapeSpoken = (tok) => {
-        const s = String(tok);
-        const extraTokens = {
-          star_full: lang === 'vi' ? 'ngôi sao vàng' : 'gold star',
-          heart_full: lang === 'vi' ? 'trái tim' : 'heart',
-          fruit_apple: lang === 'vi' ? 'quả táo' : 'apple',
-          fruit_banana: lang === 'vi' ? 'quả chuối' : 'banana',
-          fruit_watermelon: lang === 'vi' ? 'quả dưa hấu' : 'watermelon',
-          fruit_strawberry: lang === 'vi' ? 'quả dâu tây' : 'strawberry',
-          fruit_grape: lang === 'vi' ? 'chùm nho' : 'grapes',
-          fruit_cherry: lang === 'vi' ? 'quả anh đào' : 'cherry'
-        };
-        if (extraTokens[s]) return extraTokens[s];
-        if (!s.startsWith('shape_')) return s;
-        const viShapes = { circle: 'hình tròn', tri: 'hình tam giác', square: 'hình vuông', star: 'ngôi sao', heart: 'trái tim', diamond: 'hình thoi', hex: 'hình lục giác', pent: 'hình ngũ giác' };
-        const viColors = { red: 'đỏ', blue: 'xanh dương', green: 'xanh lá', yellow: 'vàng', purple: 'tím', orange: 'cam', pink: 'hồng', teal: 'xanh ngọc' };
-        const parts = s.replace('shape_', '').split('_');
-        const sh = parts[0], col = parts[1] || '';
-        if (lang === 'vi') return `${viShapes[sh] || sh}${viColors[col] ? ' ' + viColors[col] : ''}`;
-        return `${col ? col + ' ' : ''}${sh === 'tri' ? 'triangle' : sh === 'hex' ? 'hexagon' : sh === 'pent' ? 'pentagon' : sh}`;
-      };
-      const seqSpoken = q.seq.map((v, i) => i === q.blankIdx ? (lang === 'vi' ? 'dấu hỏi chấm' : 'question mark') : shapeSpoken(v)).join(', ');
-      const prefix = isVisualQ
-        ? (lang === 'vi' ? 'Tìm hình thích hợp: ' : 'Find the missing shape: ')
-        : (lang === 'vi' ? 'Tìm số thích hợp: ' : 'Find the missing number: ');
-      speakBtn.onclick = () => window.speakMathText(prefix + seqSpoken);
-    }
-
     // Choices – hidden initially, revealed via Hint Lv1
     const grid = document.getElementById('p1-choices');
     grid.innerHTML = '';

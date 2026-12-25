@@ -189,10 +189,6 @@ window.GeoModule = (() => {
       }
       instrEl.innerHTML = `${AppIcons.render(instrIcon, 'sm')}<span>${instrText}</span>`;
       instrEl.setAttribute('aria-label', instrText);
-      const speakBtn = document.getElementById('p3-speak-btn');
-      if (speakBtn && window.speakMathText) {
-        speakBtn.onclick = () => window.speakMathText(instrText);
-      }
     }
 
     const lang = window.currentLang || 'vi';

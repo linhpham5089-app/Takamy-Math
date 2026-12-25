@@ -2287,8 +2287,7 @@ button:focus-visible,
 .hint-btn,
 .rw-topic-btn,
 .avatar-opt,
-.switch-lang-btn,
-.speak-btn {
+.switch-lang-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2299,18 +2298,9 @@ button:focus-visible,
   cursor: pointer;
 }
 
-.speak-btn {
-  background: rgba(77, 171, 247, 0.16);
-  border: 1.5px solid rgba(77, 171, 247, 0.45);
-  color: var(--text);
-  border-radius: 14px;
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  transition: transform 180ms ease-out, background 180ms ease-out;
-}
-.speak-btn:hover { background: rgba(77, 171, 247, 0.28); }
-.speak-btn:active { transform: scale(0.96); }
+
+
+
 
 /* Answer touch targets >= 64px, gap >= 14px */
 .choices-grid,
@@ -2506,11 +2496,7 @@ button:active .app-icon {
   border-color: #F59E0B;
   color: #92400E;
 }
-.speak-btn {
-  background: #E0F2FE;
-  border-color: #38BDF8;
-  color: #0369A1;
-}
+
 .choice-btn,
 .rw-choice-btn,
 .seq-item {
@@ -2609,7 +2595,6 @@ button,
 .header-back,
 .hint-btn,
 .hint-drawer-close,
-.speak-btn,
 .switch-lang-btn,
 .submit-btn,
 .shuffle-btn,
@@ -2967,8 +2952,7 @@ button:disabled,
 .calc-btn,
 .next-btn,
 .geo-next-btn,
-.switch-lang-btn,
-.speak-btn {
+.switch-lang-btn {
   border-radius: 999px !important;
 }
 .hint-btn {
@@ -4015,7 +3999,6 @@ button:disabled,
     background-image: url('../takamy_icons/backgrounds/bg-ocean-mobile.png') !important;
     background-size: cover !important;
     background-position: center bottom !important;
-    background-attachment: fixed !important;
   }
 }
 @media (min-width: 769px) {
@@ -4023,7 +4006,6 @@ button:disabled,
     background-image: url('../takamy_icons/backgrounds/bg-ocean-desktop.png') !important;
     background-size: cover !important;
     background-position: center bottom !important;
-    background-attachment: fixed !important;
   }
   #app {
     background: transparent !important;
@@ -4193,7 +4175,8 @@ button:disabled,
   align-items: center !important;
   justify-content: flex-start !important;
   gap: 7px !important;
-  text-align: left !important;
+  justify-content: center;
+  text-align: center !important;
   padding: 6px 10px !important;
   min-height: 48px !important;
   border-radius: 999px !important;
@@ -4460,10 +4443,10 @@ button:disabled,
   box-shadow: 0 0 18px rgba(244, 63, 94, 0.7), 0 3px 8px rgba(15, 23, 42, 0.4);
 }
 .level-num-badge.locked {
-  background: #475569;
-  color: #E2E8F0;
-  border: 2px solid #94A3B8;
-  box-shadow: none;
+  background: rgba(51, 65, 85, 0.94);
+  color: #F8FAFC;
+  border: 2px solid #CBD5E1;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.55);
 }
 .level-lock-pin {
   position: absolute;
@@ -4676,7 +4659,6 @@ button:disabled,
 /* Consistent interactive action buttons (Hint, Check, Speak, Close, Choices) */
 .hint-btn,
 .check-btn,
-.speak-btn,
 .hint-drawer-close {
   min-height: 48px !important;
   min-width: 48px !important;
@@ -4684,7 +4666,6 @@ button:disabled,
 .header-back:focus-visible,
 .hint-btn:focus-visible,
 .check-btn:focus-visible,
-.speak-btn:focus-visible,
 .hint-drawer-close:focus-visible {
   outline: 3px solid #FEF08A !important;
   outline-offset: 2px;
@@ -6926,12 +6907,13 @@ body.is-welcome-active .bg-pattern {
   min-width: 48px;
 }
 
-/* Unified Speak Button (top-left inside question/mission frame) & Active Speaking State */
+/* Question/mission header boxes (centered after Read Aloud button removal) */
 #screen-game1 .q-board-top,
 #screen-game2 .sort-mission-box,
 #screen-game3 .geo-instruction-box {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--btn-gap);
   width: 100%;
 }
@@ -6957,29 +6939,9 @@ body.is-welcome-active .bg-pattern {
   text-align: left !important;
 }
 
-#screen-game1 .q-speak-corner,
-#screen-game2 .q-speak-corner,
-#screen-game3 .q-speak-corner,
-#screen-game4 .q-speak-corner {
-  min-height: var(--btn-h-sm) !important;
-  min-width: 48px;
-  padding: 4px 10px !important;
-  font-size: 0.74rem !important;
-  border-radius: 999px !important;
-  gap: 5px !important;
-  flex-shrink: 0;
-}
 
-#screen-game1 .speak-btn.is-speaking,
-#screen-game2 .speak-btn.is-speaking,
-#screen-game3 .speak-btn.is-speaking,
-#screen-game4 .speak-btn.is-speaking,
-.speak-btn.is-speaking {
-  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 100%) !important;
-  border-color: #B45309 !important;
-  color: #451A03 !important;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35), 0 3px 0 #92400E !important;
-}
+
+
 
 /* Zone 5: Fixed Feedback Slot so Action Button NEVER shifts off-screen */
 #screen-game1 .feedback-bar,
@@ -7363,19 +7325,7 @@ body.is-gameplay-active .bg-pattern {
   line-height: 1.1;
 }
 
-#screen-game1 .speak-btn,
-#screen-game2 .speak-btn,
-#screen-game3 .speak-btn,
-#screen-game4 .speak-btn {
-  align-self: center;
-  height: auto !important;
-  min-height: 44px;
-  background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%) !important;
-  border: 2.5px solid #0369A1 !important;
-  color: #FFFFFF !important;
-  font-weight: 800 !important;
-  box-shadow: 0 3px 0 #075985, 0 4px 10px rgba(15, 23, 42, 0.25) !important;
-}
+
 
 /* Main Wooden Parchment Exercise Board */
 #screen-game1 .sequence-board,
@@ -7419,34 +7369,18 @@ body.is-gameplay-active .bg-pattern {
   background: url('../assets/icons-3d/game-bg7/board-exercise.png') center / 100% 100% no-repeat !important;
   border: none !important;
   box-shadow: none !important;
-  min-height: 156px;
+  min-height: 120px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 64px 36px 24px 46px !important;
+  padding: 26px 36px !important;
   filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.28));
 }
 
-#screen-game4 .rw-speak-corner {
-  position: absolute !important;
-  top: 12px;
-  left: 42px;
-  z-index: 3;
-  min-height: var(--btn-h-sm) !important;
-  min-width: 48px !important;
-  height: auto !important;
-  padding: 6px 12px !important;
-  font-size: 0.74rem !important;
-  border-radius: 999px !important;
-  gap: 5px !important;
-  box-shadow: 0 2px 0 #075985, 0 3px 8px rgba(15, 23, 42, 0.22) !important;
-}
 
-#screen-game4 .rw-speak-corner .app-icon {
-  width: 14px !important;
-  height: 14px !important;
-}
+
+
 
 #screen-game1 .seq-item {
   background: #FFFDF7 !important;
@@ -7537,8 +7471,8 @@ body.is-gameplay-active .bg-pattern {
     padding: 16px 26px !important;
   }
   #screen-game4 .rw-question-card {
-    min-height: 138px;
-    padding: 60px 30px 20px 42px !important;
+    min-height: 108px;
+    padding: 20px 30px !important;
   }
 }
 
@@ -8534,7 +8468,33 @@ body.is-q4-topics-active .bg-pattern {
 
 /* ═══ v127: 4-Tier Deep Ocean Theme, Thumbnail Tier Cards & Dark Scrims ═══ */
 .bg-pattern {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  z-index: 0;
+  background-attachment: scroll !important;
   transition: background-color 240ms ease;
+}
+body[data-diff="easy"].is-map-active, body[data-diff="easy"].is-gameplay-active, body[data-diff="easy"].is-q4-topics-active, body[data-diff="easy"].is-result-active {
+  background-color: #0e7490;
+  overscroll-behavior-y: contain;
+}
+body[data-diff="medium"].is-map-active, body[data-diff="medium"].is-gameplay-active, body[data-diff="medium"].is-q4-topics-active, body[data-diff="medium"].is-result-active {
+  background-color: #0369a1;
+  overscroll-behavior-y: contain;
+}
+body[data-diff="hard"].is-map-active, body[data-diff="hard"].is-gameplay-active, body[data-diff="hard"].is-q4-topics-active, body[data-diff="hard"].is-result-active {
+  background-color: #1e3a8a;
+  overscroll-behavior-y: contain;
+}
+body[data-diff="olympic"].is-map-active, body[data-diff="olympic"].is-gameplay-active, body[data-diff="olympic"].is-q4-topics-active, body[data-diff="olympic"].is-result-active {
+  background-color: #0f172a;
+  overscroll-behavior-y: contain;
 }
 body[data-diff="easy"].is-map-active .bg-pattern,
 body[data-diff="easy"].is-gameplay-active .bg-pattern,
@@ -8543,7 +8503,7 @@ body[data-diff="easy"].is-result-active .bg-pattern {
   background-color: #0e7490 !important;
   background-image: url('../assets/bg/tiers/tier-1-easy.webp') !important;
   background-size: cover !important;
-  background-position: 66% center !important;
+  background-position: 82% center !important;
   background-repeat: no-repeat !important;
 }
 body[data-diff="medium"].is-map-active .bg-pattern,
@@ -8553,7 +8513,7 @@ body[data-diff="medium"].is-result-active .bg-pattern {
   background-color: #0369a1 !important;
   background-image: url('../assets/bg/tiers/tier-2-medium.webp') !important;
   background-size: cover !important;
-  background-position: 56% center !important;
+  background-position: 22% center !important;
   background-repeat: no-repeat !important;
 }
 body[data-diff="hard"].is-map-active .bg-pattern,
@@ -8563,7 +8523,7 @@ body[data-diff="hard"].is-result-active .bg-pattern {
   background-color: #1e3a8a !important;
   background-image: url('../assets/bg/tiers/tier-3-hard.webp') !important;
   background-size: cover !important;
-  background-position: 42% center !important;
+  background-position: 24% center !important;
   background-repeat: no-repeat !important;
 }
 body[data-diff="olympic"].is-map-active .bg-pattern,
@@ -8573,10 +8533,28 @@ body[data-diff="olympic"].is-result-active .bg-pattern {
   background-color: #0f172a !important;
   background-image: url('../assets/bg/tiers/tier-4-olympic.webp') !important;
   background-size: cover !important;
-  background-position: 65% center !important;
+  background-position: 88% center !important;
   background-repeat: no-repeat !important;
 }
-@media (min-width: 769px) {
+@media (min-width: 768px) and (max-width: 1023px) {
+  body[data-diff="easy"].is-map-active .bg-pattern,
+  body[data-diff="easy"].is-gameplay-active .bg-pattern,
+  body[data-diff="easy"].is-q4-topics-active .bg-pattern,
+  body[data-diff="easy"].is-result-active .bg-pattern { background-position: 78% center !important; }
+  body[data-diff="medium"].is-map-active .bg-pattern,
+  body[data-diff="medium"].is-gameplay-active .bg-pattern,
+  body[data-diff="medium"].is-q4-topics-active .bg-pattern,
+  body[data-diff="medium"].is-result-active .bg-pattern { background-position: 24% center !important; }
+  body[data-diff="hard"].is-map-active .bg-pattern,
+  body[data-diff="hard"].is-gameplay-active .bg-pattern,
+  body[data-diff="hard"].is-q4-topics-active .bg-pattern,
+  body[data-diff="hard"].is-result-active .bg-pattern { background-position: 26% center !important; }
+  body[data-diff="olympic"].is-map-active .bg-pattern,
+  body[data-diff="olympic"].is-gameplay-active .bg-pattern,
+  body[data-diff="olympic"].is-q4-topics-active .bg-pattern,
+  body[data-diff="olympic"].is-result-active .bg-pattern { background-position: 84% center !important; }
+}
+@media (min-width: 1024px) {
   body[data-diff].is-map-active .bg-pattern,
   body[data-diff].is-gameplay-active .bg-pattern,
   body[data-diff].is-q4-topics-active .bg-pattern,
@@ -8652,32 +8630,49 @@ body[data-diff="olympic"].is-result-active .bg-pattern {
 
 /* Tier-tinted glassmorphism header */
 body[data-diff="easy"] .app-header,
-body[data-diff="easy"] #screen-map .map-glass-header {
-  background: rgba(14, 116, 144, 0.48);
+body[data-diff="easy"] #screen-map .map-glass-header,
+body[data-diff="easy"] #screen-map .map-sticky-header {
+  background: rgba(14, 116, 144, 0.56) !important;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(167, 243, 208, 0.35);
+  border-bottom: 1px solid rgba(167, 243, 208, 0.35) !important;
 }
 body[data-diff="medium"] .app-header,
-body[data-diff="medium"] #screen-map .map-glass-header {
-  background: rgba(3, 105, 161, 0.52);
+body[data-diff="medium"] #screen-map .map-glass-header,
+body[data-diff="medium"] #screen-map .map-sticky-header {
+  background: rgba(3, 105, 161, 0.60) !important;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(186, 230, 253, 0.35);
+  border-bottom: 1px solid rgba(186, 230, 253, 0.35) !important;
 }
 body[data-diff="hard"] .app-header,
-body[data-diff="hard"] #screen-map .map-glass-header {
-  background: rgba(30, 58, 138, 0.62);
+body[data-diff="hard"] #screen-map .map-glass-header,
+body[data-diff="hard"] #screen-map .map-sticky-header {
+  background: rgba(30, 58, 138, 0.72) !important;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(253, 230, 138, 0.38);
+  border-bottom: 1px solid rgba(253, 230, 138, 0.38) !important;
 }
 body[data-diff="olympic"] .app-header,
-body[data-diff="olympic"] #screen-map .map-glass-header {
-  background: rgba(15, 23, 42, 0.72);
+body[data-diff="olympic"] #screen-map .map-glass-header,
+body[data-diff="olympic"] #screen-map .map-sticky-header {
+  background: rgba(15, 23, 42, 0.80) !important;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(192, 132, 252, 0.42);
+  border-bottom: 1px solid rgba(192, 132, 252, 0.42) !important;
+}
+#screen-map .level-map-section {
+  overscroll-behavior-y: contain;
+}
+#screen-map .level-map-title .map-title-xp {
+  white-space: nowrap;
+  display: inline-block;
+}
+@media (max-width: 420px) {
+  #screen-map .level-map-title {
+    font-size: 0.76rem;
+    padding: 4px 10px;
+  }
 }
 
 /* Gameplay contrast scrims (especially for dark Tier 3 & Tier 4) */

@@ -196,10 +196,6 @@ window.SortModule = (() => {
     `;
     instrEl.className = 'sort-instruction themed';
 
-    const speakBtn = document.getElementById('p2-speak-btn');
-    if (speakBtn && window.speakMathText) {
-      speakBtn.onclick = () => window.speakMathText(`${mission}. ${criteria}`);
-    }
 
     // Hint drawer (hidden by default, toggled on demand without score penalty)
     if (window.resetProgressiveHint) window.resetProgressiveHint('p2');

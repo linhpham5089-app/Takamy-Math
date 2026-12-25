@@ -224,10 +224,6 @@ window.RealWorldModule = (() => {
     }
     qText.className = 'rw-question-text';
 
-    const speakBtn = document.getElementById('rw-speak-btn');
-    if (speakBtn && window.speakMathText) {
-      speakBtn.onclick = () => window.speakMathText(qText.textContent);
-    }
 
     // Hint drawer (hidden by default, toggled on demand without score penalty)
     if (window.resetProgressiveHint) window.resetProgressiveHint('rw');

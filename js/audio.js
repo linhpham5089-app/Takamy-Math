@@ -144,12 +144,6 @@ class TakamyAudioManager {
       this._activeBtn.setAttribute('aria-pressed', 'false');
     }
     this._activeBtn = null;
-    if (typeof document !== 'undefined') {
-      document.querySelectorAll('.speak-btn.is-speaking').forEach(b => {
-        b.classList.remove('is-speaking');
-        b.setAttribute('aria-pressed', 'false');
-      });
-    }
   }
 
   stop() {

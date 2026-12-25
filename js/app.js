@@ -1058,7 +1058,6 @@ function applyLang() {
   });
 
   if (typeof hydrateIcons === 'function') hydrateIcons();
-  if (typeof updateSpeakButtonsVisibility === 'function') updateSpeakButtonsVisibility();
   updateHomeUI();
 }
 
@@ -1080,6 +1079,7 @@ window.previewWelcomeLang = function(lang) {
 let _startupFlowPending = true;
 window.selectLanguage = function(lang) {
   if (window.takamyAudio) window.takamyAudio.stop();
+  if (window.currentLang !== lang) window._takamyGreeted = false;
   window.currentLang = lang;
   _store.set('math_lang', lang);
   applyLang();
@@ -1359,7 +1359,12 @@ function renderLevelMap(mod, diff) {
     const viewTag = diff !== savedDiff
       ? (window.currentLang === 'en' ? ' (Viewing)' : ' (Đang xem)')
       : '';
-    titleEl.textContent = `${diffNames[diff]}${viewTag} · ${topicXp} XP ⭐`;
+    titleEl.innerHTML = '';
+    titleEl.appendChild(document.createTextNode(`${diffNames[diff]}${viewTag} · `));
+    const xpSpan = document.createElement('span');
+    xpSpan.className = 'map-title-xp';
+    xpSpan.textContent = `${topicXp} XP ⭐`;
+    titleEl.appendChild(xpSpan);
   }
   const mapHeaderEl = document.getElementById('map-header-title');
   if (mapHeaderEl) mapHeaderEl.textContent = `${modCodes[mod]} · ${modNames[mod]}`;
@@ -1917,7 +1922,6 @@ function setupSortDrop() {
 }
 
 // --- Speech Synthesis (Read Aloud on user click only) ---
-let _cachedVoices = [];
 
 function selectReadAloudVoice(voices, lang) {
   const prefix = lang === 'vi' ? 'vi' : 'en';
@@ -1937,19 +1941,6 @@ function selectReadAloudVoice(voices, lang) {
     return points;
   };
   return matches.sort((a, b) => score(b) - score(a))[0];
-}
-
-function updateSpeakButtonsVisibility() {
-  const synth = window.speechSynthesis;
-  const lang = window.currentLang || 'vi';
-  const isLocalStatic = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-  let hasVoice = Boolean(synth) || (!isLocalStatic && navigator.onLine !== false && Boolean(window.takamyAudio));
-  if (synth && typeof synth.getVoices === 'function') {
-    _cachedVoices = synth.getVoices();
-  }
-  document.querySelectorAll('.speak-btn').forEach(btn => {
-    btn.style.display = hasVoice ? 'inline-flex' : 'none';
-  });
 }
 
 function normalizeMathForSpeech(text, lang) {
@@ -2017,7 +2008,7 @@ window.selectReadAloudVoice = selectReadAloudVoice;
 
 window.speakMathText = function(text, opts = {}) {
   const lang = window.currentLang || 'vi';
-  const btn = (opts && opts.btn) || (document.activeElement && document.activeElement.closest ? document.activeElement.closest('.speak-btn') : null);
+  const btn = (opts && opts.btn) || null;
   const nextOpts = Object.assign({}, opts, btn ? { btn } : {});
   if (window.takamyAudio) {
     window.takamyAudio.speak(text, lang, nextOpts);
@@ -2025,7 +2016,7 @@ window.speakMathText = function(text, opts = {}) {
   }
   const synth = window.speechSynthesis;
   if (!synth) return;
-  const voices = _cachedVoices.length ? _cachedVoices : synth.getVoices();
+  const voices = synth.getVoices();
   const voice = selectReadAloudVoice(voices, lang);
   if (!voice) return;
   synth.cancel();
@@ -2089,13 +2080,9 @@ function hydrateIcons() {
 // --- Init ---
 document.addEventListener('DOMContentLoaded', () => {
   hydrateIcons();
-  updateSpeakButtonsVisibility();
   const statsBack = document.getElementById('stats-back-btn');
   if (statsBack) statsBack.setAttribute('aria-label', (window.currentLang || 'vi') === 'en' ? 'Back to Home' : 'Về trang chủ');
   if (window.updateMuteButtonsUI) window.updateMuteButtonsUI();
-  if (window.speechSynthesis && typeof window.speechSynthesis.addEventListener === 'function') {
-    window.speechSynthesis.addEventListener('voiceschanged', updateSpeakButtonsVisibility);
-  }
 
   // Service Worker chỉ hoạt động trên HTTP/HTTPS, không dùng file://
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -2142,14 +2129,15 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.querySelectorAll('.lang-tts-trigger').forEach(btn => {
     btn.addEventListener('click', () => {
-      const promptText = 'Hãy chọn ngôn ngữ của bạn. Please select your language.';
+      const lang = (window.currentLang || 'vi') === 'en' ? 'en' : 'vi';
+      const promptText = lang === 'en' ? 'Please select your language.' : 'Hãy chọn ngôn ngữ của bạn.';
       if (typeof window.speakMathText === 'function') {
         window.speakMathText(promptText);
       } else if ('speechSynthesis' in window) {
         try {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(promptText);
-          u.lang = 'vi-VN';
+          u.lang = lang === 'en' ? 'en-US' : 'vi-VN';
           window.speechSynthesis.speak(u);
         } catch (e) {}
       }

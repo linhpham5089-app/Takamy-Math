@@ -36,7 +36,7 @@ window.AppIcons = (() => {
     fruit_cherry: { vi: 'Quả anh đào', en: 'Cherry' },
     fruit_orange: { vi: 'Quả cam', en: 'Orange' },
     fruit_pineapple: { vi: 'Quả dứa', en: 'Pineapple' },
-    speaker: { vi: 'Đọc đề bài', en: 'Read question aloud' },
+    speaker: { vi: 'Âm thanh', en: 'Audio' },
     back: { vi: 'Quay lại', en: 'Go back' },
     bulb: { vi: 'Gợi ý', en: 'Hint' },
     flag_vi: { vi: 'Tiếng Việt', en: 'Vietnamese' },

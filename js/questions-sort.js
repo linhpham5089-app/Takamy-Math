@@ -42,7 +42,7 @@ window.SortQuestions = (() => {
         { emoji: 'avatar_fox', nameVi: 'Cáo',    nameEn: 'Fox',       size: 55, weight: 6000 },
         { emoji: 'avatar_dog', nameVi: 'Chó',    nameEn: 'Dog',       size: 70, weight: 15000 },
         { emoji: 'avatar_tiger', nameVi: 'Hổ',    nameEn: 'Tiger',     size: 180, weight: 180000 },
-        { emoji: 'item_animal', nameVi: 'Voi',    nameEn: 'Elephant',  size: 320, weight: 5000000 },
+        { emoji: 'avatar_elephant', nameVi: 'Voi',    nameEn: 'Elephant',  size: 320, weight: 5000000 },
       ],
       criteriaVi: 'cân nặng', criteriaEn: 'weight',
       missionVi: 'Xếp hàng các con vật để chụp ảnh theo thứ tự {dir}!',
@@ -97,12 +97,12 @@ window.SortQuestions = (() => {
     dinosaurs: {
       icon: 'dino_velociraptor',
       items: [
-        { emoji: 'item_dino', nameVi: 'Microraptor', nameEn: 'Microraptor', height: 0.3, weight: 1  },
+        { emoji: 'dino_microraptor', nameVi: 'Microraptor', nameEn: 'Microraptor', height: 0.3, weight: 1  },
         { emoji: 'dino_velociraptor', nameVi: 'Velociraptor', nameEn: 'Velociraptor', height: 0.5, weight: 15 },
-        { emoji: 'item_dino', nameVi: 'Iguanodon',   nameEn: 'Iguanodon',   height: 2.7, weight: 3500 },
+        { emoji: 'dino_iguanodon', nameVi: 'Iguanodon',   nameEn: 'Iguanodon',   height: 2.7, weight: 3500 },
         { emoji: 'dino_stegosaurus', nameVi: 'Stegosaurus', nameEn: 'Stegosaurus', height: 4,   weight: 5000 },
-        { emoji: 'item_dino', nameVi: 'Triceratops', nameEn: 'Triceratops', height: 3,   weight: 9000 },
-        { emoji: 'item_dino', nameVi: 'T-Rex',       nameEn: 'T-Rex',       height: 5.6, weight: 8000 },
+        { emoji: 'dino_triceratops', nameVi: 'Triceratops', nameEn: 'Triceratops', height: 3,   weight: 6500 },
+        { emoji: 'dino_trex', nameVi: 'T-Rex',       nameEn: 'T-Rex',       height: 5.6, weight: 8500 },
         { emoji: 'dino_brachiosaurus', nameVi: 'Brachiosaurus','nameEn':'Brachiosaurus',height:13, weight:60000},
       ],
       criteriaVi: 'chiều cao (m)', criteriaEn: 'height (m)',
@@ -118,11 +118,11 @@ window.SortQuestions = (() => {
         { emoji: 'avatar_octopus', nameVi: 'Bạch tuộc', nameEn: 'Octopus',   depth: 100,  size: 60  },
         { emoji: 'sea_whale_shark', nameVi: 'Cá mập',    nameEn: 'Shark',      depth: 375,  size: 600 },
         { emoji: 'sea_blue_whale', nameVi: 'Cá voi',    nameEn: 'Whale',      depth: 500,  size: 3000},
-        { emoji: 'item_sea', nameVi: 'Mực khổng lồ','nameEn':'Giant squid',depth:600,size:1000},
+        { emoji: 'sea_giant_squid', nameVi: 'Mực khổng lồ','nameEn':'Giant squid',depth:600,size:1000},
       ],
       criteriaVi: 'độ sâu (m)', criteriaEn: 'depth (m)',
-      missionVi: 'Đặt các sinh vật biển về đúng tầng nước {dir}!',
-      missionEn: 'Place sea creatures at the correct water depth {dir}!'
+      missionVi: 'Theo số liệu minh họa trên thẻ, đặt các sinh vật biển về đúng tầng nước {dir}!',
+      missionEn: 'Using the card values, place sea creatures at the correct water depth {dir}!'
     },
     food: {
       icon: 'topic_age',
@@ -226,7 +226,7 @@ window.SortQuestions = (() => {
     { emoji: 'avatar_rabbit', nameVi: 'Thỏ',   nameEn: 'Rabbit' },
     { emoji: 'avatar_fox',    nameVi: 'Cáo',   nameEn: 'Fox' },
     { emoji: 'avatar_tiger',  nameVi: 'Hổ',    nameEn: 'Tiger' },
-    { emoji: 'avatar_panda',  nameVi: 'Gấu',   nameEn: 'Bear' }
+    { emoji: 'avatar_panda',  nameVi: 'Gấu trúc', nameEn: 'Panda' }
   ];
 
   const TRANSITIVE_AXES = [
@@ -295,8 +295,8 @@ window.SortQuestions = (() => {
       themeIcon: axis.icon,
       criteriaVi: dirTextVi,
       criteriaEn: dirTextEn,
-      missionVi: `Suy luận (${dirTextVi}): ${cluesVi.join('; ')}.`,
-      missionEn: `Deduce (${dirTextEn}): ${cluesEn.join('; ')}.`,
+      missionVi: `Trong trò chơi giả định (${dirTextVi}): ${cluesVi.join('; ')}.`,
+      missionEn: `In this pretend puzzle (${dirTextEn}): ${cluesEn.join('; ')}.`,
       type: 'logic_transitive',
       skill: count === 3 ? 'transitive_3' : 'transitive_4',
       levelBand: band,
@@ -380,8 +380,8 @@ window.SortQuestions = (() => {
     return {
       items, direction, theme: 'logic', themeIcon: axis.icon,
       criteriaVi: dirTextVi, criteriaEn: dirTextEn,
-      missionVi: `Suy luận (${dirTextVi}): ${cluesVi.join('; ')}.`,
-      missionEn: `Deduce (${dirTextEn}): ${cluesEn.join('; ')}.`,
+      missionVi: `Trong trò chơi giả định (${dirTextVi}): ${cluesVi.join('; ')}.`,
+      missionEn: `In this pretend puzzle (${dirTextEn}): ${cluesEn.join('; ')}.`,
       type: 'logic_transitive', skill, skillId: skill, levelBand: band,
       sig: `tr_${skill}_${axis.key}_${direction}_${cast.map(c => c.nameEn).join('-')}`
     };

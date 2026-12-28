@@ -58,244 +58,244 @@
     "correct_01": {
       "src": "assets/audio/vi/correct_01.mp3",
       "category": "correct",
-      "text": "Giỏi quá! Đúng rồi nè!"
+      "text": "Chính xác!"
     },
     "correct_02": {
       "src": "assets/audio/vi/correct_02.mp3",
       "category": "correct",
-      "text": "Tuyệt vời! Bạn tính nhanh ghê!"
+      "text": "Giỏi lắm!"
     },
     "correct_03": {
       "src": "assets/audio/vi/correct_03.mp3",
       "category": "correct",
-      "text": "Chuẩn không cần chỉnh!"
+      "text": "Đúng rồi!"
     },
     "correct_04": {
       "src": "assets/audio/vi/correct_04.mp3",
       "category": "correct",
-      "text": "Hay lắm! Tiếp tục nào!"
+      "text": "Hay lắm!"
     },
     "correct_05": {
       "src": "assets/audio/vi/correct_05.mp3",
       "category": "correct",
-      "text": "Chính xác! Thông minh quá đi!"
+      "text": "Tuyệt lắm!"
     },
     "correct_06": {
       "src": "assets/audio/vi/correct_06.mp3",
       "category": "correct",
-      "text": "Xuất sắc! Một điểm cộng cho bạn!"
+      "text": "Chuẩn rồi!"
     },
     "streak_01": {
       "src": "assets/audio/vi/streak_01.mp3",
       "category": "streak",
-      "text": "Ôi chà, ba câu đúng liên tiếp rồi!"
+      "text": "Đúng liên tiếp!"
     },
     "streak_02": {
       "src": "assets/audio/vi/streak_02.mp3",
       "category": "streak",
-      "text": "Năm câu đúng liên tiếp! Siêu đỉnh luôn!"
+      "text": "Phong độ tốt quá!"
     },
     "streak_03": {
       "src": "assets/audio/vi/streak_03.mp3",
       "category": "streak",
-      "text": "Phong độ tuyệt vời, bạn đang làm rất tốt!"
+      "text": "Tiếp tục nhé!"
     },
     "wrong_01": {
       "src": "assets/audio/vi/wrong_01.mp3",
       "category": "wrong",
-      "text": "Chưa đúng rồi, mình thử lại nhé!"
+      "text": "Chưa đúng, thử lại nhé!"
     },
     "wrong_02": {
       "src": "assets/audio/vi/wrong_02.mp3",
       "category": "wrong",
-      "text": "Gần đúng rồi đó, bạn xem kỹ hơn chút nha!"
+      "text": "Xem lại nhé!"
     },
     "wrong_03": {
       "src": "assets/audio/vi/wrong_03.mp3",
       "category": "wrong",
-      "text": "Không sao đâu, sai là cách để mình giỏi hơn!"
+      "text": "Không sao, thử lại nhé!"
     },
     "wrong_04": {
       "src": "assets/audio/vi/wrong_04.mp3",
       "category": "wrong",
-      "text": "Bình tĩnh nghĩ thêm chút xíu, bạn làm được mà!"
+      "text": "Nghĩ thêm nhé!"
     },
     "hint_01": {
       "src": "assets/audio/vi/hint_01.mp3",
       "category": "hint",
-      "text": "Cần giúp một chút không? Mình mở gợi ý nhé!"
+      "text": "Mở gợi ý nhé!"
     },
     "hint_02": {
       "src": "assets/audio/vi/hint_02.mp3",
       "category": "hint",
-      "text": "Gợi ý nè, đọc chậm rãi rồi thử lại nha!"
+      "text": "Gợi ý đây nhé!"
     },
     "solution_01": {
       "src": "assets/audio/vi/solution_01.mp3",
       "category": "solution",
-      "text": "Mình cùng xem cách giải để nhớ lâu hơn nhé!"
+      "text": "Cùng xem cách giải nhé!"
     },
     "welcome_01": {
       "src": "assets/audio/vi/welcome_01.mp3",
       "category": "welcome",
-      "text": "Chào mừng bạn đến với Tykamy Math! Cùng khám phá đại dương toán học nhé!"
+      "text": "Chào mừng đến với Tykamy Math!"
     },
     "start_level_01": {
       "src": "assets/audio/vi/start_level_01.mp3",
       "category": "start",
-      "text": "Sẵn sàng chưa? Bắt đầu thử thách thôi nào!"
+      "text": "Bắt đầu nhé!"
     },
     "level_complete_01": {
       "src": "assets/audio/vi/level_complete_01.mp3",
       "category": "complete",
-      "text": "Chúc mừng bạn đã vượt qua màn chơi này!"
+      "text": "Hoàn thành rồi!"
     },
     "level_complete_02": {
       "src": "assets/audio/vi/level_complete_02.mp3",
       "category": "complete",
-      "text": "Tuyệt cú mèo! Bạn đã hoàn thành thử thách rồi!"
+      "text": "Vượt màn rồi!"
     },
     "level_complete_03": {
       "src": "assets/audio/vi/level_complete_03.mp3",
       "category": "complete",
-      "text": "Mỗi ngày một tiến bộ! Qua màn tiếp theo thôi!"
+      "text": "Tiến bộ lắm!"
     },
     "perfect_score_01": {
       "src": "assets/audio/vi/perfect_score_01.mp3",
       "category": "perfect",
-      "text": "Đạt điểm tuyệt đối luôn! Bạn xứng đáng nhận cả ba ngôi sao!"
+      "text": "Trọn ba sao!"
     },
     "unlock_tier_01": {
       "src": "assets/audio/vi/unlock_tier_01.mp3",
       "category": "unlock",
-      "text": "Chúc mừng! Bạn đã mở khóa thử thách mới rồi!"
+      "text": "Mở bậc mới rồi!"
     },
     "comeback_01": {
       "src": "assets/audio/vi/comeback_01.mp3",
       "category": "comeback",
-      "text": "Mừng bạn quay lại! Hôm nay mình cùng chinh phục mấy câu nào?"
+      "text": "Mừng bạn quay lại!"
     }
   },
   "en": {
     "correct_01": {
       "src": "assets/audio/en/correct_01.mp3",
       "category": "correct",
-      "text": "Awesome! That's right!"
+      "text": "Correct!"
     },
     "correct_02": {
       "src": "assets/audio/en/correct_02.mp3",
       "category": "correct",
-      "text": "Amazing! You got it fast!"
+      "text": "Well done!"
     },
     "correct_03": {
       "src": "assets/audio/en/correct_03.mp3",
       "category": "correct",
-      "text": "Spot on! Great job!"
+      "text": "That's right!"
     },
     "correct_04": {
       "src": "assets/audio/en/correct_04.mp3",
       "category": "correct",
-      "text": "Well done! Keep going!"
+      "text": "Great job!"
     },
     "correct_05": {
       "src": "assets/audio/en/correct_05.mp3",
       "category": "correct",
-      "text": "Correct! So clever!"
+      "text": "Excellent!"
     },
     "correct_06": {
       "src": "assets/audio/en/correct_06.mp3",
       "category": "correct",
-      "text": "Brilliant! Nice work!"
+      "text": "Perfect!"
     },
     "streak_01": {
       "src": "assets/audio/en/streak_01.mp3",
       "category": "streak",
-      "text": "Whoa! Three in a row!"
+      "text": "Great streak!"
     },
     "streak_02": {
       "src": "assets/audio/en/streak_02.mp3",
       "category": "streak",
-      "text": "Five in a row! Unstoppable!"
+      "text": "You're on a roll!"
     },
     "streak_03": {
       "src": "assets/audio/en/streak_03.mp3",
       "category": "streak",
-      "text": "You're on a roll! Amazing focus!"
+      "text": "Keep it up!"
     },
     "wrong_01": {
       "src": "assets/audio/en/wrong_01.mp3",
       "category": "wrong",
-      "text": "Not quite! Let's try again!"
+      "text": "Not quite. Try again!"
     },
     "wrong_02": {
       "src": "assets/audio/en/wrong_02.mp3",
       "category": "wrong",
-      "text": "So close! Take another look!"
+      "text": "Look again!"
     },
     "wrong_03": {
       "src": "assets/audio/en/wrong_03.mp3",
       "category": "wrong",
-      "text": "That's okay! Mistakes help us learn!"
+      "text": "That's okay. Try again!"
     },
     "wrong_04": {
       "src": "assets/audio/en/wrong_04.mp3",
       "category": "wrong",
-      "text": "Take a deep breath and try once more. You've got this!"
+      "text": "Think again!"
     },
     "hint_01": {
       "src": "assets/audio/en/hint_01.mp3",
       "category": "hint",
-      "text": "Need a little help? Let's check a hint!"
+      "text": "Let's see a hint!"
     },
     "hint_02": {
       "src": "assets/audio/en/hint_02.mp3",
       "category": "hint",
-      "text": "Here's a hint! Read it slowly and give it a try!"
+      "text": "Here's a hint!"
     },
     "solution_01": {
       "src": "assets/audio/en/solution_01.mp3",
       "category": "solution",
-      "text": "Let's look at the solution together!"
+      "text": "Let's see the solution!"
     },
     "welcome_01": {
       "src": "assets/audio/en/welcome_01.mp3",
       "category": "welcome",
-      "text": "Welcome to Tykamy Math! Let's dive into our math adventure!"
+      "text": "Welcome to Tykamy Math!"
     },
     "start_level_01": {
       "src": "assets/audio/en/start_level_01.mp3",
       "category": "start",
-      "text": "Ready? Let's start the challenge!"
+      "text": "Let's begin!"
     },
     "level_complete_01": {
       "src": "assets/audio/en/level_complete_01.mp3",
       "category": "complete",
-      "text": "Congratulations! You cleared this level!"
+      "text": "Level complete!"
     },
     "level_complete_02": {
       "src": "assets/audio/en/level_complete_02.mp3",
       "category": "complete",
-      "text": "Hooray! You finished the challenge!"
+      "text": "You did it!"
     },
     "level_complete_03": {
       "src": "assets/audio/en/level_complete_03.mp3",
       "category": "complete",
-      "text": "Getting better every day! On to the next level!"
+      "text": "Great progress!"
     },
     "perfect_score_01": {
       "src": "assets/audio/en/perfect_score_01.mp3",
       "category": "perfect",
-      "text": "A perfect score! You earned all three stars!"
+      "text": "Three stars!"
     },
     "unlock_tier_01": {
       "src": "assets/audio/en/unlock_tier_01.mp3",
       "category": "unlock",
-      "text": "Woohoo! You unlocked a new challenge!"
+      "text": "New tier unlocked!"
     },
     "comeback_01": {
       "src": "assets/audio/en/comeback_01.mp3",
       "category": "comeback",
-      "text": "Welcome back! Ready to solve some fun puzzles today?"
+      "text": "Welcome back!"
     }
   }
 }

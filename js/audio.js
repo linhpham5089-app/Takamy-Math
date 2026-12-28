@@ -21,30 +21,30 @@ const VOICE_GROUPS = {
 
 const VOICE_TEXTS_FALLBACK = {
   vi: {
-    correct_01: 'Giỏi quá! Đúng rồi nè!',
-    streak_01: 'Ôi chà, ba câu đúng liên tiếp rồi!',
-    wrong_01: 'Chưa đúng rồi, mình thử lại nhé!',
-    hint_01: 'Cần giúp một chút không? Mình mở gợi ý nhé!',
-    solution_01: 'Mình cùng xem cách giải để nhớ lâu hơn nhé!',
-    welcome_01: 'Chào mừng bạn đến với Tykamy Math! Cùng khám phá đại dương toán học nhé!',
-    start_level_01: 'Sẵn sàng chưa? Bắt đầu thử thách thôi nào!',
-    level_complete_01: 'Chúc mừng bạn đã vượt qua màn chơi này!',
-    perfect_score_01: 'Đạt điểm tuyệt đối luôn! Bạn xứng đáng nhận cả ba ngôi sao!',
-    unlock_tier_01: 'Chúc mừng! Bạn đã mở khóa thử thách mới rồi!',
-    comeback_01: 'Mừng bạn quay lại! Hôm nay mình cùng chinh phục mấy câu nào?'
+    correct_01: 'Chính xác!',
+    streak_01: 'Đúng liên tiếp!',
+    wrong_01: 'Chưa đúng, thử lại nhé!',
+    hint_01: 'Mở gợi ý nhé!',
+    solution_01: 'Cùng xem cách giải nhé!',
+    welcome_01: 'Chào mừng đến với Tykamy Math!',
+    start_level_01: 'Bắt đầu nhé!',
+    level_complete_01: 'Hoàn thành rồi!',
+    perfect_score_01: 'Trọn ba sao!',
+    unlock_tier_01: 'Mở bậc mới rồi!',
+    comeback_01: 'Mừng bạn quay lại!'
   },
   en: {
-    correct_01: "Awesome! That's right!",
-    streak_01: 'Whoa! Three in a row!',
-    wrong_01: "Not quite! Let's try again!",
-    hint_01: "Need a little help? Let's check a hint!",
-    solution_01: "Let's walk through the solution together!",
-    welcome_01: "Welcome to Tykamy Math! Let's explore the ocean of math together!",
-    start_level_01: "Ready? Let's start the challenge!",
-    level_complete_01: 'Congratulations on completing this level!',
-    perfect_score_01: 'Perfect score! You earned all three stars!',
-    unlock_tier_01: 'Congratulations! You unlocked a new challenge!',
-    comeback_01: 'Welcome back! Ready to conquer more puzzles today?'
+    correct_01: 'Correct!',
+    streak_01: 'Great streak!',
+    wrong_01: 'Not quite. Try again!',
+    hint_01: "Let's see a hint!",
+    solution_01: "Let's see the solution!",
+    welcome_01: 'Welcome to Tykamy Math!',
+    start_level_01: "Let's begin!",
+    level_complete_01: 'Level complete!',
+    perfect_score_01: 'Three stars!',
+    unlock_tier_01: 'New tier unlocked!',
+    comeback_01: 'Welcome back!'
   }
 };
 

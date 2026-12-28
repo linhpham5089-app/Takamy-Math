@@ -8738,3 +8738,54 @@ body[data-diff="olympic"] #screen-game4 .q-count {
 #screen-home {
   scrollbar-width: thin;
 }
+
+/* Mobile home: compact tier controls, with topic cards as the primary choices. */
+@media (max-width: 600px) {
+  #screen-home .home-tier-selector {
+    padding-inline: 12px;
+    margin-bottom: 8px;
+  }
+  #screen-home .home-tier-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #screen-home .home-tier-row .diff-btn-compact.has-tier-card {
+    min-width: 0 !important;
+    min-height: 48px !important;
+    padding: 3px !important;
+    gap: 3px !important;
+    border-radius: 10px !important;
+    justify-content: center !important;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.18) !important;
+  }
+  #screen-home .home-tier-row .diff-btn-compact.has-tier-card .tier-thumb-img {
+    width: 100%;
+    height: clamp(20px, 6vw, 30px);
+    aspect-ratio: auto;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+  #screen-home .home-tier-row .diff-btn-compact.has-tier-card .tier-btn-label {
+    font-size: 0.75rem;
+    line-height: 1.15;
+    padding: 0 1px 2px;
+    overflow-wrap: anywhere;
+  }
+  #screen-home .home-tier-row .diff-btn-compact.has-tier-card.active {
+    transform: none;
+  }
+  #screen-home .home-tier-row .diff-btn-compact.has-tier-card .tier-active-check {
+    width: 14px;
+    height: 14px;
+    line-height: 14px;
+    font-size: 10px;
+  }
+  #screen-home .home-tier-desc {
+    margin: 4px 2px 0;
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+  #screen-home .home-cards-grid {
+    gap: 12px !important;
+  }
+}

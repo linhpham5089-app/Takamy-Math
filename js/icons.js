@@ -41,7 +41,14 @@ window.AppIcons = (() => {
     bulb: { vi: 'Gợi ý', en: 'Hint' },
     flag_vi: { vi: 'Tiếng Việt', en: 'Vietnamese' },
     flag_en: { vi: 'Tiếng Anh', en: 'English' },
-    jellyfish: { vi: 'Linh vật sứa Tykamy Math', en: 'Tykamy Math jellyfish mascot' }
+    jellyfish: { vi: 'Linh vật sứa Tykamy Math', en: 'Tykamy Math jellyfish mascot' },
+    avatar_elephant: { vi: 'Voi', en: 'Elephant' },
+    avatar_panda: { vi: 'Gấu trúc', en: 'Panda' },
+    sea_giant_squid: { vi: 'Mực khổng lồ', en: 'Giant squid' },
+    dino_trex: { vi: 'T-Rex', en: 'T-Rex' },
+    dino_triceratops: { vi: 'Triceratops', en: 'Triceratops' },
+    dino_microraptor: { vi: 'Microraptor', en: 'Microraptor' },
+    dino_iguanodon: { vi: 'Iguanodon', en: 'Iguanodon' }
   };
 
   function shadow(cx = 32, cy = 56, rx = 16) {
@@ -192,6 +199,35 @@ window.AppIcons = (() => {
       <ellipse cx="32" cy="40" rx="7.5" ry="5.5" fill="#FFFBEB"/>
       ${chibiEyes(31.5, 6.5)}
       <path d="M30 37.5L32 39.5L34 37.5" stroke="${OL}" stroke-width="2.4" ${RC}/>
+    `,
+    avatar_elephant: () => `
+      ${shadow(32, 56, 17)}
+      <circle cx="32" cy="32" r="24" fill="#E0F2FE" stroke="${OL}" stroke-width="${SW}"/>
+      <ellipse cx="16" cy="31" rx="7.5" ry="11.5" fill="#94A3B8" stroke="${OL}" stroke-width="${SW}"/>
+      <ellipse cx="48" cy="31" rx="7.5" ry="11.5" fill="#94A3B8" stroke="${OL}" stroke-width="${SW}"/>
+      <ellipse cx="16.5" cy="31.5" rx="4" ry="7" fill="#FBCFE8"/>
+      <ellipse cx="47.5" cy="31.5" rx="4" ry="7" fill="#FBCFE8"/>
+      <circle cx="32" cy="31" r="14.5" fill="#CBD5E1" stroke="${OL}" stroke-width="${SW}"/>
+      ${chibiEyes(28.5, 6.5)}
+      <path d="M23.5 36C21.5 38 22 41 24.5 41.5" stroke="#FEF9C3" stroke-width="3" ${RC}/>
+      <path d="M40.5 36C42.5 38 42 41 39.5 41.5" stroke="#FEF9C3" stroke-width="3" ${RC}/>
+      <path d="M29 33C29 40 31 46.5 36.5 46.5C39.5 46.5 41 44.5 40 42.5" fill="none" stroke="${OL}" stroke-width="5.5" ${RC}/>
+      <path d="M29 33C29 40 31 46.5 36.5 46.5C39.5 46.5 41 44.5 40 42.5" fill="none" stroke="#CBD5E1" stroke-width="3" ${RC}/>
+    `,
+    avatar_panda: () => `
+      ${shadow(32, 56, 17)}
+      <circle cx="32" cy="32" r="24" fill="#DCFCE7" stroke="${OL}" stroke-width="${SW}"/>
+      <circle cx="19" cy="18.5" r="5.5" fill="#1E293B" stroke="${OL}" stroke-width="${SW}"/>
+      <circle cx="45" cy="18.5" r="5.5" fill="#1E293B" stroke="${OL}" stroke-width="${SW}"/>
+      <circle cx="32" cy="34" r="16" fill="#FFFFFF" stroke="${OL}" stroke-width="${SW}"/>
+      <ellipse cx="25" cy="32" rx="4.6" ry="5.5" transform="rotate(-14 25 32)" fill="#1E293B"/>
+      <ellipse cx="39" cy="32" rx="4.6" ry="5.5" transform="rotate(14 39 32)" fill="#1E293B"/>
+      <circle cx="25.2" cy="31.3" r="1.7" fill="#FFFFFF"/>
+      <circle cx="38.8" cy="31.3" r="1.7" fill="#FFFFFF"/>
+      <ellipse cx="20.5" cy="38" rx="3" ry="1.8" fill="var(--c-pink,#FF6B9D)" fill-opacity="0.6"/>
+      <ellipse cx="43.5" cy="38" rx="3" ry="1.8" fill="var(--c-pink,#FF6B9D)" fill-opacity="0.6"/>
+      <ellipse cx="32" cy="37.5" rx="2.8" ry="2" fill="#1E293B"/>
+      <path d="M29.2 41C30.8 42.8 33.2 42.8 34.8 41" stroke="${OL}" stroke-width="2.2" ${RC}/>
     `,
     avatar_boy: () => `
       ${shadow(32, 56, 17)}
@@ -544,7 +580,7 @@ window.AppIcons = (() => {
     `,
 
     // Generic rounded badge icon for Sort items by category
-    item_animal: () => ICONS.avatar_tiger(),
+    item_animal: () => ICONS.avatar_elephant(),
     item_toy: () => `
       ${shadow(32,55,16)}
       <rect x="14" y="14" width="36" height="36" rx="10" fill="var(--c-purple,#6C63FF)" stroke="${OL}" stroke-width="${SW}"/>
@@ -566,6 +602,37 @@ window.AppIcons = (() => {
       <ellipse cx="34" cy="32" rx="16" ry="12" fill="var(--c-blue,#4DABF7)" stroke="${OL}" stroke-width="${SW}"/>
       <path d="M18 32L10 23V41L18 32Z" fill="var(--c-yellow,#FFD43B)" stroke="${OL}" stroke-width="${SW}" ${RC}/>
       <circle cx="41" cy="29" r="2.3" fill="${OL}"/>
+    `,
+    sea_giant_squid: () => `
+      ${shadow(32,57,15)}
+      <path d="M22 25L32 9L42 25L38 35H26L22 25Z" fill="#EF4444" stroke="${OL}" stroke-width="${SW}" ${RC}/>
+      <path d="M26 14L20 19L25 22M38 14L44 19L39 22" fill="#FCA5A5" stroke="${OL}" stroke-width="2.2" ${RC}/>
+      <circle cx="28.5" cy="28" r="2.4" fill="#FFFFFF" stroke="${OL}" stroke-width="1.6"/>
+      <circle cx="35.5" cy="28" r="2.4" fill="#FFFFFF" stroke="${OL}" stroke-width="1.6"/>
+      <path d="M26 35C22 41 19 46 21 51M30 35C28 42 27 48 29 53M34 35C36 42 37 48 35 53M38 35C42 41 45 46 43 51" stroke="#DC2626" stroke-width="3.2" ${RC}/>
+    `,
+    dino_trex: () => `
+      ${shadow(32,56,16)}
+      <path d="M14 42C17 42 21 39 24 35L25 22C25 15 31 11 40 11C47 11 51 15 51 20C51 23 48 24 42 24H37L38 28H46C48 28 48 31 45 32H37V47H31V39H26V47H20V38C18 41 16 42 14 42Z" fill="#65A30D" stroke="${OL}" stroke-width="${SW}" ${RC}/>
+      <path d="M39 24L41 26.5L43 24L45 26.5L47 24" fill="#FFFFFF"/>
+      <circle cx="40" cy="17" r="2.3" fill="${OL}"/>
+    `,
+    dino_triceratops: () => `
+      ${shadow(32,56,17)}
+      <path d="M15 44V31C15 24 21 20 29 20L34 12C39 14 42 18 42 24C46 25 49 28 49 33C49 36 46 37 42 37H39V46H33V39H25V46H19V39H15Z" fill="#0D9488" stroke="${OL}" stroke-width="${SW}" ${RC}/>
+      <path d="M39 21L47 15M42 25L49 22M47 30L52 27" stroke="#FEF08A" stroke-width="3" ${RC}/>
+      <circle cx="38" cy="27" r="2.1" fill="${OL}"/>
+    `,
+    dino_microraptor: () => `
+      ${shadow(32,56,14)}
+      <path d="M14 28L25 26C28 20 34 16 40 16C45 16 48 19 48 23C48 25 45 27 41 27H37L34 38L40 46H34L30 39L24 46H19L24 34L12 31L14 28Z" fill="#6366F1" stroke="${OL}" stroke-width="${SW}" ${RC}/>
+      <path d="M23 29L15 23M24 31L16 27" stroke="#38BDF8" stroke-width="2.4" ${RC}/>
+      <circle cx="42" cy="21" r="2.1" fill="${OL}"/>
+    `,
+    dino_iguanodon: () => `
+      ${shadow(32,56,16)}
+      <path d="M15 43C18 42 22 38 24 34L27 21C29 16 35 14 41 15C46 16 49 20 48 24C47 27 43 28 39 27L37 33L43 31L41 36L36 37V47H30V39H25V47H19V38Z" fill="#22C55E" stroke="${OL}" stroke-width="${SW}" ${RC}/>
+      <circle cx="41" cy="20" r="2.1" fill="${OL}"/>
     `,
     item_food: () => ICONS.topic_age(),
     item_sport: () => ICONS.trophy(),

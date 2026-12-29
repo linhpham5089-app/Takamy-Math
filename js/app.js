@@ -840,9 +840,11 @@ window.selectProfile = function(id) {
   showScreen('screen-home');
   updateHomeUI();
   if (!window._takamyGreeted && window.playVoiceClip) {
-    window._takamyGreeted = true;
     const summary = getPlayerSummary();
-    window.playVoiceClip(summary && summary.totalXp > 0 ? 'comeback' : 'welcome');
+    const greetKey = summary && summary.totalXp > 0 ? 'comeback' : 'welcome';
+    Promise.resolve(window.playVoiceClip(greetKey)).then(played => {
+      if (played) window._takamyGreeted = true;
+    }).catch(() => {});
   }
 };
 
@@ -1851,12 +1853,6 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
 
   const nextDiffOrder = { easy: 'medium', medium: 'hard', hard: 'olympic' };
   const nextDiff = nextDiffOrder[diff];
-  if (window.playVoiceClip) {
-    const unlockedNew = passed && (highestUnlocked > prevUnlockedLevel || (level === 10 && Boolean(nextDiff)));
-    if (stars === 3 && correct === total) window.playVoiceClip('perfect');
-    else if (unlockedNew) window.playVoiceClip('unlock');
-    else if (passed) window.playVoiceClip('complete');
-  }
   const nextDiffBtn = document.getElementById('result-next-diff');
   if (nextDiffBtn) {
     const showNextDiff = passed && level === 10 && Boolean(nextDiff);
@@ -1874,7 +1870,15 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
     retryBtn.hidden = false;
   }
 
+  // Switch screen BEFORE playing completion voice so showScreen()'s takamyAudio.stop() doesn't abort it
   showScreen('screen-result');
+  if (window.playVoiceClip) {
+    const unlockedNew = passed && (highestUnlocked > prevUnlockedLevel || (level === 10 && Boolean(nextDiff)));
+    if (stars === 3 && correct === total) window.playVoiceClip('perfect');
+    else if (unlockedNew) window.playVoiceClip('unlock');
+    else if (passed) window.playVoiceClip('complete');
+    else window.playVoiceClip('wrong_03');
+  }
   if (passed) setTimeout(showConfetti, 200);
 }
 

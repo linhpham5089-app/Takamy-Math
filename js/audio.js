@@ -58,8 +58,12 @@ const VOICE_TEXTS_FALLBACK = {
 class TakamyAudioManager {
   constructor() {
     this._ramCache = new Map();
+    this._arrayCache = new Map();
+    this._bufferCache = new Map();
     this._blobPending = new Map();
     this._maxCache = 150;
+    this._ctx = null;
+    this._bufferSource = null;
     this._audio = null;
     this._abortCtrl = null;
     this._playToken = 0;
@@ -76,17 +80,27 @@ class TakamyAudioManager {
     this._loadManifest();
   }
 
+  _getAudioContext() {
+    if (this._ctx) return this._ctx;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this._ctx = new AC();
+    } catch (e) {}
+    return this._ctx;
+  }
+
   _bindUnlock() {
     if (typeof document === 'undefined') return;
     const unlock = () => {
       if (this._unlocked) return;
       this._unlocked = true;
       try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) {
-          const ctx = new AC();
+        const ctx = this._getAudioContext();
+        if (ctx) {
           if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-            ctx.resume().catch(() => {});
+            ctx.resume().then(() => this._decodePendingBuffers()).catch(() => {});
+          } else {
+            this._decodePendingBuffers();
           }
           try {
             const osc = ctx.createOscillator();
@@ -102,6 +116,29 @@ class TakamyAudioManager {
     };
     ['pointerdown', 'touchstart', 'keydown'].forEach(evt => {
       document.addEventListener(evt, unlock, { once: true, passive: true, capture: true });
+    });
+  }
+
+  _decodeBuffer(url, arrayBuf) {
+    const ctx = this._getAudioContext();
+    if (!ctx || !arrayBuf || this._bufferCache.has(url) || typeof ctx.decodeAudioData !== 'function') {
+      return Promise.resolve(this._bufferCache.get(url) || null);
+    }
+    try {
+      return ctx.decodeAudioData(arrayBuf.slice(0))
+        .then(decoded => {
+          if (decoded) this._bufferCache.set(url, decoded);
+          return decoded;
+        })
+        .catch(() => null);
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  }
+
+  _decodePendingBuffers() {
+    this._arrayCache.forEach((buf, url) => {
+      if (!this._bufferCache.has(url)) this._decodeBuffer(url, buf);
     });
   }
 
@@ -130,10 +167,9 @@ class TakamyAudioManager {
     const p = fetch(url)
       .then(res => {
         if (!res || !res.ok) throw new Error('http_' + (res ? res.status : 0));
-        return res.blob();
+        return res.arrayBuffer();
       })
-      .then(blob => {
-        const bUrl = URL.createObjectURL(blob);
+      .then(arrayBuf => {
         if (this._ramCache.size >= this._maxCache) {
           const firstKey = this._ramCache.keys().next().value;
           const oldUrl = this._ramCache.get(firstKey);
@@ -141,9 +177,15 @@ class TakamyAudioManager {
             try { URL.revokeObjectURL(oldUrl); } catch (e) {}
           }
           this._ramCache.delete(firstKey);
+          this._arrayCache.delete(firstKey);
+          this._bufferCache.delete(firstKey);
         }
+        this._arrayCache.set(url, arrayBuf);
+        const blob = new Blob([arrayBuf], { type: 'audio/mpeg' });
+        const bUrl = URL.createObjectURL(blob);
         this._ramCache.set(url, bUrl);
         this._blobPending.delete(url);
+        this._decodeBuffer(url, arrayBuf);
         return bUrl;
       })
       .catch(() => {
@@ -214,6 +256,14 @@ class TakamyAudioManager {
       try { this._abortCtrl.abort(); } catch (e) {}
       this._abortCtrl = null;
     }
+    if (this._bufferSource) {
+      try {
+        this._bufferSource.onended = null;
+        this._bufferSource.stop();
+        this._bufferSource.disconnect();
+      } catch (e) {}
+      this._bufferSource = null;
+    }
     if (this._audio) {
       try {
         this._audio.onended = null;
@@ -237,6 +287,41 @@ class TakamyAudioManager {
 
   async _playUrl(url, token) {
     const playSrc = await this._fetchBlobUrl(url);
+    if (token !== this._playToken) throw new Error('aborted');
+
+    // Fast path: 0-ms Web Audio AudioBufferSourceNode when decoded & context is running
+    const ctx = this._getAudioContext();
+    if (ctx) {
+      if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+        try { await ctx.resume(); } catch (e) {}
+      }
+      if (token !== this._playToken) throw new Error('aborted');
+      let buf = this._bufferCache.get(url);
+      if (!buf && this._arrayCache.has(url)) {
+        buf = await this._decodeBuffer(url, this._arrayCache.get(url));
+      }
+      if (token !== this._playToken) throw new Error('aborted');
+      if (buf && ctx.state === 'running') {
+        return new Promise((resolve, reject) => {
+          if (token !== this._playToken) return reject(new Error('aborted'));
+          try {
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(ctx.destination);
+            this._bufferSource = src;
+            src.onended = () => {
+              if (this._bufferSource === src) this._bufferSource = null;
+              resolve();
+            };
+            src.start(0);
+          } catch (err) {
+            if (this._bufferSource) this._bufferSource = null;
+            reject(err);
+          }
+        });
+      }
+    }
+
     return new Promise((resolve, reject) => {
       if (token !== this._playToken) return reject(new Error('aborted'));
       let audio;
@@ -453,6 +538,6 @@ class TakamyAudioManager {
 window.TakamyAudioManager = TakamyAudioManager;
 window.takamyAudio = new TakamyAudioManager();
 window.playVoiceClip = function(groupOrKey, opts = {}) {
-  if (!window.takamyAudio || !window.takamyAudio.isEnabled()) return;
-  window.takamyAudio.playClip(groupOrKey, window.currentLang || 'vi', opts);
+  if (!window.takamyAudio || !window.takamyAudio.isEnabled()) return Promise.resolve(false);
+  return window.takamyAudio.playClip(groupOrKey, window.currentLang || 'vi', opts);
 };

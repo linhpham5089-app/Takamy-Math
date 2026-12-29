@@ -1681,7 +1681,6 @@ function startGame(mod, diff, level = 1) {
   const ctxText = `${diffNames[diff]} · Level ${level}/10`;
 
   startLevelTimer();
-  if (window.playVoiceClip) window.playVoiceClip('start');
   if (mod === 'm1') {
     showScreen('screen-game1');
     document.getElementById('g1-header-title').textContent = t('module1');
@@ -1724,6 +1723,11 @@ function startGame(mod, diff, level = 1) {
     if (badge) { badge.innerHTML = AppIcons.diffIcon(diff, 'sm'); badge.className = 'diff-badge' + (diff === 'olympic' ? ' olympic' : ''); }
     RealWorldModule.start(diff, (score, total, correctCount, stats) => showResult(mod, score, total, correctCount, level, stats), level, q4Topic);
   }
+  setTimeout(() => {
+    if (window.playVoiceClip && document.body.classList.contains('is-gameplay-active')) {
+      window.playVoiceClip('start');
+    }
+  }, 150);
 }
 
 function showResult(mod, score, total, correctCount, level = 1, stats = {}) {

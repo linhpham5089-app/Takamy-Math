@@ -338,7 +338,7 @@ window.GeoModule = (() => {
           nb.onclick = nextQuestion;
         }
       } else {
-        revealGeoSolution();
+        revealGeoSolution({ silent: true });
       }
     } else {
       document.getElementById('p3-result').className = 'area-result';
@@ -1161,9 +1161,9 @@ window.GeoModule = (() => {
     }
   }
 
-  function revealGeoSolution() {
+  function revealGeoSolution(opts = {}) {
     state.answered = true;
-    if (window.playVoiceClip) window.playVoiceClip('solution');
+    if (!opts.silent && window.playVoiceClip) window.playVoiceClip(opts.voiceGroup || 'solution');
     state.lastCorrect = false;
     const q = state.question;
     const ar = document.getElementById('p3-result');
@@ -1293,7 +1293,7 @@ window.GeoModule = (() => {
           <div style="color:var(--text2);font-size:0.85rem;margin-top:4px">${lang === 'vi' ? 'Con thử xem lại dữ kiện và phép tính nhé.' : 'Review the given measurements and your calculation, then try again.'}</div>`;
         nb.className = 'geo-next-btn';
       } else {
-        revealGeoSolution();
+        revealGeoSolution({ voiceGroup: 'second_wrong' });
       }
     }
   }

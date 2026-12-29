@@ -19,6 +19,8 @@ window.RealWorldModule = (() => {
     const lang = window.currentLang || 'vi';
     const qText = document.getElementById('rw-question');
     const choicesWrap = document.getElementById('rw-choices');
+    const inlineBox = document.getElementById('rw-inline-answer');
+    const inlinePrefix = document.getElementById('rw-inline-prefix');
     const inputArea = document.getElementById('rw-input-area');
     const fb = document.getElementById('rw-feedback');
     const nb = document.getElementById('rw-next');
@@ -242,6 +244,8 @@ window.RealWorldModule = (() => {
     const isMcq = q.answerType === 'multiple_choice_dayofweek';
     const isHourMin = q.answerType === 'multiple_choice_hour_min';
     const choicesWrap = document.getElementById('rw-choices');
+    const inlineBox = document.getElementById('rw-inline-answer');
+    const inlinePrefix = document.getElementById('rw-inline-prefix');
     const inputArea = document.getElementById('rw-input-area');
     const singleRow = document.getElementById('rw-input-row');
     const hmRow = document.getElementById('rw-hourmin-row');
@@ -258,6 +262,7 @@ window.RealWorldModule = (() => {
     if (choicesWrap) choicesWrap.innerHTML = '';
 
     if (isMcq) {
+      if (inlineBox) inlineBox.hidden = true;
       if (inputArea) inputArea.style.display = 'none';
       if (choicesWrap) choicesWrap.style.display = '';
       const choices = q.choices || [0,1,2,3];
@@ -275,6 +280,8 @@ window.RealWorldModule = (() => {
       });
     } else if (isHourMin) {
       if (choicesWrap) choicesWrap.style.display = 'none';
+      if (inlineBox) inlineBox.hidden = false;
+      if (inlinePrefix) inlinePrefix.textContent = lang === 'vi' ? 'Thời gian:' : 'Duration:';
       if (inputArea) inputArea.style.display = 'flex';
       if (singleRow) singleRow.style.display = 'none';
       if (hmRow) hmRow.style.display = 'flex';
@@ -286,7 +293,12 @@ window.RealWorldModule = (() => {
         rwHr.classList.remove('correct', 'wrong');
         rwHr.setAttribute('aria-label', lang === 'vi' ? 'Số giờ' : 'Hours');
         rwHr.oninput = persistRwResume;
-        rwHr.onkeypress = e => { if (e.key === 'Enter' && rwMin) rwMin.focus(); };
+        rwHr.onkeydown = e => {
+          if (e.key === 'Enter' || e.keyCode === 13) {
+            e.preventDefault();
+            if (rwMin) rwMin.focus();
+          }
+        };
       }
       if (rwMin) {
         rwMin.value = restore ? (restore.draftMin || '') : '';
@@ -294,7 +306,12 @@ window.RealWorldModule = (() => {
         rwMin.classList.remove('correct', 'wrong');
         rwMin.setAttribute('aria-label', lang === 'vi' ? 'Số phút' : 'Minutes');
         rwMin.oninput = persistRwResume;
-        rwMin.onkeypress = e => { if (e.key === 'Enter') checkInputAnswer(); };
+        rwMin.onkeydown = e => {
+          if (e.key === 'Enter' || e.keyCode === 13) {
+            e.preventDefault();
+            checkInputAnswer();
+          }
+        };
       }
       if (rwSubmit) {
         rwSubmit.disabled = state.answered;
@@ -302,6 +319,29 @@ window.RealWorldModule = (() => {
       }
     } else {
       if (choicesWrap) choicesWrap.style.display = 'none';
+      if (inlineBox) inlineBox.hidden = false;
+      if (inlinePrefix) {
+        const qLast = (String(rawQ || '').split(/[.!]\s+/).pop() || String(rawQ || '')).trim();
+        let pfx = lang === 'vi' ? 'Trả lời:' : 'Answer:';
+        if (q.topic === 'money') {
+          if (/thừa|thối lại|còn lại|trả lại|change|left/i.test(qLast)) pfx = lang === 'vi' ? 'Tiền thừa:' : 'Change:';
+          else if (/tổng|cộng|hết|phải trả|total|altogether|cost|pay/i.test(qLast)) pfx = lang === 'vi' ? 'Tổng cộng phải trả' : 'Total to pay';
+          else pfx = lang === 'vi' ? 'Số tiền:' : 'Amount:';
+        } else if (q.topic === 'age') {
+          if (/năm nào|sinh năm|birth year|what year/i.test(qLast)) pfx = lang === 'vi' ? 'Năm:' : 'Year:';
+          else if (/tổng.*tuổi|sum of.*age/i.test(qLast)) pfx = lang === 'vi' ? 'Tổng số tuổi:' : 'Total age:';
+          else if (/hơn.*bao nhiêu|kém.*bao nhiêu|chênh|cách đây|bao nhiêu năm|how many years|difference/i.test(qLast)) pfx = lang === 'vi' ? 'Số năm:' : 'Years:';
+          else pfx = lang === 'vi' ? 'Số tuổi:' : 'Age:';
+        } else if (q.topic === 'measurement') {
+          pfx = /=|\bđổi\b|convert/i.test(rawQ) ? (lang === 'vi' ? 'Đổi bằng' : 'Equals') : (lang === 'vi' ? 'Kết quả:' : 'Result:');
+        } else if (q.topic === 'motion') {
+          if (/vận tốc|tốc độ|speed/i.test(qLast)) pfx = lang === 'vi' ? 'Vận tốc:' : 'Speed:';
+          else if (/quãng đường|dài bao nhiêu|distance|how far|how long is/i.test(qLast)) pfx = lang === 'vi' ? 'Quãng đường:' : 'Distance:';
+          else if (/thời gian|bao nhiêu giờ|mất mấy giờ|how many hours|how long/i.test(qLast)) pfx = lang === 'vi' ? 'Thời gian:' : 'Time:';
+          else pfx = lang === 'vi' ? 'Kết quả:' : 'Answer:';
+        }
+        inlinePrefix.textContent = pfx;
+      }
       if (inputArea) inputArea.style.display = 'flex';
       if (hmRow) hmRow.style.display = 'none';
       if (singleRow) singleRow.style.display = 'flex';
@@ -309,11 +349,15 @@ window.RealWorldModule = (() => {
         rwInput.value = restore ? (restore.draftValue || '') : '';
         rwInput.disabled = state.answered;
         rwInput.classList.remove('correct', 'wrong');
+        rwInput.classList.toggle('rw-input-wide', q.topic === 'money');
         rwInput.inputMode = String(q.answer).includes('.') ? 'decimal' : 'numeric';
         rwInput.setAttribute('aria-label', t('yourAnswer'));
         rwInput.oninput = persistRwResume;
-        rwInput.onkeypress = e => {
-          if (e.key === 'Enter') checkInputAnswer();
+        rwInput.onkeydown = e => {
+          if (e.key === 'Enter' || e.keyCode === 13) {
+            e.preventDefault();
+            checkInputAnswer();
+          }
         };
       }
       if (rwUnit) {
@@ -369,7 +413,7 @@ window.RealWorldModule = (() => {
           nb.onclick = nextQuestion;
         }
       } else {
-        revealRwSolution();
+        revealRwSolution({ silent: true });
       }
     } else if (state.attempts === 1 && fb) {
       fb.className = 'feedback-bar wrong-fb';
@@ -382,9 +426,9 @@ window.RealWorldModule = (() => {
     }
   }
 
-  function revealRwSolution() {
+  function revealRwSolution(opts = {}) {
     state.answered = true;
-    if (window.playVoiceClip) window.playVoiceClip('solution');
+    if (!opts.silent && window.playVoiceClip) window.playVoiceClip(opts.voiceGroup || 'solution');
     state.lastCorrect = false;
     const q = state.currentQuestion;
     const allBtns = document.querySelectorAll('#rw-choices .rw-choice-btn');
@@ -438,8 +482,11 @@ window.RealWorldModule = (() => {
     };
   }
 
+  let _submitting = false;
   function checkInputAnswer() {
-    if (state.answered) return;
+    if (state.answered || _submitting) return;
+    _submitting = true;
+    setTimeout(() => { _submitting = false; }, 180);
     const q = state.currentQuestion;
     if (!q) return;
     const lang = window.currentLang || 'vi';
@@ -585,7 +632,7 @@ window.RealWorldModule = (() => {
         if (exp) exp.style.display = 'none';
         nb.className = 'next-btn';
       } else {
-        revealRwSolution();
+        revealRwSolution({ voiceGroup: 'second_wrong' });
       }
     }
   }

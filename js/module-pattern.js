@@ -219,6 +219,7 @@ window.PatternModule = (() => {
       streak: state.streak,
       attempts: state.attempts || 0,
       answered: Boolean(state.answered),
+      lastCorrect: Boolean(state.lastCorrect),
       usedSigs: state.usedSigs ? Array.from(state.usedSigs) : [],
       draftValue: p1Inp ? p1Inp.value : '',
       currentQuestion: state.currentQuestion
@@ -240,6 +241,7 @@ window.PatternModule = (() => {
         usedSigs: new Set(Array.isArray(saved.usedSigs) ? saved.usedSigs : []),
         attempts: saved.attempts || 0,
         answered: Boolean(saved.answered),
+        lastCorrect: Boolean(saved.lastCorrect),
         currentQuestion: saved.currentQuestion
       };
       renderQuestion(state.currentQuestion, {
@@ -263,7 +265,8 @@ window.PatternModule = (() => {
       return;
     }
     state.currentQ++;
-    state.hintLevel = 0; 
+    state.hintLevel = 0;
+    state.lastCorrect = false; 
     const _hb = document.getElementById('p1-hint-btn');
     if (_hb) { _hb.disabled = false; }
     if (!state.usedSigs) state.usedSigs = new Set();
@@ -334,7 +337,12 @@ window.PatternModule = (() => {
     document.getElementById('p1-qcount').textContent = t('questionOf', state.currentQ, state.totalQ);
     document.getElementById('p1-score').textContent = state.score;
 
-    // Sequence
+    // Sequence (park #p1-input before clearing seqBox so element & listeners survive)
+    const isVisual = typeof q.answer === 'string';
+    const p1Inp = document.getElementById('p1-input');
+    const p1Park = document.getElementById('p1-input-park');
+    if (p1Inp && p1Park && p1Inp.parentNode !== p1Park) p1Park.appendChild(p1Inp);
+
     const seqBox = document.getElementById('p1-sequence');
     seqBox.innerHTML = '';
     q.seq.forEach((val, i) => {
@@ -347,7 +355,12 @@ window.PatternModule = (() => {
       const el = document.createElement('div');
       el.className = 'seq-item' + (i === q.blankIdx ? ' blank' : '');
       if (i === q.blankIdx) {
-        el.textContent = '?';
+        if (!isVisual && p1Inp) {
+          el.classList.add('seq-item-inline');
+          el.appendChild(p1Inp);
+        } else {
+          el.textContent = '?';
+        }
       } else if (typeof val === 'string' && window.AppIcons && AppIcons.has(val)) {
         el.innerHTML = AppIcons.render(val, 'data');
       } else {
@@ -377,7 +390,6 @@ window.PatternModule = (() => {
 
     // Choices wrapper
     const choicesWrap = document.getElementById('p1-choices-wrap');
-    const isVisual = typeof q.answer === 'string';
     const inputArea = document.getElementById('p1-input-area');
 
     if (isVisual) {
@@ -402,7 +414,6 @@ window.PatternModule = (() => {
     }
 
     // Reset input
-    const p1Inp = document.getElementById('p1-input');
     const p1Sub = document.getElementById('p1-submit');
     if (p1Inp) {
       p1Inp.value = restore ? (restore.draftValue || '') : '';
@@ -411,6 +422,12 @@ window.PatternModule = (() => {
       p1Inp.inputMode = (!isVisual && String(q.answer).includes('.')) ? 'decimal' : 'numeric';
       p1Inp.setAttribute('aria-label', t('yourAnswer'));
       p1Inp.oninput = persistPatternResume;
+      p1Inp.onkeydown = e => {
+        if (e.key === 'Enter' || e.keyCode === 13) {
+          e.preventDefault();
+          checkInputAnswer();
+        }
+      };
     }
     if (p1Sub) { p1Sub.disabled = state.answered; }
 
@@ -420,7 +437,35 @@ window.PatternModule = (() => {
     ht.className = 'hint-text';
     if (window.resetProgressiveHint) window.resetProgressiveHint('p1');
     if (state.answered) {
-      revealSolution();
+      if (state.lastCorrect) {
+        if (p1Inp) {
+          p1Inp.disabled = true;
+          p1Inp.classList.remove('wrong');
+          p1Inp.classList.add('correct');
+          if (!isVisual) p1Inp.value = formatNum(q.answer);
+        }
+        if (p1Sub) p1Sub.disabled = true;
+        document.querySelectorAll('#p1-choices .choice-btn').forEach(b => {
+          b.disabled = true;
+          b.classList.add('disabled');
+          const tVal = typeof q.answer === 'string' ? b.dataset.val : parseFloat(b.dataset.val);
+          if (tVal === q.answer) b.classList.add('correct');
+        });
+        if (fb) {
+          fb.className = 'feedback-bar correct-fb';
+          fb.innerHTML = `<span>${t('correct')}</span>`;
+          fb.style.display = 'flex';
+        }
+        if (nb) {
+          nb.className = 'next-btn show';
+          nb.innerHTML = state.currentQ >= state.totalQ
+            ? `<span class="inline-icon-label">${AppIcons.render('finish_flag', 'sm')}<span>${t('levelComplete')}</span></span>`
+            : t('next') + ' →';
+          nb.onclick = nextQuestion;
+        }
+      } else {
+        revealSolution({ silent: true });
+      }
     } else if (state.attempts === 1 && fb) {
       fb.className = 'feedback-bar wrong-fb';
       const tryAgainHint = isVisual
@@ -436,9 +481,12 @@ window.PatternModule = (() => {
     }
   }
 
-  function revealSolution() {
+  function revealSolution(opts = {}) {
     state.answered = true;
-    if (window.playVoiceClip) window.playVoiceClip('solution');
+    if (!opts.silent) {
+      state.lastCorrect = false;
+      if (window.playVoiceClip) window.playVoiceClip(opts.voiceGroup || 'solution');
+    }
     const p1Inp = document.getElementById('p1-input');
     const p1Sub = document.getElementById('p1-submit');
     const q = state.currentQuestion;
@@ -446,7 +494,14 @@ window.PatternModule = (() => {
     const fb = document.getElementById('p1-feedback');
     const nb = document.getElementById('p1-next');
 
-    if (p1Inp) p1Inp.disabled = true;
+    if (p1Inp) {
+      p1Inp.disabled = true;
+      if (typeof q.answer !== 'string') {
+        p1Inp.value = formatNum(q.answer);
+        p1Inp.classList.remove('wrong');
+        p1Inp.classList.add('correct');
+      }
+    }
     if (p1Sub) p1Sub.disabled = true;
     persistPatternResume();
     allBtns.forEach(b => {
@@ -481,7 +536,15 @@ window.PatternModule = (() => {
 
     if (val === q.answer) {
       state.answered = true;
-      if (p1Inp) p1Inp.disabled = true;
+      state.lastCorrect = true;
+      if (p1Inp) {
+      p1Inp.disabled = true;
+      if (typeof q.answer !== 'string') {
+        p1Inp.value = formatNum(q.answer);
+        p1Inp.classList.remove('wrong');
+        p1Inp.classList.add('correct');
+      }
+    }
       if (p1Sub) p1Sub.disabled = true;
       allBtns.forEach(b => { b.disabled = true; b.classList.add('disabled'); });
       if (btn) btn.classList.add('correct'); else if (p1Inp) { p1Inp.classList.remove('wrong'); p1Inp.classList.add('correct'); }
@@ -534,7 +597,7 @@ window.PatternModule = (() => {
         fb.style.display = 'flex';
         nb.className = 'next-btn';
       } else {
-        revealSolution();
+        revealSolution({ voiceGroup: 'second_wrong' });
       }
     }
   }
@@ -570,8 +633,11 @@ window.PatternModule = (() => {
   }
 
   
+  let _submitting = false;
   function checkInputAnswer() {
-    if (state.answered) return;
+    if (state.answered || _submitting) return;
+    _submitting = true;
+    setTimeout(() => { _submitting = false; }, 180);
     const p1Inp = document.getElementById('p1-input');
     if (!p1Inp) return;
     const q = state.currentQuestion;

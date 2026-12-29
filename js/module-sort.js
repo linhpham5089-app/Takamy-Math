@@ -247,7 +247,7 @@ window.SortModule = (() => {
     const fb = document.getElementById('p2-feedback');
     const nb = document.getElementById('p2-next');
     if (state.answered) {
-      revealSortSolution();
+      revealSortSolution({ silent: true });
     } else if (state.attempts === 1) {
       const dirHint = q.direction === 'asc'
         ? (lang === 'vi' ? 'nhỏ đến lớn' : 'smallest to largest')
@@ -681,9 +681,9 @@ window.SortModule = (() => {
     persistSortResume();
   }
 
-  function revealSortSolution() {
+  function revealSortSolution(opts = {}) {
     state.answered = true;
-    if (window.playVoiceClip) window.playVoiceClip('solution');
+    if (!opts.silent && window.playVoiceClip) window.playVoiceClip(opts.voiceGroup || 'solution');
     const lang = window.currentLang || 'vi';
     const q = state.currentQuestion;
     const sorted = [...state.items].sort((a, b) =>
@@ -799,7 +799,7 @@ window.SortModule = (() => {
           });
         }, 1200);
       } else {
-        revealSortSolution();
+        revealSortSolution({ voiceGroup: 'second_wrong' });
       }
     }
   }

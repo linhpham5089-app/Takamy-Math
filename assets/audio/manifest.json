@@ -52,6 +52,11 @@
     ],
     "comeback": [
       "comeback_01"
+    ],
+    "second_wrong": [
+      "second_wrong_01",
+      "second_wrong_02",
+      "second_wrong_03"
     ]
   },
   "vi": {
@@ -174,6 +179,18 @@
       "src": "assets/audio/vi/comeback_01.mp3",
       "category": "comeback",
       "text": "Mừng bạn quay lại!"
+    },
+    "second_wrong_01": {
+      "src": "assets/audio/vi/second_wrong_01.mp3",
+      "text": "Mình cùng xem cách làm nhé!"
+    },
+    "second_wrong_02": {
+      "src": "assets/audio/vi/second_wrong_02.mp3",
+      "text": "Cùng tìm hiểu lời giải nào!"
+    },
+    "second_wrong_03": {
+      "src": "assets/audio/vi/second_wrong_03.mp3",
+      "text": "Takamy giúp con một chút nhé!"
     }
   },
   "en": {
@@ -296,6 +313,18 @@
       "src": "assets/audio/en/comeback_01.mp3",
       "category": "comeback",
       "text": "Welcome back!"
+    },
+    "second_wrong_01": {
+      "src": "assets/audio/en/second_wrong_01.mp3",
+      "text": "Let's work through it together!"
+    },
+    "second_wrong_02": {
+      "src": "assets/audio/en/second_wrong_02.mp3",
+      "text": "Let's explore the solution!"
+    },
+    "second_wrong_03": {
+      "src": "assets/audio/en/second_wrong_03.mp3",
+      "text": "Let's get a little help from Takamy!"
     }
   }
 }

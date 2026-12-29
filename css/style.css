@@ -8789,3 +8789,136 @@ body[data-diff="olympic"] #screen-game4 .q-count {
     gap: 12px !important;
   }
 }
+
+/* ═══ v134: Inline Answer Inputs for Q1 (Sequence) & Q4 (Question Card) ═══ */
+#screen-game1 .seq-item.blank.seq-item-inline {
+  padding: 2px !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 76px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#screen-game1 .p1-inline-input {
+  width: 100%;
+  min-width: 72px;
+  max-width: 104px;
+  height: 48px;
+  padding: 0 8px;
+  font-size: clamp(1.25rem, 4.2vw, 1.4rem);
+  font-weight: 800;
+  font-family: inherit;
+  text-align: center;
+  color: #0F172A;
+  background: #FFFDF7;
+  border: 2.5px solid #0284C7;
+  border-radius: 12px;
+  outline: none;
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.08);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+#screen-game1 .p1-inline-input:focus {
+  border-color: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.32);
+  background: #FFFFFF;
+}
+#screen-game1 .p1-inline-input.correct {
+  border-color: #16A34A;
+  background: #DCFCE7;
+  color: #14532D;
+}
+#screen-game1 .p1-inline-input.wrong {
+  border-color: #DC2626;
+  background: #FEE2E2;
+  color: #7F1D1D;
+}
+
+#screen-game4 .rw-question-card {
+  gap: 10px;
+  padding: 22px 28px !important;
+}
+#screen-game4 .rw-inline-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1.5px dashed rgba(180, 83, 9, 0.35);
+}
+#screen-game4 .rw-inline-answer[hidden] {
+  display: none !important;
+}
+#screen-game4 .rw-inline-prefix {
+  font-size: clamp(0.95rem, 3.4vw, 1.05rem);
+  font-weight: 800;
+  color: #78350F;
+}
+#screen-game4 .rw-input-row,
+#screen-game4 .rw-hourmin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#screen-game4 .rw-input {
+  min-width: 80px;
+  width: 92px;
+  min-height: 48px;
+  height: 48px;
+  padding: 0 10px;
+  font-size: clamp(1.2rem, 4vw, 1.35rem);
+  font-weight: 800;
+  text-align: center;
+  color: #0F172A;
+  background: #FFFDF7;
+  border: 2.5px solid #0284C7;
+  border-radius: 12px;
+  outline: none;
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.08);
+}
+#screen-game4 .rw-input.rw-input-wide {
+  min-width: 118px;
+  width: 132px;
+}
+#screen-game4 .rw-input.rw-input-hm {
+  min-width: 64px !important;
+  width: 68px !important;
+  padding: 0 6px !important;
+}
+#screen-game4 .rw-input:focus {
+  border-color: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.32);
+  background: #FFFFFF;
+}
+#screen-game4 .rw-input.correct {
+  border-color: #16A34A;
+  background: #DCFCE7;
+  color: #14532D;
+}
+#screen-game4 .rw-input.wrong {
+  border-color: #DC2626;
+  background: #FEE2E2;
+  color: #7F1D1D;
+}
+#screen-game4 .rw-unit-badge {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #451A03;
+  background: rgba(254, 243, 199, 0.9);
+  border: 1.5px solid #D97706;
+  border-radius: 10px;
+  padding: 6px 10px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-height: 700px) {
+  #screen-game4 .rw-question-card {
+    padding: 18px 22px !important;
+  }
+}

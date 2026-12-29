@@ -734,7 +734,9 @@
       
       <!-- Input Area -->
       <div id="p1-input-area" class="p1-input-area">
-        <input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" id="p1-input" onkeypress="if(event.key==='Enter') window.PatternModule.checkInputAnswer()" placeholder="?" aria-label="Answer" style="width:100px; height:50px; font-size:1.5rem; text-align:center; border-radius:14px; background:#FFFFFF; border:2px solid var(--primary); color:var(--text); font-family:inherit; font-weight:800; outline:none; transition:var(--spring); box-shadow: 0 2px 10px rgba(37,99,235,0.15);">
+        <span id="p1-input-park" hidden aria-hidden="true">
+          <input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" id="p1-input" class="p1-inline-input" placeholder="?" aria-label="Answer">
+        </span>
         <button type="button" id="p1-submit" onclick="window.PatternModule.checkInputAnswer()" style="height:50px; padding:0 24px; border-radius:999px; background:linear-gradient(135deg, var(--primary), var(--primary3)); color:#fff; border:none; font-weight:800; font-size:1.05rem; cursor:pointer; box-shadow:var(--glow-p); transition:var(--spring); display:inline-flex; align-items:center; gap:8px;"><span data-icon="check_sheet" data-size="sm"></span><span data-i18n="checkAnswer">Kiểm tra bài</span></button>
       </div>
       <!-- Hint (inline collapsible drawer, hidden by default) -->
@@ -935,6 +937,19 @@
       <!-- Question -->
       <div class="rw-question-card">
         <div class="rw-question-text" id="rw-question"></div>
+        <div class="rw-inline-answer" id="rw-inline-answer" hidden>
+          <span class="rw-inline-prefix" id="rw-inline-prefix"></span>
+          <div class="rw-input-row" id="rw-input-row">
+            <input type="text" id="rw-input" class="rw-input" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="?" aria-label="Answer">
+            <span class="rw-unit-badge" id="rw-unit" style="display:none;"></span>
+          </div>
+          <div class="rw-hourmin-row" id="rw-hourmin-row" style="display:none;">
+            <input type="text" id="rw-input-hr" class="rw-input rw-input-hm" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="?" aria-label="Hours">
+            <span class="rw-unit-badge" id="rw-unit-hr">giờ</span>
+            <input type="text" id="rw-input-min" class="rw-input rw-input-hm" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="?" aria-label="Minutes">
+            <span class="rw-unit-badge" id="rw-unit-min">phút</span>
+          </div>
+        </div>
       </div>
 
       <div id="rw-hint-drawer" class="hint-drawer" hidden>
@@ -942,18 +957,8 @@
         <button type="button" class="hint-drawer-close" data-close-hint="rw" aria-label="Close hint"><span data-icon="close" data-size="sm"></span></button>
       </div>
 
-      <!-- Numeric Input (for arithmetic & hour-minute real-world problems) -->
+      <!-- Submit button for numeric & hour-minute real-world problems -->
       <div id="rw-input-area" class="rw-input-area" style="display:none;">
-        <div class="rw-input-row" id="rw-input-row">
-          <input type="text" id="rw-input" class="rw-input" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="?" aria-label="Answer">
-          <span class="rw-unit-badge" id="rw-unit" style="display:none;"></span>
-        </div>
-        <div class="rw-hourmin-row" id="rw-hourmin-row" style="display:none;">
-          <input type="text" id="rw-input-hr" class="rw-input rw-input-hm" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="?" aria-label="Hours">
-          <span class="rw-unit-badge" id="rw-unit-hr">giờ</span>
-          <input type="text" id="rw-input-min" class="rw-input rw-input-hm" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="?" aria-label="Minutes">
-          <span class="rw-unit-badge" id="rw-unit-min">phút</span>
-        </div>
         <button type="button" id="rw-submit" class="rw-submit-btn"><span data-icon="check_sheet" data-size="sm"></span><span data-i18n="checkAnswer">Kiểm tra bài</span></button>
       </div>
 

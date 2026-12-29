@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tykamy-math-v134';
+const CACHE_NAME = 'tykamy-math-v135';
 const ASSETS = [
   './',
   './index.html',
@@ -104,6 +104,21 @@ const ASSETS = [
   './assets/audio/vi/correct_01.mp3',
   './assets/audio/vi/wrong_01.mp3',
   './assets/audio/vi/level_complete_01.mp3',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/ocean_companions/01_coral_octopus.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/ocean_companions/02_sea_turtle.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/ocean_companions/03_mint_crab.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/ocean_companions/04_golden_pufferfish.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/ocean_companions/05_teal_dolphin.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/ocean_companions/06_lavender_jellyfish.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/sea_creatures/01_shrimp.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/sea_creatures/02_salmon.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/sea_creatures/03_bottlenose_dolphin.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/sea_creatures/04_whale_shark.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/sea_creatures/05_blue_whale.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/dinosaurs/01_velociraptor.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/dinosaurs/02_protoceratops.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/dinosaurs/03_stegosaurus.webp',
+  './takamy_icons/Q1-Q2-Q3-Q4-3D/02_sprites/dinosaurs/04_brachiosaurus.webp',
   './manifest.json'
 ];
 
@@ -125,6 +140,21 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.url.includes('/api/')) {
+    return;
+  }
+  if (e.request.method === 'GET' && e.request.url.includes('/assets/audio/')) {
+    e.respondWith(
+      caches.match(e.request).then(cached => {
+        if (cached) return cached;
+        return fetch(e.request).then(res => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(e.request, clone)).catch(() => {});
+          }
+          return res;
+        });
+      })
+    );
     return;
   }
   e.respondWith(

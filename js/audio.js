@@ -58,7 +58,8 @@ const VOICE_TEXTS_FALLBACK = {
 class TakamyAudioManager {
   constructor() {
     this._ramCache = new Map();
-    this._maxCache = 80;
+    this._blobPending = new Map();
+    this._maxCache = 150;
     this._audio = null;
     this._abortCtrl = null;
     this._playToken = 0;
@@ -114,8 +115,61 @@ class TakamyAudioManager {
         if (data.groups && typeof data.groups === 'object') {
           this._groups = Object.assign({}, VOICE_GROUPS, data.groups);
         }
+        this._prewarmLang(window.currentLang || 'vi');
       })
       .catch(() => {});
+  }
+
+  _fetchBlobUrl(url) {
+    if (!url || String(url).startsWith('blob:') || location.protocol === 'file:' || typeof fetch !== 'function') {
+      return Promise.resolve(url);
+    }
+    const cached = this._ramCache.get(url);
+    if (cached) return Promise.resolve(cached);
+    if (this._blobPending.has(url)) return this._blobPending.get(url);
+    const p = fetch(url)
+      .then(res => {
+        if (!res || !res.ok) throw new Error('http_' + (res ? res.status : 0));
+        return res.blob();
+      })
+      .then(blob => {
+        const bUrl = URL.createObjectURL(blob);
+        if (this._ramCache.size >= this._maxCache) {
+          const firstKey = this._ramCache.keys().next().value;
+          const oldUrl = this._ramCache.get(firstKey);
+          if (oldUrl && String(oldUrl).startsWith('blob:')) {
+            try { URL.revokeObjectURL(oldUrl); } catch (e) {}
+          }
+          this._ramCache.delete(firstKey);
+        }
+        this._ramCache.set(url, bUrl);
+        this._blobPending.delete(url);
+        return bUrl;
+      })
+      .catch(() => {
+        this._blobPending.delete(url);
+        return url;
+      });
+    this._blobPending.set(url, p);
+    return p;
+  }
+
+  _prewarmLang(lang) {
+    if (!this._manifest || location.protocol === 'file:' || this.isMuted()) return;
+    const targetLang = lang === 'en' ? 'en' : 'vi';
+    if (this._prewarmedLang === targetLang) return;
+    this._prewarmedLang = targetLang;
+    const entries = this._manifest[targetLang];
+    if (!entries || typeof entries !== 'object') return;
+    const urls = Object.values(entries).map(v => v && v.src).filter(Boolean);
+    const run = () => {
+      urls.forEach(u => { this._fetchBlobUrl(u); });
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(run, { timeout: 1500 });
+    } else {
+      setTimeout(run, 300);
+    }
   }
 
   isMuted() {
@@ -181,12 +235,13 @@ class TakamyAudioManager {
     return String(text || '');
   }
 
-  _playUrl(url, token) {
+  async _playUrl(url, token) {
+    const playSrc = await this._fetchBlobUrl(url);
     return new Promise((resolve, reject) => {
       if (token !== this._playToken) return reject(new Error('aborted'));
       let audio;
       try {
-        audio = new Audio(url);
+        audio = new Audio(playSrc);
         audio.preload = 'auto';
       } catch (e) {
         return reject(e);
@@ -279,6 +334,7 @@ class TakamyAudioManager {
   async playClip(groupOrKey, lang, opts = {}) {
     if (!this.isEnabled() || !groupOrKey) return false;
     const targetLang = (lang || window.currentLang || 'vi') === 'en' ? 'en' : 'vi';
+    this._prewarmLang(targetLang);
     const key = this._pickClipKey(groupOrKey);
     if (!key) return false;
 

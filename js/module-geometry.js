@@ -244,35 +244,49 @@ window.GeoModule = (() => {
       const isSingle = inputsToRender.length === 1 && inputsToRender[0].id === 'g-ans';
       
       if (isSingle) {
-        // Ô nhập kết quả duy nhất – full-width, nổi bật (kể cả đếm hình & trục đối xứng)
+        // Ô nhập kết quả trực tiếp ngay dưới hình trong khung đề
         grid.style.display = 'flex';
         grid.style.gridTemplateColumns = '';
         grid.style.gap = '';
         grid.style.justifyContent = 'center';
         const unitStr = q.questionType === 'find_side' ? 'cm' : ((window.currentLang === 'vi' ? q.unitVi : q.unitEn) || q.unit || '');
         const isDecimal = String(q.answer).includes('.');
+        const isVi = (window.currentLang || 'vi') === 'vi';
+        let inlineLabel = isVi ? 'Đáp án =' : 'Answer =';
+        if (q.questionType === 'area') inlineLabel = isVi ? 'Diện tích =' : 'Area =';
+        else if (q.questionType === 'perimeter') inlineLabel = isVi ? 'Chu vi =' : 'Perimeter =';
+        else if (q.questionType === 'find_side') inlineLabel = isVi ? 'Cạnh còn thiếu =' : 'Missing side =';
+        else if (q.questionType === 'find_radius') inlineLabel = isVi ? 'Bán kính =' : 'Radius =';
+        else if (q.questionType === 'angle') inlineLabel = isVi ? 'Góc =' : 'Angle =';
+        else if (q.questionType === 'symmetry') inlineLabel = isVi ? 'Số trục =' : 'Axes =';
+        else if (q.questionType === 'composite_area' || q.questionType === 'composite_area_olympiad') inlineLabel = isVi ? 'Phần tô =' : 'Shaded =';
+        else if (q.shape === 'count_cubes_3d') inlineLabel = isVi ? 'Số khối =' : 'Cubes =';
+        else if (q.questionType === 'counting' || q.questionType === 'multiple_choice' || q.shape === 'count_squares' || q.shape === 'count_triangles') inlineLabel = isVi ? 'Số hình =' : 'Count =';
+
         const wrapper = document.createElement('div');
-        wrapper.className = 'input-group input-single';
+        wrapper.className = 'input-group input-single geo-inline-answer';
         wrapper.innerHTML = `
-          <label for="g-ans">${t('yourAnswer')}</label>
-          <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
-            <input type="text" id="g-ans" inputmode="${isDecimal ? 'decimal' : 'numeric'}" value="" placeholder="?" autocomplete="off" aria-label="${t('yourAnswer')}"
-              style="width:160px; height:56px; font-size:1.6rem; text-align:center; border-radius:16px;
-                background:#FFFDF7; border:2.5px solid #B45309;
-                color:#0F172A; font-family:inherit; font-weight:800; outline:none;
-                box-shadow:0 0 16px rgba(94,92,230,0.25); transition:var(--spring);">
-            ${unitStr ? `<span class="geo-unit-badge" style="font-weight:800;font-size:1.05rem;color:#451A03;background:#FEF3C7;border:2px solid #B45309;border-radius:12px;padding:8px 12px;">${unitStr}</span>` : ''}
+          <label for="g-ans" class="geo-inline-label">${inlineLabel}</label>
+          <div class="geo-inline-control">
+            <input type="text" id="g-ans" class="geo-inline-input" inputmode="${isDecimal ? 'decimal' : 'numeric'}" enterkeyhint="done" value="" placeholder="?" autocomplete="off" aria-label="${inlineLabel} ${t('yourAnswer')}">
+            ${unitStr ? `<span class="geo-unit-badge">${unitStr}</span>` : ''}
           </div>
         `;
-        wrapper.querySelector('input').addEventListener('keypress', e => {
-          if (e.key === 'Enter') calculate();
-        });
         const inp = wrapper.querySelector('input');
         if (inp) {
-          inp.setAttribute('enterkeyhint', 'done');
+          inp.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.keyCode === 13) {
+              e.preventDefault();
+              calculate();
+            }
+          });
           if (restore && restore.draftValue) inp.value = restore.draftValue;
           inp.disabled = state.answered;
-          inp.addEventListener('input', persistGeoResume);
+          if (state.answered) inp.classList.add(state.lastCorrect ? 'correct' : 'wrong');
+          inp.addEventListener('input', () => {
+            inp.classList.remove('wrong');
+            persistGeoResume();
+          });
         }
         grid.appendChild(wrapper);
       } else {
@@ -1180,7 +1194,11 @@ window.GeoModule = (() => {
       if (tVal === q.answer) b.classList.add('correct');
     });
     if (calcBtn) calcBtn.style.display = 'none';
-    if (ansEl) ansEl.disabled = true;
+    if (ansEl) {
+      ansEl.disabled = true;
+      ansEl.classList.remove('wrong');
+      ansEl.classList.add('correct');
+    }
     persistGeoResume();
 
     ar.className = 'area-result show';
@@ -1196,105 +1214,116 @@ window.GeoModule = (() => {
     nb.onclick = nextQuestion;
   }
 
+  let _submitting = false;
   function calculate(userChoice = null, btn = null) {
-    if (state.answered) return;
-    const q = state.question;
-    let userAnswer = userChoice;
+    if (state.answered || _submitting) return;
+    _submitting = true;
+    try {
+      const q = state.question;
+      let userAnswer = userChoice;
 
-    if (userAnswer === null) {
-      const ansEl = document.getElementById('g-ans');
-      if (ansEl) {
-        const parsed = window.parseTakamyNumber
-          ? window.parseTakamyNumber(ansEl.value, q.answer)
-          : { ok: ansEl.value.trim() !== '' && !isNaN(parseFloat(ansEl.value)), value: parseFloat(ansEl.value) };
-        if (!parsed.ok) return showInputError();
-        userAnswer = parsed.value;
-      }
-    }
-
-    if (userAnswer === null || (typeof userAnswer === 'number' && isNaN(userAnswer))) return showInputError();
-
-    const isCorrect = typeof userAnswer === 'string' ? userAnswer === q.answer : Math.abs(userAnswer - q.answer) <= 0.006;
-
-    const ar = document.getElementById('p3-result');
-    ar.className = 'area-result show';
-
-    const calcBtn = document.getElementById('p3-calc');
-    const ansEl = document.getElementById('g-ans');
-    const nb = document.getElementById('p3-next');
-
-    let rKey = 'areaResult';
-    if (q.questionType === 'perimeter') rKey = 'perimeter';
-    if (q.questionType === 'find_side' || q.questionType === 'find_radius') rKey = 'correctAnswer';
-    if (q.questionType === 'angle') rKey = 'angle';
-    if (q.questionType === 'symmetry') rKey = 'symmetry';
-    if (q.questionType === 'composite_area' || q.questionType === 'composite_area_olympiad') rKey = 'shadedRegion';
-
-    if (isCorrect) {
-      state.answered = true;
-      state.lastCorrect = true;
-      if (btn) {
-        btn.classList.add('correct');
-        document.querySelectorAll('#p3-inputs .choice-btn').forEach(b => {
-          b.disabled = true;
-          b.classList.add('disabled');
-        });
-      }
-      if (calcBtn) calcBtn.style.display = 'none';
-      if (ansEl) ansEl.disabled = true;
-
-      state.streak++;
-      if (window.playVoiceClip) {
-        const isStreak = state.streak === 3 || state.streak === 5 || (state.streak > 5 && state.streak % 2 === 1);
-        window.playVoiceClip(isStreak ? 'streak' : 'correct');
-      }
-      state.correctCount = (state.correctCount || 0) + 1;
-      if ((state.attempts || 0) === 0) state.firstTryCorrect = (state.firstTryCorrect || 0) + 1;
-      else if (state.attempts === 1) state.afterHintCorrect = (state.afterHintCorrect || 0) + 1;
-      state.performanceStreak++;
-      state.score += 10 + (state.streak > 2 ? 5 : 0);
-      document.getElementById('p3-score').textContent = state.score;
-      persistGeoResume();
-      
-      ar.innerHTML = `<div class="result-label">${t(rKey)}</div>
-        <div class="result-value">${q.answer}</div>
-        <div class="result-unit">${q.questionType === 'find_side' ? 'cm' : ((window.currentLang === 'vi' ? q.unitVi : q.unitEn) || q.unit || '')}</div>
-        <div style="color:var(--success);font-weight:800;margin-top:8px;font-size:1.1rem">${t('correct')}</div>
-        <div style="color:var(--text2);font-size:0.85rem;margin-top:4px">${q.formulaExpr}</div>`;
-      showConfetti();
-
-      nb.className = 'geo-next-btn show';
-      nb.innerHTML = state.currentQ >= state.totalQ
-        ? `<span class="inline-icon-label">${AppIcons.render('finish_flag', 'sm')}<span>${t('levelComplete')}</span></span>`
-        : t('next') + ' →';
-      nb.onclick = nextQuestion;
-    } else {
-      state.attempts = (state.attempts || 0) + 1;
-      if (btn) {
-        btn.classList.add('wrong', 'disabled');
-        btn.disabled = true;
-      }
-      if (state.performanceStreak > 0) state.performanceStreak = 0;
-      state.performanceStreak--; state.streak = 0;
-
-      if (state.attempts === 1) {
-        if (window.playVoiceClip) window.playVoiceClip('wrong');
-        persistGeoResume();
+      if (userAnswer === null) {
+        const ansEl = document.getElementById('g-ans');
         if (ansEl) {
-          ansEl.disabled = false;
-          if (!window.shouldAutoFocusInput || window.shouldAutoFocusInput()) ansEl.focus();
+          const parsed = window.parseTakamyNumber
+            ? window.parseTakamyNumber(ansEl.value, q.answer)
+            : { ok: ansEl.value.trim() !== '' && !isNaN(parseFloat(ansEl.value)), value: parseFloat(ansEl.value) };
+          if (!parsed.ok) return showInputError();
+          userAnswer = parsed.value;
         }
-        if (calcBtn) calcBtn.style.display = '';
-        const lang = window.currentLang || 'vi';
-        const formulaHint = lang === 'vi' ? (q.formulaVi || '') : (q.formulaEn || '');
-        ar.innerHTML = `<div class="result-label">${t('yourAnswer')}</div>
-          <div class="result-value" style="color:var(--error)">${userAnswer}</div>
-          <div style="color:var(--error);font-weight:800;margin-top:8px">${t('wrong')}</div>
-          <div style="color:var(--text2);font-size:0.85rem;margin-top:4px">${lang === 'vi' ? 'Con thử xem lại dữ kiện và phép tính nhé.' : 'Review the given measurements and your calculation, then try again.'}</div>`;
-        nb.className = 'geo-next-btn';
-      } else {
-        revealGeoSolution({ voiceGroup: 'second_wrong' });
       }
+
+      if (userAnswer === null || (typeof userAnswer === 'number' && isNaN(userAnswer))) return showInputError();
+
+      const isCorrect = typeof userAnswer === 'string' ? userAnswer === q.answer : Math.abs(userAnswer - q.answer) <= 0.006;
+
+      const ar = document.getElementById('p3-result');
+      ar.className = 'area-result show';
+
+      const calcBtn = document.getElementById('p3-calc');
+      const ansEl = document.getElementById('g-ans');
+      const nb = document.getElementById('p3-next');
+
+      let rKey = 'areaResult';
+      if (q.questionType === 'perimeter') rKey = 'perimeter';
+      if (q.questionType === 'find_side' || q.questionType === 'find_radius') rKey = 'correctAnswer';
+      if (q.questionType === 'angle') rKey = 'angle';
+      if (q.questionType === 'symmetry') rKey = 'symmetry';
+      if (q.questionType === 'composite_area' || q.questionType === 'composite_area_olympiad') rKey = 'shadedRegion';
+
+      if (isCorrect) {
+        state.answered = true;
+        state.lastCorrect = true;
+        if (btn) {
+          btn.classList.add('correct');
+          document.querySelectorAll('#p3-inputs .choice-btn').forEach(b => {
+            b.disabled = true;
+            b.classList.add('disabled');
+          });
+        }
+        if (calcBtn) calcBtn.style.display = 'none';
+        if (ansEl) {
+          ansEl.disabled = true;
+          ansEl.classList.remove('wrong');
+          ansEl.classList.add('correct');
+        }
+
+        state.streak++;
+        if (window.playVoiceClip) {
+          const isStreak = state.streak === 3 || state.streak === 5 || (state.streak > 5 && state.streak % 2 === 1);
+          window.playVoiceClip(isStreak ? 'streak' : 'correct');
+        }
+        state.correctCount = (state.correctCount || 0) + 1;
+        if ((state.attempts || 0) === 0) state.firstTryCorrect = (state.firstTryCorrect || 0) + 1;
+        else if (state.attempts === 1) state.afterHintCorrect = (state.afterHintCorrect || 0) + 1;
+        state.performanceStreak++;
+        state.score += 10 + (state.streak > 2 ? 5 : 0);
+        document.getElementById('p3-score').textContent = state.score;
+        persistGeoResume();
+        
+        ar.innerHTML = `<div class="result-label">${t(rKey)}</div>
+          <div class="result-value">${q.answer}</div>
+          <div class="result-unit">${q.questionType === 'find_side' ? 'cm' : ((window.currentLang === 'vi' ? q.unitVi : q.unitEn) || q.unit || '')}</div>
+          <div style="color:var(--success);font-weight:800;margin-top:8px;font-size:1.1rem">${t('correct')}</div>
+          <div style="color:var(--text2);font-size:0.85rem;margin-top:4px">${q.formulaExpr}</div>`;
+        showConfetti();
+
+        nb.className = 'geo-next-btn show';
+        nb.innerHTML = state.currentQ >= state.totalQ
+          ? `<span class="inline-icon-label">${AppIcons.render('finish_flag', 'sm')}<span>${t('levelComplete')}</span></span>`
+          : t('next') + ' →';
+        nb.onclick = nextQuestion;
+      } else {
+        state.attempts = (state.attempts || 0) + 1;
+        if (btn) {
+          btn.classList.add('wrong', 'disabled');
+          btn.disabled = true;
+        }
+        if (state.performanceStreak > 0) state.performanceStreak = 0;
+        state.performanceStreak--; state.streak = 0;
+
+        if (state.attempts === 1) {
+          if (window.playVoiceClip) window.playVoiceClip('wrong');
+          persistGeoResume();
+          if (ansEl) {
+            ansEl.disabled = false;
+            ansEl.classList.remove('correct');
+            ansEl.classList.add('wrong');
+            if (!window.shouldAutoFocusInput || window.shouldAutoFocusInput()) ansEl.focus();
+          }
+          if (calcBtn) calcBtn.style.display = '';
+          const lang = window.currentLang || 'vi';
+          ar.innerHTML = `<div class="result-label">${t('yourAnswer')}</div>
+            <div class="result-value" style="color:var(--error)">${userAnswer}</div>
+            <div style="color:var(--error);font-weight:800;margin-top:8px">${t('wrong')}</div>
+            <div style="color:var(--text2);font-size:0.85rem;margin-top:4px">${lang === 'vi' ? 'Con thử xem lại dữ kiện và phép tính nhé.' : 'Review the given measurements and your calculation, then try again.'}</div>`;
+          nb.className = 'geo-next-btn';
+        } else {
+          revealGeoSolution({ voiceGroup: 'second_wrong' });
+        }
+      }
+    } finally {
+      _submitting = false;
     }
   }
 

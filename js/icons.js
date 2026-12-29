@@ -973,22 +973,22 @@ window.AppIcons = (() => {
     pat_raindrop:     `${Q_BASE}/q1_shapes/pat_raindrop.webp`,
     pat_star:         `${Q_BASE}/q1_shapes/pat_star.webp`,
     pat_strawberry:   `${Q_BASE}/q1_shapes/pat_strawberry.webp`,
-    // Q2 ocean companions (PNG, <=81 KB)
-    avatar_octopus:    `${Q2_BASE}/ocean_companions/01_coral_octopus.png`,
-    avatar_turtle:     `${Q2_BASE}/ocean_companions/02_sea_turtle.png`,
-    avatar_crab:       `${Q2_BASE}/ocean_companions/03_mint_crab.png`,
-    avatar_pufferfish: `${Q2_BASE}/ocean_companions/04_golden_pufferfish.png`,
-    avatar_dolphin:    `${Q2_BASE}/ocean_companions/05_teal_dolphin.png`,
-    avatar_jellyfish:  `${Q2_BASE}/ocean_companions/06_lavender_jellyfish.png`,
-    // Q2 sea creatures (PNG, <=103 KB; sea_dolphin separated from avatar_dolphin)
-    sea_shrimp:      `${Q2_BASE}/sea_creatures/01_shrimp.png`,
-    sea_salmon:      `${Q2_BASE}/sea_creatures/02_salmon.png`,
-    sea_dolphin:     `${Q2_BASE}/sea_creatures/03_bottlenose_dolphin.png`,
-    sea_whale_shark: `${Q2_BASE}/sea_creatures/04_whale_shark.png`,
-    sea_blue_whale:  `${Q2_BASE}/sea_creatures/05_blue_whale.png`,
-    // Q2 dinosaurs (PNG; stegosaurus & brachiosaurus >150 KB, lazy-load only)
-    dino_velociraptor:  `${Q2_BASE}/dinosaurs/01_velociraptor.png`,
-    dino_protoceratops: `${Q2_BASE}/dinosaurs/02_protoceratops.png`,
+    // Q2 ocean companions (WebP, <=18 KB)
+    avatar_octopus:    `${Q2_BASE}/ocean_companions/01_coral_octopus.webp`,
+    avatar_turtle:     `${Q2_BASE}/ocean_companions/02_sea_turtle.webp`,
+    avatar_crab:       `${Q2_BASE}/ocean_companions/03_mint_crab.webp`,
+    avatar_pufferfish: `${Q2_BASE}/ocean_companions/04_golden_pufferfish.webp`,
+    avatar_dolphin:    `${Q2_BASE}/ocean_companions/05_teal_dolphin.webp`,
+    avatar_jellyfish:  `${Q2_BASE}/ocean_companions/06_lavender_jellyfish.webp`,
+    // Q2 sea creatures (WebP, <=11 KB; sea_dolphin separated from avatar_dolphin)
+    sea_shrimp:      `${Q2_BASE}/sea_creatures/01_shrimp.webp`,
+    sea_salmon:      `${Q2_BASE}/sea_creatures/02_salmon.webp`,
+    sea_dolphin:     `${Q2_BASE}/sea_creatures/03_bottlenose_dolphin.webp`,
+    sea_whale_shark: `${Q2_BASE}/sea_creatures/04_whale_shark.webp`,
+    sea_blue_whale:  `${Q2_BASE}/sea_creatures/05_blue_whale.webp`,
+    // Q2 dinosaurs (WebP, <=13 KB)
+    dino_velociraptor:  `${Q2_BASE}/dinosaurs/01_velociraptor.webp`,
+    dino_protoceratops: `${Q2_BASE}/dinosaurs/02_protoceratops.webp`,
     dino_stegosaurus:   `${Q2_BASE}/dinosaurs/03_stegosaurus.webp`,
     dino_brachiosaurus: `${Q2_BASE}/dinosaurs/04_brachiosaurus.webp`,
     // Q2 castles (PNG; iron_stronghold & sun_crystal >150 KB, lazy-load only)

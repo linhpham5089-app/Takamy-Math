@@ -1029,8 +1029,29 @@ window.renameProfile = function(id) {
   input.onkeydown = e => { if (e.key === 'Enter') doSave(); };
 };
 
-// --- Screens ---
-function showScreen(id) {
+// --- Screens & Browser History ---
+const _navStack = [];
+function _syncHistory(id, opts = {}) {
+  if (typeof window === 'undefined' || !window.history || typeof window.history.pushState !== 'function') return;
+  if (opts && opts.fromHistory) return;
+  if (_navStack.length === 0) {
+    _navStack.push(id);
+    try { window.history.replaceState({ screen: id, navIdx: 0 }, '', ''); } catch (e) {}
+    return;
+  }
+  const top = _navStack[_navStack.length - 1];
+  if (opts && opts.replaceHistory) {
+    _navStack[_navStack.length - 1] = id;
+    try { window.history.replaceState({ screen: id, navIdx: _navStack.length - 1 }, '', ''); } catch (e) {}
+    return;
+  }
+  if (top !== id) {
+    _navStack.push(id);
+    try { window.history.pushState({ screen: id, navIdx: _navStack.length - 1 }, '', ''); } catch (e) {}
+  }
+}
+
+function showScreen(id, opts = {}) {
   if (window.takamyAudio) window.takamyAudio.stop();
   document.body.classList.toggle('is-welcome-active', id === 'screen-welcome');
   document.body.classList.toggle('is-q4-topics-active', id === 'screen-q4-topics');
@@ -1040,6 +1061,68 @@ function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const el = document.getElementById(id);
   if (el) { el.classList.add('active'); el.scrollTop = 0; }
+  _syncHistory(id, opts);
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('popstate', e => {
+    const curEl = document.querySelector('.screen.active');
+    const curActive = curEl ? curEl.id : '';
+    const st = e && e.state;
+    const target = st && st.screen;
+
+    // Close open profile modal first if any
+    const modal = document.getElementById('profile-modal');
+    if (modal && modal.style.display && modal.style.display !== 'none') {
+      modal.style.display = 'none';
+      if (curActive) {
+        try { window.history.pushState({ screen: curActive, navIdx: Math.max(0, _navStack.length - 1) }, '', ''); } catch (err) {}
+      }
+      return;
+    }
+
+    let nextScreen = target;
+    if (!nextScreen || nextScreen === curActive) {
+      if (['screen-game1', 'screen-game2', 'screen-game3', 'screen-game4', 'screen-result'].includes(curActive)) {
+        nextScreen = 'screen-map';
+      } else if (curActive === 'screen-map') {
+        nextScreen = window.selectedTopic === 'm4' ? 'screen-q4-topics' : 'screen-home';
+      } else if (['screen-q4-topics', 'screen-stats'].includes(curActive)) {
+        nextScreen = 'screen-home';
+      } else if (curActive === 'screen-profiles') {
+        nextScreen = 'screen-welcome';
+      } else {
+        return;
+      }
+    }
+
+    if (st && typeof st.navIdx === 'number' && st.navIdx >= 0 && st.navIdx < _navStack.length) {
+      _navStack.length = st.navIdx + 1;
+    } else if (_navStack.length > 1) {
+      _navStack.pop();
+    }
+
+    if (nextScreen.startsWith('screen-game')) {
+      // Avoid jumping forward into an uninitialized/finished gameplay screen
+      goMap({ fromHistory: true });
+      try { window.history.replaceState({ screen: 'screen-map', navIdx: Math.max(0, _navStack.length - 1) }, '', ''); } catch (err) {}
+      return;
+    }
+    if (nextScreen === 'screen-map') {
+      goMap({ fromHistory: true });
+    } else if (nextScreen === 'screen-q4-topics') {
+      openQ4Stations({ fromHistory: true });
+    } else if (nextScreen === 'screen-stats') {
+      renderStatsScreen();
+      showScreen('screen-stats', { fromHistory: true });
+    } else if (nextScreen === 'screen-home') {
+      goHome({ fromHistory: true });
+    } else {
+      stopLevelTimer();
+      window.takamyAudio && window.takamyAudio.stop();
+      showScreen(nextScreen, { fromHistory: true });
+    }
+  });
 }
 
 // --- Language ---
@@ -1594,12 +1677,38 @@ function updateMapPathAndSwimmer(grid, currentBtnEl, unlocked, shouldSwim) {
 }
 
 // --- Navigation ---
-function goHome() { stopLevelTimer(); window.takamyAudio && window.takamyAudio.stop(); showScreen('screen-home'); updateHomeUI(); }
-function goMap() { stopLevelTimer(); window.takamyAudio && window.takamyAudio.stop(); _shouldScrollMap = true; showScreen('screen-map'); updateHomeUI(); }
-function openQ4Stations() {
+function goHome(opts = {}) {
+  const fromHistory = Boolean(opts && opts.fromHistory === true);
+  if (!fromHistory && _navStack.length >= 2 && _navStack[_navStack.length - 2] === 'screen-home' && window.history && typeof window.history.back === 'function') {
+    window.history.back();
+    return;
+  }
+  stopLevelTimer();
+  window.takamyAudio && window.takamyAudio.stop();
+  showScreen('screen-home', { fromHistory });
+  updateHomeUI();
+}
+function goMap(opts = {}) {
+  const fromHistory = Boolean(opts && opts.fromHistory === true);
+  if (!fromHistory && _navStack.length >= 2 && _navStack[_navStack.length - 2] === 'screen-map' && window.history && typeof window.history.back === 'function') {
+    window.history.back();
+    return;
+  }
+  stopLevelTimer();
+  window.takamyAudio && window.takamyAudio.stop();
+  _shouldScrollMap = true;
+  showScreen('screen-map', { fromHistory });
+  updateHomeUI();
+}
+function openQ4Stations(opts = {}) {
+  const fromHistory = Boolean(opts && opts.fromHistory === true);
+  if (!fromHistory && _navStack.length >= 2 && _navStack[_navStack.length - 2] === 'screen-q4-topics' && window.history && typeof window.history.back === 'function') {
+    window.history.back();
+    return;
+  }
   selectTopic('m4');
   renderQ4Stations();
-  showScreen('screen-q4-topics');
+  showScreen('screen-q4-topics', { fromHistory });
 }
 function renderQ4Stations() {
   const grid = document.getElementById('q4-stations-grid');
@@ -1682,30 +1791,31 @@ function startGame(mod, diff, level = 1) {
   const diffNames = { easy: t('diffEasy'), medium: t('diffMedium'), hard: t('diffHard'), olympic: t('diffOlympic') };
   const ctxText = `${diffNames[diff]} · Level ${level}/10`;
 
+  const fromResult = document.getElementById('screen-result')?.classList.contains('active');
   startLevelTimer();
   if (mod === 'm1') {
-    showScreen('screen-game1');
+    showScreen('screen-game1', { replaceHistory: fromResult });
     document.getElementById('g1-header-title').textContent = t('module1');
     const cEl = document.getElementById('g1-context'); if (cEl) cEl.textContent = ctxText;
     const badge = document.getElementById('g1-diff-badge');
     if (badge) { badge.innerHTML = AppIcons.diffIcon(diff, 'sm'); badge.className = 'diff-badge' + (diff === 'olympic' ? ' olympic' : ''); }
     PatternModule.start(diff, (score, total, correctCount, stats) => showResult(mod, score, total, correctCount, level, stats), level);
   } else if (mod === 'm2') {
-    showScreen('screen-game2');
+    showScreen('screen-game2', { replaceHistory: fromResult });
     document.getElementById('g2-header-title').textContent = t('module2');
     const cEl = document.getElementById('g2-context'); if (cEl) cEl.textContent = ctxText;
     const badge = document.getElementById('g2-diff-badge');
     if (badge) { badge.innerHTML = AppIcons.diffIcon(diff, 'sm'); badge.className = 'diff-badge' + (diff === 'olympic' ? ' olympic' : ''); }
     SortModule.start(diff, (score, total, correctCount, stats) => showResult(mod, score, total, correctCount, level, stats), level);
   } else if (mod === 'm3') {
-    showScreen('screen-game3');
+    showScreen('screen-game3', { replaceHistory: fromResult });
     document.getElementById('g3-header-title').textContent = t('module3');
     const cEl = document.getElementById('g3-context'); if (cEl) cEl.textContent = ctxText;
     const badge = document.getElementById('g3-diff-badge');
     if (badge) { badge.innerHTML = AppIcons.diffIcon(diff, 'sm'); badge.className = 'diff-badge' + (diff === 'olympic' ? ' olympic' : ''); }
     GeoModule.start(diff, (score, total, correctCount, stats) => showResult(mod, score, total, correctCount, level, stats), level);
   } else if (mod === 'm4') {
-    showScreen('screen-game4');
+    showScreen('screen-game4', { replaceHistory: fromResult });
     const q4Topic = window.selectedQ4Topic || 'all';
     const q4TopicNames = {
       money:       { vi: 'Chủ đề Tiền',        en: 'Money' },
@@ -1871,7 +1981,7 @@ function showResult(mod, score, total, correctCount, level = 1, stats = {}) {
   }
 
   // Switch screen BEFORE playing completion voice so showScreen()'s takamyAudio.stop() doesn't abort it
-  showScreen('screen-result');
+  showScreen('screen-result', { replaceHistory: true });
   if (window.playVoiceClip) {
     const unlockedNew = passed && (highestUnlocked > prevUnlockedLevel || (level === 10 && Boolean(nextDiff)));
     if (stars === 3 && correct === total) window.playVoiceClip('perfect');
